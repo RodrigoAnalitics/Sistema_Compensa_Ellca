@@ -45,6 +45,22 @@
 
     .login-box { width: 100%; max-width: 420px; padding: 32px 24px; }
 
+    .login-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .login-logo-wrap img {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.95);
+      padding: 4px 8px;
+    }
+
     .brand-badge {
       display: inline-flex;
       align-items: center;
@@ -57,7 +73,6 @@
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.5px;
-      margin-bottom: 14px;
     }
 
     .login-box h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
@@ -136,6 +151,21 @@
       gap: 12px;
       padding: 14px 18px;
       margin-bottom: 16px;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-brand img {
+      height: 38px;
+      width: auto;
+      object-fit: contain;
+      background: rgba(255,255,255,0.95);
+      padding: 4px 8px;
+      border-radius: 8px;
     }
 
     .user-pill { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -288,12 +318,12 @@
     .b-deny { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
     .b-mail { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); }
 
-    /* MODAL RELATORIO / COMPROVANTE */
+    /* MODAL RELATORIO / COMPROVANTE PROFISSIONAL */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.85);
-      backdrop-filter: blur(6px);
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -304,42 +334,180 @@
       background: #ffffff;
       color: #0f172a;
       width: 100%;
-      max-width: 720px;
+      max-width: 780px;
       border-radius: 14px;
-      padding: 24px 20px;
-      max-height: 90vh;
+      padding: 0;
+      max-height: 92vh;
       overflow-y: auto;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      border: 1px solid #cbd5e1;
     }
-    .report-header {
+    .doc-top-bar {
+      height: 8px;
+      background: linear-gradient(90deg, #0c2442 0%, #0284c7 55%, #10b981 100%);
+    }
+    .doc-body {
+      padding: 28px 30px;
+    }
+    .doc-header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
+      align-items: center;
+      gap: 16px;
       border-bottom: 2px solid #0f172a;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
     }
-    .report-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
-    .report-field {
+    .doc-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .doc-brand img {
+      height: 52px;
+      width: auto;
+      object-fit: contain;
+    }
+    .doc-title-area h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.3px;
+      text-transform: uppercase;
+    }
+    .doc-title-area p {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .doc-protocol-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 14px;
+      text-align: right;
+    }
+    .doc-protocol-box small {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .doc-protocol-box strong {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0284c7;
+      margin-top: 2px;
+    }
+    .doc-protocol-box span {
+      display: block;
+      font-size: 11px;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .doc-section {
+      margin-bottom: 18px;
+    }
+    .doc-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #0c2442;
+      background: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .doc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .doc-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .doc-field {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       padding: 10px 12px;
       border-radius: 8px;
     }
-    .report-field small { display: block; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 700; }
-    .report-field div { font-size: 13px; font-weight: 600; color: #0f172a; margin-top: 2px; word-break: break-word; }
-    .report-banner {
+    .doc-field small {
+      display: block;
+      font-size: 10px;
+      color: #64748b;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .doc-field div {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+    .doc-obs-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0284c7;
       padding: 12px 14px;
       border-radius: 8px;
-      font-weight: 700;
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .doc-status-banner {
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-weight: 800;
       font-size: 13px;
       text-align: center;
-      margin-top: 12px;
+      letter-spacing: 0.4px;
+      margin-top: 16px;
     }
-    .banner-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .banner-req { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .banner-success { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
+    .banner-req { background: #e0f2fe; color: #075985; border: 1px solid #38bdf8; }
+    .banner-deny { background: #ffe4e6; color: #9f1239; border: 1px solid #fb7185; }
+
+    .doc-signatures {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-top: 28px;
+      padding-top: 10px;
+    }
+    .sig-box {
+      border-top: 1px solid #64748b;
+      padding-top: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: #475569;
+    }
+    .sig-box strong {
+      display: block;
+      color: #0f172a;
+      font-size: 12px;
+    }
+    .doc-footer {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: #64748b;
+    }
 
     .toast {
       position: fixed;
@@ -371,16 +539,19 @@
       .kpi strong { font-size: 20px; }
       .table-wrap { display: none; }
       .mobile-cards { display: flex; }
-      .report-grid { grid-template-columns: 1fr; }
-      .report-sheet { padding: 18px 16px; }
+      .doc-body { padding: 18px 16px; }
+      .doc-grid, .doc-grid-3, .doc-signatures { grid-template-columns: 1fr; }
+      .doc-protocol-box { width: 100%; text-align: left; }
     }
 
     @media print {
       body * { visibility: hidden; }
       #reportModal, #reportModal * { visibility: visible; }
-      #reportModal { position: absolute; inset: 0; background: #fff; padding: 0; }
+      #reportModal { position: absolute; inset: 0; background: #fff; padding: 0; display: block !important; }
       .no-print { display: none !important; }
-      .report-sheet { box-shadow: none; max-width: 100%; }
+      .report-sheet { box-shadow: none; max-width: 100%; border: none; max-height: none; overflow: visible; }
+      .doc-top-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .doc-section-title, .doc-status-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -389,7 +560,10 @@
   <!-- TELA DE LOGIN -->
   <div id="loginScreen">
     <div class="glass login-box">
-      <div class="brand-badge">ELLCA • GESTÃO DE COMPENSAS</div>
+      <div class="login-logo-wrap">
+        <img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" />
+        <div class="brand-badge">GESTÃO DE COMPENSAS</div>
+      </div>
       <h1>Acesso ao Sistema</h1>
       <p>Entre com seu e-mail corporativo e matrícula cadastrados na base de acesso.</p>
 
@@ -410,9 +584,12 @@
   <!-- TELA PRINCIPAL -->
   <div id="appScreen">
     <div class="glass topbar">
-      <div>
-        <div style="font-size:11px; color:#38bdf8; font-weight:700; letter-spacing:0.4px;">PORTAL DE COMPENSAS</div>
-        <div style="font-size:15px; font-weight:700;" id="headerUserName">-</div>
+      <div class="topbar-brand">
+        <img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" />
+        <div>
+          <div style="font-size:11px; color:#38bdf8; font-weight:700; letter-spacing:0.4px;">PORTAL DE COMPENSAS</div>
+          <div style="font-size:15px; font-weight:700;" id="headerUserName">-</div>
+        </div>
       </div>
       <div class="user-pill">
         <span class="role-tag" id="headerUserRole">-</span>
@@ -452,13 +629,18 @@
         </div>
 
         <div class="form-group">
-          <label>Data da Compensa *</label>
-          <input type="date" id="dataCompensa" required />
+          <label>Data Início *</label>
+          <input type="date" id="dataInicio" required />
+        </div>
+
+        <div class="form-group">
+          <label>Data Fim *</label>
+          <input type="date" id="dataFim" required />
         </div>
 
         <div class="form-group">
           <label>Quantidade de Dias *</label>
-          <input type="number" id="qtdDias" min="1" max="30" step="1" placeholder="Ex: 1" inputmode="numeric" required />
+          <input type="number" id="qtdDias" min="1" max="60" step="1" placeholder="Ex: 1" inputmode="numeric" required />
         </div>
 
         <div class="form-group">
@@ -510,7 +692,7 @@
             <tr>
               <th>ID / Registro</th>
               <th>Colaborador</th>
-              <th>Compensa</th>
+              <th>Período Compensa</th>
               <th>Solicitante</th>
               <th>Status Aval</th>
               <th>Status E-mail</th>
@@ -575,6 +757,36 @@
       t.style.display = 'block';
       setTimeout(() => { t.style.display = 'none'; }, 3800);
     }
+
+    // CÁLCULO AUTOMÁTICO DE DIAS ENTRE DATA INÍCIO E DATA FIM
+    const inputDataInicio = document.getElementById('dataInicio');
+    const inputDataFim = document.getElementById('dataFim');
+    const inputQtdDias = document.getElementById('qtdDias');
+
+    function atualizarCalculoDias() {
+      const ini = inputDataInicio.value;
+      const fim = inputDataFim.value;
+      if (ini) {
+        inputDataFim.min = ini;
+      }
+      if (ini && fim) {
+        const d1 = new Date(ini + 'T00:00:00');
+        const d2 = new Date(fim + 'T00:00:00');
+        if (d2 >= d1) {
+          const diffDias = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+          inputQtdDias.value = diffDias;
+        }
+      }
+    }
+
+    inputDataInicio.addEventListener('change', function() {
+      if (!inputDataFim.value || inputDataFim.value < this.value) {
+        inputDataFim.value = this.value;
+      }
+      atualizarCalculoDias();
+    });
+
+    inputDataFim.addEventListener('change', atualizarCalculoDias);
 
     // LOGIN
     document.getElementById('loginForm').addEventListener('submit', async function(e) {
@@ -700,7 +912,7 @@
         comboLista.innerHTML = '<div class="combo-item"><span>Nenhum colaborador encontrado</span></div>';
       } else {
         comboLista.innerHTML = filtrados.map(c => `
-          <div class="combo-item" onclick="selecionarColaborador('${c.matricula}', '${c.nome.replace(/'/g, "\\'")}')">
+          <div class="combo-item" onclick="selecionarColaborador('${c.matricula}', '${c.nome.replace(/'/g, "'")}')">
             <span>${c.nome}</span>
             <span class="mat">Mat: ${c.matricula}</span>
           </div>
@@ -735,13 +947,19 @@
 
       const mat = inputMat.value.trim();
       const nome = inputNome.value.trim();
-      const dataComp = document.getElementById('dataCompensa').value;
-      const dias = document.getElementById('qtdDias').value;
+      const dataIni = inputDataInicio.value;
+      const dataFim = inputDataFim.value;
+      const dias = inputQtdDias.value;
       const periodo = document.getElementById('periodo').value;
       const obs = document.getElementById('observacao').value.trim();
 
-      if (!mat || !nome || !dataComp || !dias || !periodo || !obs) {
+      if (!mat || !nome || !dataIni || !dataFim || !dias || !periodo || !obs) {
         alert('Preencha todos os campos obrigatórios. Nenhum campo pode ficar em branco.');
+        return;
+      }
+
+      if (dataFim < dataIni) {
+        alert('A Data Fim não pode ser anterior à Data Início.');
         return;
       }
 
@@ -762,7 +980,8 @@
           solicitanteFuncao: USUARIO_ATUAL.funcao,
           colabMatricula: mat,
           colabNome: nome,
-          dataCompensa: dataComp,
+          dataInicio: dataIni,
+          dataFim: dataFim,
           qtdDias: dias,
           periodo: periodo,
           observacao: obs
@@ -782,6 +1001,13 @@
         btn.textContent = 'Registrar Solicitação de Compensa';
       }
     });
+
+    function formatarIntervaloDatas(s) {
+      if (s.dataInicio && s.dataFim) {
+        return s.dataInicio === s.dataFim ? s.dataInicio : `${s.dataInicio} a ${s.dataFim}`;
+      }
+      return s.dataInicio || s.dataCompensa || '-';
+    }
 
     function montarBotoesAcao(s, perfil) {
       let botoes = `<button class="btn btn-ghost btn-sm" onclick="abrirComprovanteSolicitante('${s.id}')">Comprovante</button>`;
@@ -865,7 +1091,7 @@
           <tr>
             <td><strong>${s.id}</strong><br><small style="color:#94a3b8;">${s.dataRegistro}</small></td>
             <td><strong>${s.colabNome}</strong><br><small style="color:#38bdf8;">Mat: ${s.colabMatricula}</small></td>
-            <td><strong>${s.dataCompensa}</strong><br><small style="color:#cbd5e1;">${s.qtdDias} dia(s) • ${s.periodo}</small></td>
+            <td><strong>${formatarIntervaloDatas(s)}</strong><br><small style="color:#cbd5e1;">${s.qtdDias} dia(s) • ${s.periodo}</small></td>
             <td>${s.solicitanteNome}<br><small style="color:#94a3b8;">${s.solicitanteFuncao}</small></td>
             <td>${badgeAval}</td>
             <td>${badgeMail}</td>
@@ -893,7 +1119,7 @@
               <div class="m-card-badges">${badgeAval}${badgeMail}</div>
             </div>
             <div class="m-card-row"><strong>Colaborador:</strong> ${s.colabNome} <span style="color:#38bdf8;">(Mat: ${s.colabMatricula})</span></div>
-            <div class="m-card-row"><strong>Compensa:</strong> ${s.dataCompensa} • ${s.qtdDias} dia(s) • ${s.periodo}</div>
+            <div class="m-card-row"><strong>Período:</strong> ${formatarIntervaloDatas(s)} • ${s.qtdDias} dia(s) • ${s.periodo}</div>
             <div class="m-card-row"><strong>Solicitante:</strong> ${s.solicitanteNome} (${s.solicitanteFuncao})</div>
             <div class="m-card-actions">${montarBotoesAcao(s, perfil)}</div>
           </div>
@@ -942,34 +1168,77 @@
       const s = LISTA_SOLICITACOES.find(item => item.id === id);
       if (!s) return;
 
+      let bannerClass = 'banner-req';
+      let bannerText = `SOLICITAÇÃO REGISTRADA COM SUCESSO • STATUS: ${s.statusAval.toUpperCase()}`;
+      if (s.statusAval === 'Autorizado') {
+        bannerClass = 'banner-success';
+        bannerText = `SOLICITAÇÃO AUTORIZADA POR ${s.avaliadoPor.toUpperCase()}`;
+      } else if (s.statusAval === 'Não Autorizado') {
+        bannerClass = 'banner-deny';
+        bannerText = `SOLICITAÇÃO NÃO AUTORIZADA POR ${s.avaliadoPor.toUpperCase()}`;
+      }
+
       document.getElementById('reportContent').innerHTML = `
-        <div class="report-header">
-          <div>
-            <div style="font-size:11px; font-weight:800; color:#0284c7;">ELLCA • COMPROVANTE DE SOLICITAÇÃO</div>
-            <h2 style="font-size:18px; margin-top:3px;">Protocolo ${s.id}</h2>
+        <div class="doc-top-bar"></div>
+        <div class="doc-body">
+          <div class="doc-header">
+            <div class="doc-brand">
+              <img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" />
+              <div class="doc-title-area">
+                <h2>Comprovante de Solicitação</h2>
+                <p>Controle Interno de Compensação de Horas / Dias</p>
+              </div>
+            </div>
+            <div class="doc-protocol-box">
+              <small>Protocolo Oficial</small>
+              <strong>${s.id}</strong>
+              <span>Registrado em ${s.dataRegistro}</span>
+            </div>
           </div>
-          <div style="font-size:12px; color:#475569;">
-            <strong>Data/Hora do Registro:</strong> ${s.dataRegistro}
+
+          <div class="doc-section">
+            <div class="doc-section-title">1. Identificação do Colaborador Beneficiário</div>
+            <div class="doc-grid">
+              <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
+              <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+            </div>
           </div>
-        </div>
 
-        <div class="report-grid">
-          <div class="report-field"><small>Colaborador</small><div>${s.colabNome}</div></div>
-          <div class="report-field"><small>Matrícula</small><div>${s.colabMatricula}</div></div>
-          <div class="report-field"><small>Data da Compensa</small><div>${s.dataCompensa}</div></div>
-          <div class="report-field"><small>Quantidade de Dias / Período</small><div>${s.qtdDias} dia(s) — ${s.periodo}</div></div>
-          <div class="report-field"><small>Solicitado Por</small><div>${s.solicitanteNome}</div></div>
-          <div class="report-field"><small>Função do Solicitante</small><div>${s.solicitanteFuncao}</div></div>
-          <div class="report-field" style="grid-column:1/-1;"><small>Observação da Solicitação</small><div>${s.observacao}</div></div>
-        </div>
+          <div class="doc-section">
+            <div class="doc-section-title">2. Detalhamento da Compensa Solicitada</div>
+            <div class="doc-grid-3">
+              <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
+              <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
+              <div class="doc-field"><small>Duração e Turno</small><div>${s.qtdDias} dia(s) — ${s.periodo}</div></div>
+            </div>
+          </div>
 
-        <div class="report-banner banner-req">
-          SOLICITAÇÃO REGISTRADA COM SUCESSO • STATUS: ${s.statusAval.toUpperCase()}
-        </div>
+          <div class="doc-section">
+            <div class="doc-section-title">3. Dados do Solicitante</div>
+            <div class="doc-grid">
+              <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome}</div></div>
+              <div class="doc-field"><small>Cargo / Função</small><div>${s.solicitanteFuncao}</div></div>
+            </div>
+          </div>
 
-        <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px; flex-wrap:wrap;">
-          <button class="btn btn-ghost" style="color:#0f172a;" onclick="fecharModal()">Fechar</button>
-          <button class="btn btn-primary" style="width:auto; flex:1 1 180px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+          <div class="doc-section">
+            <div class="doc-section-title">4. Justificativa / Observação da Solicitação</div>
+            <div class="doc-obs-box">${s.observacao}</div>
+          </div>
+
+          <div class="doc-status-banner ${bannerClass}">
+            ${bannerText}
+          </div>
+
+          <div class="doc-footer">
+            <span>Documento gerado eletronicamente via Portal de Compensas • Ellca</span>
+            <span>Protocolo: ${s.id}</span>
+          </div>
+
+          <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; flex-wrap:wrap;">
+            <button class="btn btn-ghost" style="color:#0f172a; border-color:#cbd5e1;" onclick="fecharModal()">Fechar</button>
+            <button class="btn btn-primary" style="width:auto; flex:1 1 200px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+          </div>
         </div>
       `;
       document.getElementById('reportModal').style.display = 'flex';
@@ -980,35 +1249,79 @@
       if (!s) return;
 
       document.getElementById('reportContent').innerHTML = `
-        <div class="report-header">
-          <div>
-            <div style="font-size:11px; font-weight:800; color:#059669;">ELLCA • RELATÓRIO FINAL DE COMPENSA</div>
-            <h2 style="font-size:18px; margin-top:3px;">Protocolo ${s.id}</h2>
+        <div class="doc-top-bar"></div>
+        <div class="doc-body">
+          <div class="doc-header">
+            <div class="doc-brand">
+              <img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" />
+              <div class="doc-title-area">
+                <h2>Relatório Final de Compensa</h2>
+                <p>Comprovante de Autorização e Encaminhamento Administrativo</p>
+              </div>
+            </div>
+            <div class="doc-protocol-box">
+              <small>Protocolo Oficial</small>
+              <strong>${s.id}</strong>
+              <span>Concluído em ${s.dataEmail || s.dataRegistro}</span>
+            </div>
           </div>
-          <div style="font-size:12px; color:#475569;">
-            <strong>Data do Envio:</strong> ${s.dataEmail || s.dataRegistro}
+
+          <div class="doc-section">
+            <div class="doc-section-title">1. Colaborador Beneficiário</div>
+            <div class="doc-grid">
+              <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
+              <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+            </div>
           </div>
-        </div>
 
-        <div class="report-grid">
-          <div class="report-field"><small>Nome do Colaborador</small><div>${s.colabNome}</div></div>
-          <div class="report-field"><small>Matrícula</small><div>${s.colabMatricula}</div></div>
-          <div class="report-field"><small>Data da Compensa</small><div>${s.dataCompensa}</div></div>
-          <div class="report-field"><small>Quantidade de Dias / Período</small><div>${s.qtdDias} dia(s) — ${s.periodo}</div></div>
-          <div class="report-field"><small>Quem Solicitou</small><div>${s.solicitanteNome} (${s.solicitanteFuncao})</div></div>
-          <div class="report-field"><small>Data da Solicitação</small><div>${s.dataRegistro}</div></div>
-          <div class="report-field"><small>Aval / Autorização</small><div>${s.statusAval} — ${s.avaliadoPor || '-'}</div></div>
-          <div class="report-field"><small>Confirmação de E-mail</small><div>${s.enviadoPor || '-'} (${s.dataEmail || '-'})</div></div>
-          <div class="report-field" style="grid-column:1/-1;"><small>Como foi Solicitado (Observação)</small><div>${s.observacao}</div></div>
-        </div>
+          <div class="doc-section">
+            <div class="doc-section-title">2. Período e Duração da Compensa</div>
+            <div class="doc-grid-3">
+              <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
+              <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
+              <div class="doc-field"><small>Duração e Turno</small><div>${s.qtdDias} dia(s) — ${s.periodo}</div></div>
+            </div>
+          </div>
 
-        <div class="report-banner banner-success">
-          E-MAIL ENVIADO — COMPENSA SOLICITADA COM SUCESSO
-        </div>
+          <div class="doc-section">
+            <div class="doc-section-title">3. Rastreabilidade e Fluxo de Aprovação</div>
+            <div class="doc-grid">
+              <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome} (${s.solicitanteFuncao})</div></div>
+              <div class="doc-field"><small>Data e Hora da Solicitação</small><div>${s.dataRegistro}</div></div>
+              <div class="doc-field"><small>Aval / Autorização</small><div>${s.statusAval} — ${s.avaliadoPor || '-'} (${s.dataAval || '-'})</div></div>
+              <div class="doc-field"><small>Confirmação de E-mail (Administração)</small><div>${s.enviadoPor || '-'} (${s.dataEmail || '-'})</div></div>
+            </div>
+          </div>
 
-        <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px; flex-wrap:wrap;">
-          <button class="btn btn-ghost" style="color:#0f172a;" onclick="fecharModal()">Fechar</button>
-          <button class="btn btn-primary" style="width:auto; flex:1 1 180px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+          <div class="doc-section">
+            <div class="doc-section-title">4. Como foi Solicitado (Justificativa)</div>
+            <div class="doc-obs-box">${s.observacao}${s.obsAval ? '\n\nParecer do Aval: ' + s.obsAval : ''}</div>
+          </div>
+
+          <div class="doc-status-banner banner-success">
+            E-MAIL ENVIADO — COMPENSA SOLICITADA COM SUCESSO
+          </div>
+
+          <div class="doc-signatures">
+            <div class="sig-box">
+              <strong>${s.solicitanteNome}</strong>
+              Solicitante (${s.solicitanteFuncao})
+            </div>
+            <div class="sig-box">
+              <strong>${s.avaliadoPor || 'Coordenação / Gerência'}</strong>
+              Responsável pelo Aval
+            </div>
+          </div>
+
+          <div class="doc-footer">
+            <span>Documento oficial auditável • Portal de Compensas Ellca</span>
+            <span>Protocolo: ${s.id}</span>
+          </div>
+
+          <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; flex-wrap:wrap;">
+            <button class="btn btn-ghost" style="color:#0f172a; border-color:#cbd5e1;" onclick="fecharModal()">Fechar</button>
+            <button class="btn btn-primary" style="width:auto; flex:1 1 200px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+          </div>
         </div>
       `;
       document.getElementById('reportModal').style.display = 'flex';
