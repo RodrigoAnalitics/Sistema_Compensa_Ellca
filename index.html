@@ -8,15 +8,15 @@
   <style>
     :root, [data-theme="dark"] {
       --bg-gradient: radial-gradient(circle at 15% 15%, #0c2442 0%, #070b14 55%, #04070d 100%);
-      --bg-card: rgba(15, 23, 42, 0.78);
-      --bg-input: rgba(2, 6, 23, 0.82);
-      --bg-readonly: rgba(15, 23, 42, 0.6);
-      --bg-tab: rgba(15, 23, 42, 0.65);
+      --bg-card: rgba(15, 23, 42, 0.82);
+      --bg-input: rgba(2, 6, 23, 0.86);
+      --bg-readonly: rgba(15, 23, 42, 0.65);
+      --bg-tab: rgba(15, 23, 42, 0.72);
       --bg-combo: #0b1222;
-      --bg-mcard: rgba(2, 6, 23, 0.72);
+      --bg-mcard: rgba(2, 6, 23, 0.75);
       --bg-toast: #0f172a;
-      --border: rgba(148, 163, 184, 0.16);
-      --border-input: rgba(148, 163, 184, 0.25);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-input: rgba(148, 163, 184, 0.28);
       --primary: #0ea5e9;
       --accent-text: #38bdf8;
       --emerald: #10b981;
@@ -31,15 +31,15 @@
 
     [data-theme="light"] {
       --bg-gradient: radial-gradient(circle at 15% 15%, #dbeafe 0%, #f1f5f9 58%, #e2e8f0 100%);
-      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-card: rgba(255, 255, 255, 0.92);
       --bg-input: #ffffff;
       --bg-readonly: #f1f5f9;
-      --bg-tab: rgba(255, 255, 255, 0.75);
+      --bg-tab: rgba(255, 255, 255, 0.82);
       --bg-combo: #ffffff;
       --bg-mcard: #f8fafc;
       --bg-toast: #0f172a;
       --border: rgba(15, 23, 42, 0.14);
-      --border-input: rgba(15, 23, 42, 0.22);
+      --border-input: rgba(15, 23, 42, 0.24);
       --primary: #0284c7;
       --accent-text: #0369a1;
       --emerald: #059669;
@@ -52,12 +52,23 @@
       --row-hover: rgba(2, 132, 199, 0.04);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      min-height: 100dvh;
+      width: 100%;
+    }
 
     body {
       background: var(--bg-gradient);
       color: var(--text-main);
-      min-height: 100vh;
       transition: background 0.25s ease, color 0.25s ease;
     }
 
@@ -81,55 +92,99 @@
       border-radius: 0 !important;
     }
 
-    /* LOGIN SCREEN */
+    /* TELA DE CAPA / LOGIN: 100% DA TELA DO TELEFONE */
     #loginScreen {
+      width: 100%;
       min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .login-top-bar {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .login-center-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
-      position: relative;
     }
 
-    .login-theme-btn {
-      position: absolute;
-      top: 16px;
-      right: 16px;
+    .login-box {
+      width: 100%;
+      padding: 26px 20px;
     }
 
-    .login-box { width: 100%; max-width: 420px; padding: 32px 24px; }
+    .login-footer-note {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+    }
 
     .login-logo-wrap {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .login-logo-wrap img {
-      height: 46px;
+      height: 44px;
     }
 
     .brand-badge {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
+      gap: 6px;
+      padding: 6px 11px;
       border-radius: 999px;
       background: rgba(14, 165, 233, 0.14);
       border: 1px solid rgba(14, 165, 233, 0.35);
       color: var(--accent-text);
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       white-space: nowrap;
     }
 
-    .login-box h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; color: var(--text-strong); }
-    .login-box p { font-size: 13px; color: var(--text-muted); margin-bottom: 22px; }
+    .login-box h1 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text-strong);
+    }
 
-    .form-group { margin-bottom: 16px; position: relative; }
+    .login-box p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+      position: relative;
+    }
+
     .form-group label {
       display: block;
       font-size: 11px;
@@ -149,7 +204,7 @@
       color: var(--text-main);
       font-size: 15px;
       outline: none;
-      transition: 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     input:focus, select:focus, textarea:focus {
@@ -168,7 +223,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 12px 18px;
+      padding: 12px 16px;
       min-height: 44px;
       border-radius: 11px;
       border: none;
@@ -176,6 +231,7 @@
       font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
+      user-select: none;
     }
 
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -190,12 +246,18 @@
     .btn-sky { background: rgba(14, 165, 233, 0.16); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.38); }
     [data-theme="dark"] .btn-sky { color: #38bdf8; }
     .btn-sky:hover:not(:disabled) { background: rgba(14, 165, 233, 0.28); }
-    .btn-ghost { background: rgba(148, 163, 184, 0.14); color: var(--text-label); border: 1px solid var(--border); }
-    .btn-ghost:hover { background: rgba(148, 163, 184, 0.24); }
+    .btn-ghost { background: rgba(148, 163, 184, 0.15); color: var(--text-label); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: rgba(148, 163, 184, 0.25); }
     .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; border-radius: 9px; }
 
-    /* APP LAYOUT */
-    #appScreen { display: none; max-width: 1320px; margin: 0 auto; padding: 16px; }
+    /* APP LAYOUT: ABAS COM ROLAGEM LATERAL E PAINÉIS COM BARRA DE ROLAGEM VERTICAL */
+    #appScreen {
+      display: none;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px;
+    }
 
     .topbar {
       display: flex;
@@ -204,7 +266,7 @@
       justify-content: space-between;
       gap: 12px;
       padding: 14px 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .topbar-brand {
@@ -214,10 +276,15 @@
     }
 
     .topbar-brand img {
-      height: 40px;
+      height: 38px;
     }
 
-    .user-pill { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
     .role-tag {
       padding: 5px 11px;
@@ -231,15 +298,32 @@
     }
     [data-theme="dark"] .role-tag { color: #34d399; }
 
+    /* BARRA DE ABAS QUE PERMITE PASSAR / ROLAR HORIZONTALMENTE */
     .tabs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      display: flex;
+      flex-direction: row;
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary) transparent;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tabs::-webkit-scrollbar {
+      height: 6px;
+    }
+    .tabs::-webkit-scrollbar-thumb {
+      background: rgba(14, 165, 233, 0.45);
+      border-radius: 999px;
     }
 
     .tab-btn {
-      padding: 12px 14px;
+      flex: 0 0 auto;
+      min-width: 175px;
+      padding: 12px 16px;
       min-height: 44px;
       border-radius: 11px;
       background: var(--bg-tab);
@@ -249,6 +333,7 @@
       font-size: 13px;
       cursor: pointer;
       text-align: center;
+      white-space: nowrap;
     }
 
     .tab-btn.active {
@@ -257,7 +342,26 @@
       color: var(--text-strong);
     }
 
-    .panel { padding: 20px; margin-bottom: 20px; }
+    /* PAINÉIS COM BARRA DE ROLAGEM VERTICAL DEDICADA */
+    .panel {
+      padding: 20px;
+      margin-bottom: 20px;
+      max-height: calc(100vh - 205px);
+      max-height: calc(100dvh - 205px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary) transparent;
+    }
+
+    .panel::-webkit-scrollbar {
+      width: 7px;
+    }
+    .panel::-webkit-scrollbar-thumb {
+      background: rgba(14, 165, 233, 0.45);
+      border-radius: 999px;
+    }
+
     .panel h2 { font-size: 18px; margin-bottom: 4px; color: var(--text-strong); }
     .panel p.sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
 
@@ -400,9 +504,7 @@
       height: 8px;
       background: linear-gradient(90deg, #0c2442 0%, #0284c7 55%, #10b981 100%);
     }
-    .doc-body {
-      padding: 28px 30px;
-    }
+    .doc-body { padding: 28px 30px; }
     .doc-header {
       display: flex;
       flex-wrap: wrap;
@@ -413,14 +515,8 @@
       padding-bottom: 16px;
       margin-bottom: 20px;
     }
-    .doc-brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-    .doc-brand img {
-      height: 54px;
-    }
+    .doc-brand { display: flex; align-items: center; gap: 14px; }
+    .doc-brand img { height: 54px; }
     .doc-title-area h2 {
       font-size: 18px;
       font-weight: 800;
@@ -428,11 +524,7 @@
       letter-spacing: -0.3px;
       text-transform: uppercase;
     }
-    .doc-title-area p {
-      font-size: 12px;
-      color: #475569;
-      margin-top: 2px;
-    }
+    .doc-title-area p { font-size: 12px; color: #475569; margin-top: 2px; }
     .doc-protocol-box {
       background: #f1f5f9;
       border: 1px solid #cbd5e1;
@@ -462,9 +554,7 @@
       margin-top: 2px;
     }
 
-    .doc-section {
-      margin-bottom: 18px;
-    }
+    .doc-section { margin-bottom: 18px; }
     .doc-section-title {
       font-size: 11px;
       font-weight: 800;
@@ -476,16 +566,8 @@
       border-radius: 6px;
       margin-bottom: 10px;
     }
-    .doc-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-    .doc-grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
+    .doc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .doc-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     .doc-field {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -545,11 +627,7 @@
       font-size: 11px;
       color: #475569;
     }
-    .sig-box strong {
-      display: block;
-      color: #0f172a;
-      font-size: 12px;
-    }
+    .sig-box strong { display: block; color: #0f172a; font-size: 12px; }
     .doc-footer {
       margin-top: 22px;
       padding-top: 12px;
@@ -582,9 +660,16 @@
 
     /* MOBILE BREAKPOINT */
     @media (max-width: 768px) {
-      input, select, textarea { font-size: 16px; padding: 13px 14px; }
+      input, select, textarea { font-size: 16px; padding: 12px 14px; }
+      #loginScreen { padding: 14px; }
+      .login-box { padding: 22px 18px; }
       #appScreen { padding: 12px; }
-      .panel { padding: 16px; border-radius: 14px; }
+      .panel {
+        padding: 16px;
+        border-radius: 14px;
+        max-height: calc(100vh - 235px);
+        max-height: calc(100dvh - 235px);
+      }
       .topbar { padding: 12px 14px; }
       .topbar .user-pill { width: 100%; justify-content: space-between; }
       .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -609,30 +694,37 @@
 </head>
 <body>
 
-  <!-- TELA DE LOGIN -->
+  <!-- CAPA / TELA DE LOGIN (100% DA TELA DO TELEFONE) -->
   <div id="loginScreen">
-    <button type="button" class="btn btn-ghost btn-sm login-theme-btn" id="btnTemaLogin" onclick="alternarTema()">☀️ Tema Light</button>
-
-    <div class="glass login-box">
-      <div class="login-logo-wrap">
-        <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
-        <div class="brand-badge">GESTÃO DE COMPENSAS</div>
-      </div>
-      <h1>Acesso ao Sistema</h1>
-      <p>Entre com seu e-mail corporativo e matrícula cadastrados na base de acesso.</p>
-
-      <form id="loginForm">
-        <div class="form-group">
-          <label>E-mail (Login)</label>
-          <input type="email" id="loginEmail" placeholder="seu.nome@ellca2.com.br" autocomplete="email" required />
-        </div>
-        <div class="form-group">
-          <label>Matrícula (Senha)</label>
-          <input type="password" id="loginMatricula" placeholder="Digite sua matrícula" inputmode="numeric" required />
-        </div>
-        <button type="submit" class="btn btn-primary" id="btnLogin">Entrar no Portal</button>
-      </form>
+    <div class="login-top-bar">
+      <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" style="height:34px;" onerror="this.style.display='none'" />
+      <button type="button" class="btn btn-ghost btn-sm" id="btnTemaLogin">☀️ Tema Light</button>
     </div>
+
+    <div class="login-center-wrap">
+      <div class="glass login-box">
+        <div class="login-logo-wrap">
+          <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
+          <div class="brand-badge">PORTAL DE COMPENSAS</div>
+        </div>
+        <h1>Acesso ao Sistema</h1>
+        <p>Entre com seu e-mail corporativo e matrícula cadastrados na base de acesso.</p>
+
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label for="loginEmail">E-mail (Login)</label>
+            <input type="email" id="loginEmail" placeholder="seu.nome@ellca2.com.br" autocomplete="email" required />
+          </div>
+          <div class="form-group">
+            <label for="loginMatricula">Matrícula (Senha)</label>
+            <input type="password" id="loginMatricula" placeholder="Digite sua matrícula" inputmode="numeric" required />
+          </div>
+          <button type="submit" class="btn btn-primary" id="btnLogin">Entrar</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="login-footer-note">Ellca • Gestão de Compensas</div>
   </div>
 
   <!-- TELA PRINCIPAL -->
@@ -648,13 +740,14 @@
       <div class="user-pill">
         <span class="role-tag" id="headerUserRole">-</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-ghost btn-sm" id="btnTemaApp" onclick="alternarTema()">☀️ Tema Light</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnTemaApp">☀️ Tema Light</button>
           <button type="button" class="btn btn-ghost btn-sm" onclick="recarregarDados()">Atualizar</button>
           <button type="button" class="btn btn-rose btn-sm" onclick="sair()">Sair</button>
         </div>
       </div>
     </div>
 
+    <!-- ABAS COM BARRA DE ROLAGEM HORIZONTAL -->
     <div class="tabs" id="navTabs"></div>
 
     <!-- ABA 1: NOVA SOLICITAÇÃO -->
@@ -777,7 +870,7 @@
     let BASE_EFETIVO = [];
     let LISTA_SOLICITACOES = [];
 
-    // TEMAS DARK & LIGHT
+    // TEMAS DARK & LIGHT (LIGADO DIRETO AOS BOTÕES)
     function aplicarTema(tema) {
       const escolhido = tema === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', escolhido);
@@ -795,18 +888,33 @@
       aplicarTema(atual === 'dark' ? 'light' : 'dark');
     }
 
+    document.getElementById('btnTemaLogin').addEventListener('click', alternarTema);
+    document.getElementById('btnTemaApp').addEventListener('click', alternarTema);
+
     (function inicializarTema() {
       let salvo = 'dark';
       try { salvo = localStorage.getItem('portal_compensas_tema') || 'dark'; } catch (e) {}
       aplicarTema(salvo);
     })();
 
+    function mostrarToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(mostrarToast._timer);
+      mostrarToast._timer = setTimeout(() => { t.style.display = 'none'; }, 3800);
+    }
+
+    // COMUNICAÇÃO COM APPS SCRIPT OU WEB API
     function chamarBackend(acao, dados) {
       return new Promise((resolve, reject) => {
         if (typeof google !== 'undefined' && google.script && google.script.run) {
           const runner = google.script.run
-            .withSuccessHandler(resolve)
-            .withFailureHandler(err => reject(new Error(err.message || 'Erro no servidor.')));
+            .withSuccessHandler(res => {
+              if (res && res.error) reject(new Error(res.error));
+              else resolve(res);
+            })
+            .withFailureHandler(err => reject(new Error((err && err.message) || 'Erro no servidor Google Apps Script.')));
 
           if (acao === 'autenticarUsuario') runner.autenticarUsuario(dados.email, dados.matricula);
           else if (acao === 'atualizarDadosPainel') runner.atualizarDadosPainel();
@@ -817,24 +925,26 @@
         } else {
           fetch(URL_API, {
             method: 'POST',
+            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ action: acao, payload: dados || {} })
           })
-            .then(r => r.json())
+            .then(async r => {
+              const txt = await r.text();
+              try {
+                return JSON.parse(txt);
+              } catch (parseErr) {
+                throw new Error('Resposta inválida do servidor. Verifique se o Web App do Apps Script está publicado como "Qualquer pessoa".');
+              }
+            })
             .then(res => {
-              if (res && res.error) reject(new Error(res.error));
+              if (!res) reject(new Error('Resposta vazia do servidor.'));
+              else if (res.error) reject(new Error(res.error));
               else resolve(res);
             })
-            .catch(err => reject(new Error('Falha de conexão com a API: ' + err.message)));
+            .catch(err => reject(new Error(err.message || 'Falha de conexão com a API.')));
         }
       });
-    }
-
-    function mostrarToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, 3800);
     }
 
     // CÁLCULO AUTOMÁTICO DE DIAS ENTRE DATA INÍCIO E DATA FIM
@@ -845,15 +955,12 @@
     function atualizarCalculoDias() {
       const ini = inputDataInicio.value;
       const fim = inputDataFim.value;
-      if (ini) {
-        inputDataFim.min = ini;
-      }
+      if (ini) inputDataFim.min = ini;
       if (ini && fim) {
         const d1 = new Date(ini + 'T00:00:00');
         const d2 = new Date(fim + 'T00:00:00');
         if (d2 >= d1) {
-          const diffDias = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-          inputQtdDias.value = diffDias;
+          inputQtdDias.value = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
         }
       }
     }
@@ -864,32 +971,52 @@
       }
       atualizarCalculoDias();
     });
-
     inputDataFim.addEventListener('change', atualizarCalculoDias);
 
-    // LOGIN
-    document.getElementById('loginForm').addEventListener('submit', async function(e) {
-      e.preventDefault();
+    // LOGIN (SUBMIT DO FORMULÁRIO + CLIQUE DIRETO)
+    async function executarLogin(e) {
+      if (e) e.preventDefault();
+
+      const emailInput = document.getElementById('loginEmail');
+      const matInput = document.getElementById('loginMatricula');
+      const email = (emailInput.value || '').trim();
+      const mat = (matInput.value || '').trim();
+
+      if (!email) {
+        alert('Por favor, digite o seu e-mail.');
+        emailInput.focus();
+        return;
+      }
+      if (!mat) {
+        alert('Por favor, digite a sua matrícula.');
+        matInput.focus();
+        return;
+      }
+
       const btn = document.getElementById('btnLogin');
       btn.disabled = true;
-      btn.textContent = 'Validando acesso...';
-
-      const email = document.getElementById('loginEmail').value;
-      const mat = document.getElementById('loginMatricula').value;
+      const textoOriginal = btn.textContent;
+      btn.textContent = 'Entrando...';
 
       try {
         const res = await chamarBackend('autenticarUsuario', { email: email, matricula: mat });
+        if (!res || !res.usuario) {
+          throw new Error('Usuário não encontrado na base de acesso.');
+        }
         USUARIO_ATUAL = res.usuario;
         BASE_EFETIVO = res.efetivo || [];
         LISTA_SOLICITACOES = res.solicitacoes || [];
         iniciarSessao();
       } catch (err) {
-        alert(err.message || 'Erro ao autenticar.');
+        alert(err.message || 'Erro ao entrar. Verifique e-mail, matrícula e permissão do Apps Script.');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Entrar no Portal';
+        btn.textContent = textoOriginal;
       }
-    });
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', executarLogin);
+    document.getElementById('btnLogin').addEventListener('click', executarLogin);
 
     function iniciarSessao() {
       document.getElementById('loginScreen').style.display = 'none';
@@ -938,36 +1065,43 @@
 
       if (perfil === 'SOLICITANTE') {
         nav.innerHTML = `
-          <button class="tab-btn active" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
-          <button class="tab-btn" onclick="abrirAba('painel', this)">Minhas Solicitações</button>
+          <button type="button" class="tab-btn active" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+          <button type="button" class="tab-btn" onclick="abrirAba('painel', this)">Minhas Solicitações</button>
         `;
         document.getElementById('painelTitulo').textContent = 'Minhas Solicitações';
-        document.getElementById('painelSub').textContent = 'Acompanhe o aval e gere seu comprovante.';
+        document.getElementById('painelSub').textContent = 'Role para ver todas as solicitações e emitir comprovantes.';
         abrirAba('solicitar', nav.children[0]);
       } else if (perfil === 'APROVADOR') {
         nav.innerHTML = `
-          <button class="tab-btn active" onclick="abrirAba('painel', this)">Avaliação &amp; Aval</button>
-          <button class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+          <button type="button" class="tab-btn active" onclick="abrirAba('painel', this)">Avaliação &amp; Aval</button>
+          <button type="button" class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
         `;
         document.getElementById('painelTitulo').textContent = 'Fila de Aval (Coordenação / Gerência)';
-        document.getElementById('painelSub').textContent = 'Autorize ou recuse as solicitações de compensa.';
+        document.getElementById('painelSub').textContent = 'Role para ver os registros e autorizar ou recusar compensas.';
         abrirAba('painel', nav.children[0]);
       } else {
         nav.innerHTML = `
-          <button class="tab-btn active" onclick="abrirAba('painel', this)">Painel Geral (Admin)</button>
-          <button class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+          <button type="button" class="tab-btn active" onclick="abrirAba('painel', this)">Painel Geral (Admin)</button>
+          <button type="button" class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
         `;
         document.getElementById('painelTitulo').textContent = 'Controle Geral &amp; E-mail';
-        document.getElementById('painelSub').textContent = 'Acompanhe todas as etapas, marque e-mail enviado e gere o relatório final.';
+        document.getElementById('painelSub').textContent = 'Role para acompanhar todas as etapas, marcar e-mail enviado e gerar o relatório final.';
         abrirAba('painel', nav.children[0]);
       }
     }
 
     function abrirAba(qual, btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      document.getElementById('tabSolicitar').style.display = qual === 'solicitar' ? 'block' : 'none';
-      document.getElementById('tabPainel').style.display = qual === 'painel' ? 'block' : 'none';
+      if (btn) {
+        btn.classList.add('active');
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      const painelSolicitar = document.getElementById('tabSolicitar');
+      const painelGeral = document.getElementById('tabPainel');
+      painelSolicitar.style.display = qual === 'solicitar' ? 'block' : 'none';
+      painelGeral.style.display = qual === 'painel' ? 'block' : 'none';
+      if (qual === 'solicitar') painelSolicitar.scrollTop = 0;
+      if (qual === 'painel') painelGeral.scrollTop = 0;
     }
 
     // BUSCA BIDIRECIONAL MATRÍCULA <-> NOME (EFETIVO)
@@ -1117,7 +1251,6 @@
       return botoes;
     }
 
-    // RENDERIZAR TABELA (DESKTOP) E CARTÕES (MOBILE)
     function renderizarTabela() {
       const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
       const busca = document.getElementById('filtroBusca').value.trim().toLowerCase();
@@ -1384,9 +1517,7 @@
 
           <div class="doc-section">
             <div class="doc-section-title">4. Como foi Solicitado (Justificativa)</div>
-            <div class="doc-obs-box">${s.observacao}${s.obsAval ? '
-
-Parecer do Aval: ' + s.obsAval : ''}</div>
+            <div class="doc-obs-box">${s.observacao}${s.obsAval ? '\n\nParecer do Aval: ' + s.obsAval : ''}</div>
           </div>
 
           <div class="doc-status-banner banner-success">
