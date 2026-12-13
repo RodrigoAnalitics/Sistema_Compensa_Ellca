@@ -905,6 +905,22 @@
     let BASE_EFETIVO = [];
     let LISTA_SOLICITACOES = [];
 
+    function escaparHtml(valor) {
+      return String(valor ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escaparJsAttr(valor) {
+      return String(valor ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;');
+    }
+
     // TEMAS DARK & LIGHT
     function aplicarTema(tema) {
       const escolhido = tema === 'light' ? 'light' : 'dark';
@@ -1196,23 +1212,23 @@
 
     inputMat.addEventListener('input', function() {
       const val = this.value.trim();
-      const achado = BASE_EFETIVO.find(c => c.matricula === val);
+      const achado = BASE_EFETIVO.find(c => String(c.matricula).trim() === val);
       inputNome.value = achado ? achado.nome : '';
     });
 
     function renderizarDropdownNomes(filtro) {
       const termo = String(filtro || '').trim().toUpperCase();
       const filtrados = BASE_EFETIVO.filter(c =>
-        !termo || c.nome.toUpperCase().includes(termo) || c.matricula.includes(termo)
+        !termo || String(c.nome).toUpperCase().includes(termo) || String(c.matricula).includes(termo)
       ).slice(0, 60);
 
       if (filtrados.length === 0) {
         comboLista.innerHTML = '<div class="combo-item"><span>Nenhum colaborador encontrado</span></div>';
       } else {
         comboLista.innerHTML = filtrados.map(c => `
-          <div class="combo-item" onclick="selecionarColaborador('${c.matricula}', '${c.nome.replace(/'/g, "'")}')">
-            <span>${c.nome}</span>
-            <span class="mat">Mat: ${c.matricula}</span>
+          <div class="combo-item" onclick="selecionarColaborador('${escaparJsAttr(c.matricula)}', '${escaparJsAttr(c.nome)}')">
+            <span>${escaparHtml(c.nome)}</span>
+            <span class="mat">Mat: ${escaparHtml(c.matricula)}</span>
           </div>
         `).join('');
       }
@@ -1223,7 +1239,7 @@
     inputNome.addEventListener('input', function() {
       const termo = this.value.trim().toUpperCase();
       renderizarDropdownNomes(termo);
-      const exato = BASE_EFETIVO.find(c => c.nome.toUpperCase() === termo);
+      const exato = BASE_EFETIVO.find(c => String(c.nome).toUpperCase() === termo);
       inputMat.value = exato ? exato.matricula : '';
     });
 
@@ -1261,7 +1277,7 @@
         return;
       }
 
-      const valido = BASE_EFETIVO.find(c => c.matricula === mat && c.nome.toUpperCase() === nome.toUpperCase());
+      const valido = BASE_EFETIVO.find(c => String(c.matricula).trim() === mat && String(c.nome).toUpperCase() === nome.toUpperCase());
       if (!valido) {
         alert('Selecione um colaborador válido da lista Efetivo para vincular matrícula e nome.');
         return;
@@ -1291,8 +1307,8 @@
         document.getElementById('solNome').value = USUARIO_ATUAL.nome;
         document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
         renderizarTabela();
-        mostrarToast(res.mensagem);
-        abrirComprovanteSolicitante(res.idCriado);
+        mostrarToast(res.mensagem || 'Solicitação registrada com sucesso!');
+        if (res.idCriado) abrirComprovanteSolicitante(res.idCriado);
       } catch (err) {
         alert(err.message || 'Erro ao salvar solicitação.');
       } finally {
@@ -1317,22 +1333,23 @@
     }
 
     function montarBotoesAcao(s, perfil) {
-      let botoes = `<button type="button" class="btn btn-ghost btn-sm" onclick="abrirComprovanteSolicitante('${s.id}')">Comprovante</button>`;
-      botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="compartilharRapido('${s.id}')">Compartilhar</button>`;
+      const idSafe = escaparJsAttr(s.id);
+      let botoes = `<button type="button" class="btn btn-ghost btn-sm" onclick="abrirComprovanteSolicitante('${idSafe}')">Comprovante</button>`;
+      botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="compartilharRapido('${idSafe}')">Compartilhar</button>`;
 
       if ((perfil === 'APROVADOR' || perfil === 'ADMIN') && s.statusAval === 'Pendente') {
         botoes += `
-          <button type="button" class="btn btn-emerald btn-sm" onclick="decidirAval('${s.id}', 'Autorizado')">Autorizar</button>
-          <button type="button" class="btn btn-rose btn-sm" onclick="decidirAval('${s.id}', 'Não Autorizado')">Recusar</button>
+          <button type="button" class="btn btn-emerald btn-sm" onclick="decidirAval('${idSafe}', 'Autorizado')">Autorizar</button>
+          <button type="button" class="btn btn-rose btn-sm" onclick="decidirAval('${idSafe}', 'Não Autorizado')">Recusar</button>
         `;
       }
 
       if (perfil === 'ADMIN' && s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado') {
-        botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="confirmarEmailEnviado('${s.id}')">Marcar E-mail Enviado</button>`;
+        botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="confirmarEmailEnviado('${idSafe}')">Marcar E-mail Enviado</button>`;
       }
 
       if (s.statusEmail === 'E-mail Enviado') {
-        botoes += `<button type="button" class="btn btn-emerald btn-sm" onclick="abrirRelatorioFinal('${s.id}')">Relatório Final</button>`;
+        botoes += `<button type="button" class="btn btn-emerald btn-sm" onclick="abrirRelatorioFinal('${idSafe}')">Relatório Final</button>`;
       }
 
       return botoes;
@@ -1345,7 +1362,7 @@
 
       let base = LISTA_SOLICITACOES;
       if (perfil === 'SOLICITANTE') {
-        base = base.filter(s => s.solicitanteEmail.toLowerCase() === USUARIO_ATUAL.email.toLowerCase());
+        base = base.filter(s => String(s.solicitanteEmail || '').toLowerCase() === String(USUARIO_ATUAL.email || '').toLowerCase());
       }
 
       const total = base.length;
@@ -1362,10 +1379,10 @@
 
       const filtrada = base.filter(s => {
         const matchTexto = !busca ||
-          s.id.toLowerCase().includes(busca) ||
-          s.colabNome.toLowerCase().includes(busca) ||
-          s.colabMatricula.toLowerCase().includes(busca) ||
-          s.solicitanteNome.toLowerCase().includes(busca);
+          String(s.id || '').toLowerCase().includes(busca) ||
+          String(s.colabNome || '').toLowerCase().includes(busca) ||
+          String(s.colabMatricula || '').toLowerCase().includes(busca) ||
+          String(s.solicitanteNome || '').toLowerCase().includes(busca);
 
         let matchStatus = true;
         if (statusFiltro === 'E-mail Enviado') {
@@ -1390,16 +1407,16 @@
         if (s.statusAval === 'Autorizado') badgeAval = '<span class="badge b-auth">Autorizado</span>';
         if (s.statusAval === 'Não Autorizado') badgeAval = '<span class="badge b-deny">Não Autorizado</span>';
 
-        let badgeMail = `<span class="badge b-pend">${s.statusEmail}</span>`;
+        let badgeMail = `<span class="badge b-pend">${escaparHtml(s.statusEmail || 'Pendente')}</span>`;
         if (s.statusEmail === 'E-mail Enviado') badgeMail = '<span class="badge b-mail">E-mail Enviado</span>';
         if (s.statusAval === 'Não Autorizado') badgeMail = '<span class="badge b-deny">Encerrado</span>';
 
         return `
           <tr>
-            <td><strong>${s.id}</strong><br><small style="color:var(--text-muted);">${s.dataRegistro}</small></td>
-            <td><strong>${s.colabNome}</strong><br><small style="color:var(--accent-text);">Mat: ${s.colabMatricula}</small></td>
-            <td><strong>${formatarIntervaloDatas(s)}</strong><br><small style="color:var(--text-label);">${formatarQuantidade(s.qtdDias)} • ${s.periodo}</small></td>
-            <td>${s.solicitanteNome}<br><small style="color:var(--text-muted);">${s.solicitanteFuncao}</small></td>
+            <td><strong>${escaparHtml(s.id)}</strong><br><small style="color:var(--text-muted);">${escaparHtml(s.dataRegistro)}</small></td>
+            <td><strong>${escaparHtml(s.colabNome)}</strong><br><small style="color:var(--accent-text);">Mat: ${escaparHtml(s.colabMatricula)}</small></td>
+            <td><strong>${escaparHtml(formatarIntervaloDatas(s))}</strong><br><small style="color:var(--text-label);">${escaparHtml(formatarQuantidade(s.qtdDias))} • ${escaparHtml(s.periodo)}</small></td>
+            <td>${escaparHtml(s.solicitanteNome)}<br><small style="color:var(--text-muted);">${escaparHtml(s.solicitanteFuncao)}</small></td>
             <td>${badgeAval}</td>
             <td>${badgeMail}</td>
             <td style="white-space:nowrap;"><div style="display:flex; gap:6px; flex-wrap:wrap;">${montarBotoesAcao(s, perfil)}</div></td>
@@ -1412,7 +1429,7 @@
         if (s.statusAval === 'Autorizado') badgeAval = '<span class="badge b-auth">Autorizado</span>';
         if (s.statusAval === 'Não Autorizado') badgeAval = '<span class="badge b-deny">Não Autorizado</span>';
 
-        let badgeMail = `<span class="badge b-pend">${s.statusEmail}</span>`;
+        let badgeMail = `<span class="badge b-pend">${escaparHtml(s.statusEmail || 'Pendente')}</span>`;
         if (s.statusEmail === 'E-mail Enviado') badgeMail = '<span class="badge b-mail">E-mail Enviado</span>';
         if (s.statusAval === 'Não Autorizado') badgeMail = '<span class="badge b-deny">Encerrado</span>';
 
@@ -1420,14 +1437,14 @@
           <div class="m-card">
             <div class="m-card-top">
               <div>
-                <div style="font-size:13px; font-weight:800; color:var(--accent-text);">${s.id}</div>
-                <div style="font-size:11px; color:var(--text-muted);">${s.dataRegistro}</div>
+                <div style="font-size:13px; font-weight:800; color:var(--accent-text);">${escaparHtml(s.id)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">${escaparHtml(s.dataRegistro)}</div>
               </div>
               <div class="m-card-badges">${badgeAval}${badgeMail}</div>
             </div>
-            <div class="m-card-row"><strong>Colaborador:</strong> ${s.colabNome} <span style="color:var(--accent-text);">(Mat: ${s.colabMatricula})</span></div>
-            <div class="m-card-row"><strong>Período:</strong> ${formatarIntervaloDatas(s)} • ${formatarQuantidade(s.qtdDias)} • ${s.periodo}</div>
-            <div class="m-card-row"><strong>Solicitante:</strong> ${s.solicitanteNome} (${s.solicitanteFuncao})</div>
+            <div class="m-card-row"><strong>Colaborador:</strong> ${escaparHtml(s.colabNome)} <span style="color:var(--accent-text);">(Mat: ${escaparHtml(s.colabMatricula)})</span></div>
+            <div class="m-card-row"><strong>Período:</strong> ${escaparHtml(formatarIntervaloDatas(s))} • ${escaparHtml(formatarQuantidade(s.qtdDias))} • ${escaparHtml(s.periodo)}</div>
+            <div class="m-card-row"><strong>Solicitante:</strong> ${escaparHtml(s.solicitanteNome)} (${escaparHtml(s.solicitanteFuncao)})</div>
             <div class="m-card-actions">${montarBotoesAcao(s, perfil)}</div>
           </div>
         `;
@@ -1448,7 +1465,7 @@
         LISTA_SOLICITACOES = res.solicitacoes || [];
         salvarSessaoLocal();
         renderizarTabela();
-        mostrarToast(res.mensagem);
+        mostrarToast(res.mensagem || 'Aval registrado com sucesso!');
       } catch (err) {
         alert(err.message || 'Erro ao registrar aval.');
       }
@@ -1466,7 +1483,7 @@
         LISTA_SOLICITACOES = res.solicitacoes || [];
         salvarSessaoLocal();
         renderizarTabela();
-        mostrarToast(res.mensagem);
+        mostrarToast(res.mensagem || 'Status atualizado para E-mail Enviado!');
         abrirRelatorioFinal(id);
       } catch (err) {
         alert(err.message || 'Erro ao marcar e-mail enviado.');
@@ -1479,7 +1496,7 @@
         ? `*RELATÓRIO FINAL DE COMPENSA - ELLCA*`
         : `*COMPROVANTE DE SOLICITAÇÃO DE COMPENSA - ELLCA*`;
 
-      let linhas = [
+      const linhas = [
         titulo,
         `• *Protocolo:* ${s.id}`,
         `• *Data Registro:* ${s.dataRegistro}`,
@@ -1501,8 +1518,7 @@
         linhas.push(`• *E-mail confirmado por:* ${s.enviadoPor} (${s.dataEmail || '-'})`);
       }
 
-      return linhas.join('
-');
+      return linhas.join('\n');
     }
 
     function compartilharWhatsApp(id, tipoDoc) {
@@ -1610,14 +1626,16 @@
     }
 
     function montarBarraCompartilhamento(id, tipoDoc) {
+      const idSafe = escaparJsAttr(id);
+      const tipoSafe = escaparJsAttr(tipoDoc);
       return `
         <div class="share-bar no-print">
           <div class="share-bar-title">Compartilhar ou Exportar Documento</div>
           <div class="share-actions-grid">
-            <button type="button" class="btn btn-primary btn-sm" onclick="baixarPdfDireto('${id}', '${tipoDoc}')">📄 Baixar PDF</button>
-            <button type="button" class="btn btn-whatsapp btn-sm" onclick="compartilharWhatsApp('${id}', '${tipoDoc}')">💬 WhatsApp</button>
-            <button type="button" class="btn btn-email btn-sm" onclick="compartilharEmail('${id}', '${tipoDoc}')">✉️ E-mail</button>
-            <button type="button" class="btn btn-share-native btn-sm" onclick="compartilharNativo('${id}', '${tipoDoc}')">📤 Compartilhar...</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="baixarPdfDireto('${idSafe}', '${tipoSafe}')">📄 Baixar PDF</button>
+            <button type="button" class="btn btn-whatsapp btn-sm" onclick="compartilharWhatsApp('${idSafe}', '${tipoSafe}')">💬 WhatsApp</button>
+            <button type="button" class="btn btn-email btn-sm" onclick="compartilharEmail('${idSafe}', '${tipoSafe}')">✉️ E-mail</button>
+            <button type="button" class="btn btn-share-native btn-sm" onclick="compartilharNativo('${idSafe}', '${tipoSafe}')">📤 Compartilhar...</button>
           </div>
           <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; flex-wrap:wrap;">
             <button type="button" class="btn btn-ghost btn-sm" style="color:#0f172a; border-color:#cbd5e1;" onclick="window.print()">🖨️ Imprimir</button>
@@ -1632,13 +1650,13 @@
       if (!s) return;
 
       let bannerClass = 'banner-req';
-      let bannerText = `SOLICITAÇÃO REGISTRADA COM SUCESSO • STATUS: ${s.statusAval.toUpperCase()}`;
+      let bannerText = `SOLICITAÇÃO REGISTRADA COM SUCESSO • STATUS: ${String(s.statusAval || '').toUpperCase()}`;
       if (s.statusAval === 'Autorizado') {
         bannerClass = 'banner-success';
-        bannerText = `SOLICITAÇÃO AUTORIZADA POR ${s.avaliadoPor.toUpperCase()}`;
+        bannerText = `SOLICITAÇÃO AUTORIZADA POR ${String(s.avaliadoPor || '').toUpperCase()}`;
       } else if (s.statusAval === 'Não Autorizado') {
         bannerClass = 'banner-deny';
-        bannerText = `SOLICITAÇÃO NÃO AUTORIZADA POR ${s.avaliadoPor.toUpperCase()}`;
+        bannerText = `SOLICITAÇÃO NÃO AUTORIZADA POR ${String(s.avaliadoPor || '').toUpperCase()}`;
       }
 
       document.getElementById('reportContent').innerHTML = `
@@ -1655,49 +1673,49 @@
               </div>
               <div class="doc-protocol-box">
                 <small>Protocolo Oficial</small>
-                <strong>${s.id}</strong>
-                <span>Registrado em ${s.dataRegistro}</span>
+                <strong>${escaparHtml(s.id)}</strong>
+                <span>Registrado em ${escaparHtml(s.dataRegistro)}</span>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">1. Identificação do Colaborador Beneficiário</div>
               <div class="doc-grid">
-                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
-                <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${escaparHtml(s.colabNome)}</div></div>
+                <div class="doc-field"><small>Matrícula Funcional</small><div>${escaparHtml(s.colabMatricula)}</div></div>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">2. Detalhamento do Período e Quantidade</div>
               <div class="doc-grid-4">
-                <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
-                <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
-                <div class="doc-field"><small>Quantidade</small><div>${formatarQuantidade(s.qtdDias)}</div></div>
-                <div class="doc-field"><small>Período / Turno</small><div>${s.periodo || '-'}</div></div>
+                <div class="doc-field"><small>Data Início</small><div>${escaparHtml(s.dataInicio || '-')}</div></div>
+                <div class="doc-field"><small>Data Fim</small><div>${escaparHtml(s.dataFim || '-')}</div></div>
+                <div class="doc-field"><small>Quantidade</small><div>${escaparHtml(formatarQuantidade(s.qtdDias))}</div></div>
+                <div class="doc-field"><small>Período / Turno</small><div>${escaparHtml(s.periodo || '-')}</div></div>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">3. Dados do Solicitante</div>
               <div class="doc-grid">
-                <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome}</div></div>
-                <div class="doc-field"><small>Cargo / Função</small><div>${s.solicitanteFuncao}</div></div>
+                <div class="doc-field"><small>Solicitado Por</small><div>${escaparHtml(s.solicitanteNome)}</div></div>
+                <div class="doc-field"><small>Cargo / Função</small><div>${escaparHtml(s.solicitanteFuncao)}</div></div>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">4. Justificativa / Observação da Solicitação</div>
-              <div class="doc-obs-box">${s.observacao}</div>
+              <div class="doc-obs-box">${escaparHtml(s.observacao)}</div>
             </div>
 
             <div class="doc-status-banner ${bannerClass}">
-              ${bannerText}
+              ${escaparHtml(bannerText)}
             </div>
 
             <div class="doc-footer">
               <span>Documento gerado eletronicamente via Portal de Compensas • Ellca</span>
-              <span>Protocolo: ${s.id}</span>
+              <span>Protocolo: ${escaparHtml(s.id)}</span>
             </div>
           </div>
         </div>
@@ -1709,6 +1727,8 @@
     function abrirRelatorioFinal(id) {
       const s = LISTA_SOLICITACOES.find(item => item.id === id);
       if (!s) return;
+
+      const obsCompleta = s.observacao + (s.obsAval ? `\n\nParecer do Aval: ${s.obsAval}` : '');
 
       document.getElementById('reportContent').innerHTML = `
         <div id="printableDocArea">
@@ -1724,42 +1744,42 @@
               </div>
               <div class="doc-protocol-box">
                 <small>Protocolo Oficial</small>
-                <strong>${s.id}</strong>
-                <span>Concluído em ${s.dataEmail || s.dataRegistro}</span>
+                <strong>${escaparHtml(s.id)}</strong>
+                <span>Concluído em ${escaparHtml(s.dataEmail || s.dataRegistro)}</span>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">1. Colaborador Beneficiário</div>
               <div class="doc-grid">
-                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
-                <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${escaparHtml(s.colabNome)}</div></div>
+                <div class="doc-field"><small>Matrícula Funcional</small><div>${escaparHtml(s.colabMatricula)}</div></div>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">2. Data Início, Data Fim e Quantidade</div>
               <div class="doc-grid-4">
-                <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
-                <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
-                <div class="doc-field"><small>Quantidade</small><div>${formatarQuantidade(s.qtdDias)}</div></div>
-                <div class="doc-field"><small>Período / Turno</small><div>${s.periodo || '-'}</div></div>
+                <div class="doc-field"><small>Data Início</small><div>${escaparHtml(s.dataInicio || '-')}</div></div>
+                <div class="doc-field"><small>Data Fim</small><div>${escaparHtml(s.dataFim || '-')}</div></div>
+                <div class="doc-field"><small>Quantidade</small><div>${escaparHtml(formatarQuantidade(s.qtdDias))}</div></div>
+                <div class="doc-field"><small>Período / Turno</small><div>${escaparHtml(s.periodo || '-')}</div></div>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">3. Rastreabilidade e Fluxo de Aprovação</div>
               <div class="doc-grid">
-                <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome} (${s.solicitanteFuncao})</div></div>
-                <div class="doc-field"><small>Data e Hora da Solicitação</small><div>${s.dataRegistro}</div></div>
-                <div class="doc-field"><small>Aval / Autorização</small><div>${s.statusAval} — ${s.avaliadoPor || '-'} (${s.dataAval || '-'})</div></div>
-                <div class="doc-field"><small>Confirmação de E-mail (Administração)</small><div>${s.enviadoPor || '-'} (${s.dataEmail || '-'})</div></div>
+                <div class="doc-field"><small>Solicitado Por</small><div>${escaparHtml(s.solicitanteNome)} (${escaparHtml(s.solicitanteFuncao)})</div></div>
+                <div class="doc-field"><small>Data e Hora da Solicitação</small><div>${escaparHtml(s.dataRegistro)}</div></div>
+                <div class="doc-field"><small>Aval / Autorização</small><div>${escaparHtml(s.statusAval)} — ${escaparHtml(s.avaliadoPor || '-')} (${escaparHtml(s.dataAval || '-')})</div></div>
+                <div class="doc-field"><small>Confirmação de E-mail (Administração)</small><div>${escaparHtml(s.enviadoPor || '-')} (${escaparHtml(s.dataEmail || '-')})</div></div>
               </div>
             </div>
 
             <div class="doc-section">
               <div class="doc-section-title">4. Como foi Solicitado (Justificativa)</div>
-              <div class="doc-obs-box">${s.observacao}${s.obsAval ? '\n\nParecer do Aval: ' + s.obsAval : ''}</div>
+              <div class="doc-obs-box">${escaparHtml(obsCompleta)}</div>
             </div>
 
             <div class="doc-status-banner banner-success">
@@ -1768,18 +1788,18 @@
 
             <div class="doc-signatures">
               <div class="sig-box">
-                <strong>${s.solicitanteNome}</strong>
-                Solicitante (${s.solicitanteFuncao})
+                <strong>${escaparHtml(s.solicitanteNome)}</strong>
+                Solicitante (${escaparHtml(s.solicitanteFuncao)})
               </div>
               <div class="sig-box">
-                <strong>${s.avaliadoPor || 'Coordenação / Gerência'}</strong>
+                <strong>${escaparHtml(s.avaliadoPor || 'Coordenação / Gerência')}</strong>
                 Responsável pelo Aval
               </div>
             </div>
 
             <div class="doc-footer">
               <span>Documento oficial auditável • Portal de Compensas Ellca</span>
-              <span>Protocolo: ${s.id}</span>
+              <span>Protocolo: ${escaparHtml(s.id)}</span>
             </div>
           </div>
         </div>
