@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
@@ -217,44 +218,6 @@
       background: var(--bg-readonly);
       color: var(--accent-text);
       font-weight: 600;
-    }
-
-    .password-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .password-wrapper input {
-      padding-right: 46px;
-    }
-
-    .btn-toggle-senha {
-      position: absolute;
-      right: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 34px;
-      height: 34px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background 0.18s, color 0.18s;
-    }
-
-    .btn-toggle-senha:hover {
-      background: rgba(148, 163, 184, 0.15);
-      color: var(--text-strong);
-    }
-
-    .btn-toggle-senha:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 1px;
     }
 
     .field-hint {
@@ -815,14 +778,9 @@
           </div>
           <div class="form-group">
             <label for="loginMatricula">Matrícula (Senha)</label>
-            <div class="password-wrapper">
-              <input type="password" id="loginMatricula" placeholder="Digite sua matrícula" autocomplete="current-password" required />
-              <button type="button" class="btn-toggle-senha" id="toggleSenha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar/ocultar matrícula">
-                <svg id="iconeOlho" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
+            <div style="position:relative; display:flex; align-items:center;">
+              <input type="password" id="loginMatricula" placeholder="Digite sua matrícula" inputmode="numeric" required style="padding-right:46px;" />
+              <button type="button" id="btnToggleMatricula" aria-label="Mostrar ou ocultar matrícula" style="position:absolute; right:8px; background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:16px; padding:6px; min-height:36px;">👁️</button>
             </div>
           </div>
           <button type="submit" class="btn btn-primary" id="btnLogin">Entrar</button>
@@ -876,13 +834,14 @@
 
         <div class="form-group">
           <label>Matrícula do Colaborador *</label>
-          <input type="text" id="colabMatricula" placeholder="Ex: 4666" autocomplete="off" required />
+          <input type="text" id="colabMatricula" placeholder="Ex: 4666" inputmode="numeric" autocomplete="off" required />
         </div>
 
         <div class="form-group combo-wrapper">
           <label>Nome do Colaborador (Lista ou Pesquisa) *</label>
           <input type="text" id="colabNome" placeholder="Toque para escolher ou digite o nome..." autocomplete="off" required />
           <div id="comboLista" class="combo-list"></div>
+          <small class="field-hint" id="hintColabFuncao">Selecione um colaborador para exibir a função cadastrada no Efetivo.</small>
         </div>
 
         <div class="form-group">
@@ -943,6 +902,11 @@
       </div>
 
       <div class="kpis" id="kpiContainer"></div>
+
+      <div id="resumoGerencialBar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; padding:10px 14px; border-radius:12px; background:var(--bg-mcard); border:1px solid var(--border); font-size:12px;">
+        <div id="resumoGerencialTexto" style="color:var(--text-label);">Carregando indicadores gerenciais...</div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="limparFiltrosPainel()">Limpar filtros</button>
+      </div>
 
       <!-- TABELA DESKTOP -->
       <div class="table-wrap">
@@ -1017,25 +981,6 @@
       const regex = new RegExp(`(${escaparRegex(escaparHtml(limpo))})`, 'gi');
       return seguro.replace(regex, '<mark>$1</mark>');
     }
-
-    // MODO VISUALIZAR SENHA (MATRÍCULA)
-    const inputLoginMatricula = document.getElementById('loginMatricula');
-    const btnToggleSenha = document.getElementById('toggleSenha');
-    const iconeOlho = document.getElementById('iconeOlho');
-
-    function definirVisibilidadeSenha(visivel) {
-      inputLoginMatricula.type = visivel ? 'text' : 'password';
-      btnToggleSenha.setAttribute('aria-pressed', String(visivel));
-      btnToggleSenha.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
-      iconeOlho.innerHTML = visivel
-        ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
-        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
-    }
-
-    btnToggleSenha.addEventListener('click', function() {
-      const estaVisivel = inputLoginMatricula.type === 'text';
-      definirVisibilidadeSenha(!estaVisivel);
-    });
 
     // TEMAS DARK & LIGHT
     function aplicarTema(tema) {
@@ -1290,7 +1235,6 @@
         USUARIO_ATUAL = res.usuario;
         BASE_EFETIVO = res.efetivo || [];
         LISTA_SOLICITACOES = res.solicitacoes || [];
-        definirVisibilidadeSenha(false);
         salvarSessaoLocal();
         iniciarSessao();
       } catch (err) {
@@ -1325,7 +1269,6 @@
       LISTA_SOLICITACOES = [];
       APENAS_MINHA_ACAO = false;
       QTD_ALTERADA_MANUALMENTE = false;
-      definirVisibilidadeSenha(false);
       limparSessaoLocal();
       document.getElementById('loginForm').reset();
       document.getElementById('appScreen').style.display = 'none';
@@ -1444,6 +1387,43 @@
       if (qual === 'painel') painelGeral.scrollTop = 0;
     }
 
+    // MOSTRAR / OCULTAR MATRÍCULA NO LOGIN
+    (function configurarToggleMatricula() {
+      const btnToggle = document.getElementById('btnToggleMatricula');
+      const inputSenha = document.getElementById('loginMatricula');
+      if (!btnToggle || !inputSenha) return;
+      btnToggle.addEventListener('click', function() {
+        const oculto = inputSenha.type === 'password';
+        inputSenha.type = oculto ? 'text' : 'password';
+        btnToggle.textContent = oculto ? '🙈' : '👁️';
+      });
+    })();
+
+    function atualizarInfoColaboradorSelecionado(mat, nome) {
+      const hint = document.getElementById('hintColabFuncao');
+      if (!hint) return;
+      const achado = BASE_EFETIVO.find(c =>
+        (mat && String(c.matricula).trim() === String(mat).trim()) ||
+        (nome && String(c.nome).trim().toUpperCase() === String(nome).trim().toUpperCase())
+      );
+      if (achado) {
+        hint.textContent = achado.funcao ? `Função no Efetivo: ${achado.funcao}` : 'Colaborador vinculado ao Efetivo.';
+      } else {
+        hint.textContent = 'Selecione um colaborador para exibir a função cadastrada no Efetivo.';
+      }
+    }
+
+    function limparFiltrosPainel() {
+      const busca = document.getElementById('filtroBusca');
+      const status = document.getElementById('filtroStatus');
+      if (busca) busca.value = '';
+      if (status) status.value = 'TODOS';
+      APENAS_MINHA_ACAO = false;
+      const btnAcao = document.getElementById('btnFiltroAcao');
+      if (btnAcao) btnAcao.classList.remove('active-filter');
+      renderizarTabela();
+    }
+
     // BUSCA BIDIRECIONAL MATRÍCULA <-> NOME (EFETIVO)
     const inputMat = document.getElementById('colabMatricula');
     const inputNome = document.getElementById('colabNome');
@@ -1458,6 +1438,7 @@
       }
       const achado = BASE_EFETIVO.find(c => String(c.matricula).trim() === val);
       inputNome.value = achado ? achado.nome : '';
+      atualizarInfoColaboradorSelecionado(val, achado ? achado.nome : '');
       verificarConflitoPeriodo();
     });
 
@@ -1497,6 +1478,7 @@
       inputMat.value = mat;
       inputNome.value = nome;
       comboLista.style.display = 'none';
+      atualizarInfoColaboradorSelecionado(mat, nome);
       verificarConflitoPeriodo();
     }
 
@@ -1556,7 +1538,6 @@
           solicitanteFuncao: USUARIO_ATUAL.funcao,
           colabMatricula: mat,
           colabNome: nome,
-          dataCompensa: dataIni,
           dataInicio: dataIni,
           dataFim: dataFim,
           qtdDias: dias,
@@ -1653,6 +1634,15 @@
       const pendentes = base.filter(s => s.statusAval === 'Pendente').length;
       const autorizados = base.filter(s => s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado').length;
       const concluidos = base.filter(s => s.statusEmail === 'E-mail Enviado').length;
+      const recusados = base.filter(s => s.statusAval === 'Não Autorizado').length;
+      const totalDiasAutorizados = base
+        .filter(s => s.statusAval === 'Autorizado')
+        .reduce((acc, s) => acc + (Number(s.qtdDias) || 0), 0);
+
+      const resumoEl = document.getElementById('resumoGerencialTexto');
+      if (resumoEl) {
+        resumoEl.innerHTML = `<strong>Indicadores:</strong> ${total} registro(s) • <span style="color:var(--emerald); font-weight:700;">${totalDiasAutorizados} dia(s) autorizado(s)</span> • <span style="color:var(--rose); font-weight:700;">${recusados} não autorizado(s)</span>`;
+      }
 
       document.getElementById('kpiContainer').innerHTML = `
         <div class="glass kpi"><span>Total</span><strong>${total}</strong></div>
