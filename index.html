@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Portal de Compensas | Ellca</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root, [data-theme="dark"] {
       --bg-gradient: radial-gradient(circle at 15% 15%, #0c2442 0%, #070b14 55%, #04070d 100%);
@@ -232,6 +233,7 @@
       cursor: pointer;
       transition: 0.2s;
       user-select: none;
+      text-decoration: none;
     }
 
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -246,6 +248,12 @@
     .btn-sky { background: rgba(14, 165, 233, 0.16); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.38); }
     [data-theme="dark"] .btn-sky { color: #38bdf8; }
     .btn-sky:hover:not(:disabled) { background: rgba(14, 165, 233, 0.28); }
+    .btn-whatsapp { background: #16a34a; color: #ffffff; border: 1px solid #15803d; }
+    .btn-whatsapp:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-email { background: #2563eb; color: #ffffff; border: 1px solid #1d4ed8; }
+    .btn-email:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-share-native { background: #0f172a; color: #ffffff; border: 1px solid #334155; }
+    .btn-share-native:hover:not(:disabled) { filter: brightness(1.15); }
     .btn-ghost { background: rgba(148, 163, 184, 0.15); color: var(--text-label); border: 1px solid var(--border); }
     .btn-ghost:hover { background: rgba(148, 163, 184, 0.25); }
     .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; border-radius: 9px; }
@@ -454,7 +462,7 @@
     .m-card-row strong { color: var(--text-strong); }
     .m-card-actions {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
       gap: 8px;
       padding-top: 6px;
     }
@@ -639,6 +647,28 @@
       color: #64748b;
     }
 
+    /* BARRA DE COMPARTILHAMENTO NO MODAL */
+    .share-bar {
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+      padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .share-bar-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .share-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
     .toast {
       position: fixed;
       bottom: 16px;
@@ -677,6 +707,7 @@
       .table-wrap { display: none; }
       .mobile-cards { display: flex; }
       .doc-body { padding: 18px 16px; }
+      .share-bar { padding: 14px 16px; }
       .doc-grid, .doc-grid-4, .doc-signatures { grid-template-columns: 1fr; }
       .doc-protocol-box { width: 100%; text-align: left; }
     }
@@ -817,7 +848,7 @@
       <div class="toolbar">
         <div>
           <h2 id="painelTitulo">Solicitações</h2>
-          <p class="sub" id="painelSub" style="margin-bottom:0;">Acompanhe o status e emita os relatórios.</p>
+          <p class="sub" id="painelSub" style="margin-bottom:0;">Acompanhe o status, emita e compartilhe os relatórios.</p>
         </div>
         <div class="filters">
           <input type="text" id="filtroBusca" placeholder="Buscar matrícula, nome ou ID..." oninput="renderizarTabela()" />
@@ -844,7 +875,7 @@
               <th>Solicitante</th>
               <th>Status Aval</th>
               <th>Status E-mail</th>
-              <th>Ações &amp; Relatórios</th>
+              <th>Ações &amp; Compartilhar</th>
             </tr>
           </thead>
           <tbody id="tabelaCorpo"></tbody>
@@ -865,12 +896,16 @@
 
   <script>
     const URL_API = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec';
+    const STORAGE_USER_KEY = 'portal_compensas_usuario_v1';
+    const STORAGE_EFETIVO_KEY = 'portal_compensas_efetivo_v1';
+    const STORAGE_SOLIC_KEY = 'portal_compensas_solic_v1';
+    const STORAGE_ABA_KEY = 'portal_compensas_aba_v1';
 
     let USUARIO_ATUAL = null;
     let BASE_EFETIVO = [];
     let LISTA_SOLICITACOES = [];
 
-    // TEMAS DARK & LIGHT (LIGADO DIRETO AOS BOTÕES)
+    // TEMAS DARK & LIGHT
     function aplicarTema(tema) {
       const escolhido = tema === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', escolhido);
@@ -896,6 +931,26 @@
       try { salvo = localStorage.getItem('portal_compensas_tema') || 'dark'; } catch (e) {}
       aplicarTema(salvo);
     })();
+
+    // PERSISTÊNCIA DA SESSÃO AO ATUALIZAR A PÁGINA (F5 / RELOAD)
+    function salvarSessaoLocal() {
+      try {
+        if (USUARIO_ATUAL) {
+          localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(USUARIO_ATUAL));
+          localStorage.setItem(STORAGE_EFETIVO_KEY, JSON.stringify(BASE_EFETIVO || []));
+          localStorage.setItem(STORAGE_SOLIC_KEY, JSON.stringify(LISTA_SOLICITACOES || []));
+        }
+      } catch (e) {}
+    }
+
+    function limparSessaoLocal() {
+      try {
+        localStorage.removeItem(STORAGE_USER_KEY);
+        localStorage.removeItem(STORAGE_EFETIVO_KEY);
+        localStorage.removeItem(STORAGE_SOLIC_KEY);
+        localStorage.removeItem(STORAGE_ABA_KEY);
+      } catch (e) {}
+    }
 
     function mostrarToast(msg) {
       const t = document.getElementById('toast');
@@ -1006,6 +1061,7 @@
         USUARIO_ATUAL = res.usuario;
         BASE_EFETIVO = res.efetivo || [];
         LISTA_SOLICITACOES = res.solicitacoes || [];
+        salvarSessaoLocal();
         iniciarSessao();
       } catch (err) {
         alert(err.message || 'Erro ao entrar. Verifique e-mail, matrícula e permissão do Apps Script.');
@@ -1016,9 +1072,8 @@
     }
 
     document.getElementById('loginForm').addEventListener('submit', executarLogin);
-    document.getElementById('btnLogin').addEventListener('click', executarLogin);
 
-    function iniciarSessao() {
+    function iniciarSessao(abaSalva) {
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appScreen').style.display = 'block';
 
@@ -1027,29 +1082,52 @@
       document.getElementById('solNome').value = USUARIO_ATUAL.nome;
       document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
 
-      configurarAbasPorPerfil();
+      configurarAbasPorPerfil(abaSalva);
       renderizarTabela();
     }
 
     function sair() {
       USUARIO_ATUAL = null;
+      BASE_EFETIVO = [];
+      LISTA_SOLICITACOES = [];
+      limparSessaoLocal();
       document.getElementById('loginForm').reset();
       document.getElementById('appScreen').style.display = 'none';
       document.getElementById('loginScreen').style.display = 'flex';
     }
 
-    async function recarregarDados() {
-      mostrarToast('Sincronizando com a planilha...');
+    async function recarregarDados(silencioso) {
+      if (!silencioso) mostrarToast('Sincronizando com a planilha...');
       try {
         const res = await chamarBackend('atualizarDadosPainel');
         BASE_EFETIVO = res.efetivo || [];
         LISTA_SOLICITACOES = res.solicitacoes || [];
+        salvarSessaoLocal();
         renderizarTabela();
-        mostrarToast('Dados atualizados!');
+        if (!silencioso) mostrarToast('Dados atualizados!');
       } catch (err) {
-        alert(err.message || 'Erro ao atualizar dados.');
+        if (!silencioso) alert(err.message || 'Erro ao atualizar dados.');
       }
     }
+
+    // RESTAURA AUTOMATICAMENTE O LOGIN AO RECARREGAR A PÁGINA
+    (function restaurarSessaoAoCarregar() {
+      try {
+        const uStr = localStorage.getItem(STORAGE_USER_KEY);
+        if (uStr) {
+          USUARIO_ATUAL = JSON.parse(uStr);
+          BASE_EFETIVO = JSON.parse(localStorage.getItem(STORAGE_EFETIVO_KEY) || '[]');
+          LISTA_SOLICITACOES = JSON.parse(localStorage.getItem(STORAGE_SOLIC_KEY) || '[]');
+          const abaSalva = localStorage.getItem(STORAGE_ABA_KEY) || null;
+          if (USUARIO_ATUAL && USUARIO_ATUAL.email) {
+            iniciarSessao(abaSalva);
+            recarregarDados(true);
+          }
+        }
+      } catch (e) {
+        limparSessaoLocal();
+      }
+    })();
 
     function normalizarPerfil(funcao) {
       const f = String(funcao || '').toLowerCase();
@@ -1058,35 +1136,41 @@
       return 'SOLICITANTE';
     }
 
-    function configurarAbasPorPerfil() {
+    function configurarAbasPorPerfil(abaPreferida) {
       const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
       const nav = document.getElementById('navTabs');
       nav.innerHTML = '';
 
       if (perfil === 'SOLICITANTE') {
         nav.innerHTML = `
-          <button type="button" class="tab-btn active" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
-          <button type="button" class="tab-btn" onclick="abrirAba('painel', this)">Minhas Solicitações</button>
+          <button type="button" class="tab-btn" data-aba="solicitar" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+          <button type="button" class="tab-btn" data-aba="painel" onclick="abrirAba('painel', this)">Minhas Solicitações</button>
         `;
         document.getElementById('painelTitulo').textContent = 'Minhas Solicitações';
-        document.getElementById('painelSub').textContent = 'Role para ver todas as solicitações e emitir comprovantes.';
-        abrirAba('solicitar', nav.children[0]);
+        document.getElementById('painelSub').textContent = 'Role para ver todas as solicitações e emitir ou compartilhar comprovantes.';
+        const alvo = abaPreferida === 'painel' ? 'painel' : 'solicitar';
+        const btnAlvo = nav.querySelector(`[data-aba="${alvo}"]`) || nav.children[0];
+        abrirAba(alvo, btnAlvo);
       } else if (perfil === 'APROVADOR') {
         nav.innerHTML = `
-          <button type="button" class="tab-btn active" onclick="abrirAba('painel', this)">Avaliação &amp; Aval</button>
-          <button type="button" class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+          <button type="button" class="tab-btn" data-aba="painel" onclick="abrirAba('painel', this)">Avaliação &amp; Aval</button>
+          <button type="button" class="tab-btn" data-aba="solicitar" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
         `;
         document.getElementById('painelTitulo').textContent = 'Fila de Aval (Coordenação / Gerência)';
-        document.getElementById('painelSub').textContent = 'Role para ver os registros e autorizar ou recusar compensas.';
-        abrirAba('painel', nav.children[0]);
+        document.getElementById('painelSub').textContent = 'Role para ver os registros, autorizar/recusar e compartilhar.';
+        const alvo = abaPreferida === 'solicitar' ? 'solicitar' : 'painel';
+        const btnAlvo = nav.querySelector(`[data-aba="${alvo}"]`) || nav.children[0];
+        abrirAba(alvo, btnAlvo);
       } else {
         nav.innerHTML = `
-          <button type="button" class="tab-btn active" onclick="abrirAba('painel', this)">Painel Geral (Admin)</button>
-          <button type="button" class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+          <button type="button" class="tab-btn" data-aba="painel" onclick="abrirAba('painel', this)">Painel Geral (Admin)</button>
+          <button type="button" class="tab-btn" data-aba="solicitar" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
         `;
         document.getElementById('painelTitulo').textContent = 'Controle Geral &amp; E-mail';
-        document.getElementById('painelSub').textContent = 'Role para acompanhar todas as etapas, marcar e-mail enviado e gerar o relatório final.';
-        abrirAba('painel', nav.children[0]);
+        document.getElementById('painelSub').textContent = 'Role para acompanhar todas as etapas, marcar e-mail enviado e compartilhar relatórios.';
+        const alvo = abaPreferida === 'solicitar' ? 'solicitar' : 'painel';
+        const btnAlvo = nav.querySelector(`[data-aba="${alvo}"]`) || nav.children[0];
+        abrirAba(alvo, btnAlvo);
       }
     }
 
@@ -1096,6 +1180,7 @@
         btn.classList.add('active');
         btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       }
+      try { localStorage.setItem(STORAGE_ABA_KEY, qual); } catch (e) {}
       const painelSolicitar = document.getElementById('tabSolicitar');
       const painelGeral = document.getElementById('tabPainel');
       painelSolicitar.style.display = qual === 'solicitar' ? 'block' : 'none';
@@ -1201,6 +1286,7 @@
         });
 
         LISTA_SOLICITACOES = res.solicitacoes || [];
+        salvarSessaoLocal();
         document.getElementById('formSolicitacao').reset();
         document.getElementById('solNome').value = USUARIO_ATUAL.nome;
         document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
@@ -1232,6 +1318,7 @@
 
     function montarBotoesAcao(s, perfil) {
       let botoes = `<button type="button" class="btn btn-ghost btn-sm" onclick="abrirComprovanteSolicitante('${s.id}')">Comprovante</button>`;
+      botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="compartilharRapido('${s.id}')">Compartilhar</button>`;
 
       if ((perfil === 'APROVADOR' || perfil === 'ADMIN') && s.statusAval === 'Pendente') {
         botoes += `
@@ -1359,6 +1446,7 @@
           avaliadorFuncao: USUARIO_ATUAL.funcao
         });
         LISTA_SOLICITACOES = res.solicitacoes || [];
+        salvarSessaoLocal();
         renderizarTabela();
         mostrarToast(res.mensagem);
       } catch (err) {
@@ -1376,12 +1464,167 @@
           adminFuncao: USUARIO_ATUAL.funcao
         });
         LISTA_SOLICITACOES = res.solicitacoes || [];
+        salvarSessaoLocal();
         renderizarTabela();
         mostrarToast(res.mensagem);
         abrirRelatorioFinal(id);
       } catch (err) {
         alert(err.message || 'Erro ao marcar e-mail enviado.');
       }
+    }
+
+    // FUNÇÕES DE COMPARTILHAMENTO (PDF, WHATSAPP, E-MAIL E COMPARTILHAR NATIVO)
+    function gerarTextoResumoCompensa(s, tipoDoc) {
+      const titulo = tipoDoc === 'final'
+        ? `*RELATÓRIO FINAL DE COMPENSA - ELLCA*`
+        : `*COMPROVANTE DE SOLICITAÇÃO DE COMPENSA - ELLCA*`;
+
+      let linhas = [
+        titulo,
+        `• *Protocolo:* ${s.id}`,
+        `• *Data Registro:* ${s.dataRegistro}`,
+        `• *Colaborador:* ${s.colabNome} (Mat: ${s.colabMatricula})`,
+        `• *Período:* ${formatarIntervaloDatas(s)} (${formatarQuantidade(s.qtdDias)} - ${s.periodo})`,
+        `• *Solicitante:* ${s.solicitanteNome} (${s.solicitanteFuncao})`,
+        `• *Status Aval:* ${s.statusAval}`,
+        `• *Status E-mail:* ${s.statusEmail}`,
+        `• *Justificativa:* ${s.observacao}`
+      ];
+
+      if (s.avaliadoPor) {
+        linhas.push(`• *Avaliado por:* ${s.avaliadoPor} (${s.dataAval || '-'})`);
+      }
+      if (s.obsAval) {
+        linhas.push(`• *Parecer do Aval:* ${s.obsAval}`);
+      }
+      if (s.enviadoPor) {
+        linhas.push(`• *E-mail confirmado por:* ${s.enviadoPor} (${s.dataEmail || '-'})`);
+      }
+
+      return linhas.join('
+');
+    }
+
+    function compartilharWhatsApp(id, tipoDoc) {
+      const s = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!s) return;
+      const texto = gerarTextoResumoCompensa(s, tipoDoc);
+      const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(url, '_blank');
+    }
+
+    function compartilharEmail(id, tipoDoc) {
+      const s = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!s) return;
+      const assunto = `${tipoDoc === 'final' ? 'Relatório Final' : 'Comprovante'} de Compensa - ${s.id} | ${s.colabNome}`;
+      const corpo = gerarTextoResumoCompensa(s, tipoDoc).replace(/\*/g, '');
+      window.location.href = `mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+    }
+
+    async function gerarBlobPdfDocumento(nomeArquivo) {
+      const elemento = document.getElementById('printableDocArea');
+      if (!elemento || typeof html2pdf === 'undefined') return null;
+      const opt = {
+        margin: [8, 8, 8, 8],
+        filename: nomeArquivo,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      return await html2pdf().set(opt).from(elemento).outputPdf('blob');
+    }
+
+    async function baixarPdfDireto(id, tipoDoc) {
+      const s = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!s) return;
+      const nomeArquivo = `${tipoDoc === 'final' ? 'Relatorio_Compensa' : 'Comprovante_Compensa'}_${s.id}.pdf`;
+
+      if (typeof html2pdf !== 'undefined') {
+        mostrarToast('Gerando arquivo PDF...');
+        try {
+          const elemento = document.getElementById('printableDocArea');
+          const opt = {
+            margin: [8, 8, 8, 8],
+            filename: nomeArquivo,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          };
+          await html2pdf().set(opt).from(elemento).save();
+          mostrarToast('PDF baixado com sucesso!');
+          return;
+        } catch (err) {
+          console.warn('Fallback para impressão nativa:', err);
+        }
+      }
+      window.print();
+    }
+
+    async function compartilharNativo(id, tipoDoc) {
+      const s = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!s) return;
+      const texto = gerarTextoResumoCompensa(s, tipoDoc).replace(/\*/g, '');
+      const titulo = `Compensa ${s.id} - ${s.colabNome}`;
+      const nomeArquivo = `${tipoDoc === 'final' ? 'Relatorio_Compensa' : 'Comprovante_Compensa'}_${s.id}.pdf`;
+
+      if (navigator.share) {
+        try {
+          const blob = await gerarBlobPdfDocumento(nomeArquivo);
+          if (blob) {
+            const arquivoPdf = new File([blob], nomeArquivo, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [arquivoPdf] })) {
+              await navigator.share({
+                title: titulo,
+                text: texto,
+                files: [arquivoPdf]
+              });
+              return;
+            }
+          }
+          await navigator.share({
+            title: titulo,
+            text: texto
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(texto);
+        mostrarToast('Resumo copiado! Cole onde desejar compartilhar.');
+      } catch (e) {
+        compartilharWhatsApp(id, tipoDoc);
+      }
+    }
+
+    function compartilharRapido(id) {
+      const s = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!s) return;
+      if (s.statusEmail === 'E-mail Enviado') {
+        abrirRelatorioFinal(id);
+      } else {
+        abrirComprovanteSolicitante(id);
+      }
+    }
+
+    function montarBarraCompartilhamento(id, tipoDoc) {
+      return `
+        <div class="share-bar no-print">
+          <div class="share-bar-title">Compartilhar ou Exportar Documento</div>
+          <div class="share-actions-grid">
+            <button type="button" class="btn btn-primary btn-sm" onclick="baixarPdfDireto('${id}', '${tipoDoc}')">📄 Baixar PDF</button>
+            <button type="button" class="btn btn-whatsapp btn-sm" onclick="compartilharWhatsApp('${id}', '${tipoDoc}')">💬 WhatsApp</button>
+            <button type="button" class="btn btn-email btn-sm" onclick="compartilharEmail('${id}', '${tipoDoc}')">✉️ E-mail</button>
+            <button type="button" class="btn btn-share-native btn-sm" onclick="compartilharNativo('${id}', '${tipoDoc}')">📤 Compartilhar...</button>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" style="color:#0f172a; border-color:#cbd5e1;" onclick="window.print()">🖨️ Imprimir</button>
+            <button type="button" class="btn btn-rose btn-sm" onclick="fecharModal()">Fechar</button>
+          </div>
+        </div>
+      `;
     }
 
     function abrirComprovanteSolicitante(id) {
@@ -1399,68 +1642,66 @@
       }
 
       document.getElementById('reportContent').innerHTML = `
-        <div class="doc-top-bar"></div>
-        <div class="doc-body">
-          <div class="doc-header">
-            <div class="doc-brand">
-              <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
-              <div class="doc-title-area">
-                <h2>Comprovante de Solicitação</h2>
-                <p>Controle Interno de Compensação de Horas / Dias</p>
+        <div id="printableDocArea">
+          <div class="doc-top-bar"></div>
+          <div class="doc-body">
+            <div class="doc-header">
+              <div class="doc-brand">
+                <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
+                <div class="doc-title-area">
+                  <h2>Comprovante de Solicitação</h2>
+                  <p>Controle Interno de Compensação de Horas / Dias</p>
+                </div>
+              </div>
+              <div class="doc-protocol-box">
+                <small>Protocolo Oficial</small>
+                <strong>${s.id}</strong>
+                <span>Registrado em ${s.dataRegistro}</span>
               </div>
             </div>
-            <div class="doc-protocol-box">
-              <small>Protocolo Oficial</small>
-              <strong>${s.id}</strong>
-              <span>Registrado em ${s.dataRegistro}</span>
+
+            <div class="doc-section">
+              <div class="doc-section-title">1. Identificação do Colaborador Beneficiário</div>
+              <div class="doc-grid">
+                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
+                <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+              </div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">1. Identificação do Colaborador Beneficiário</div>
-            <div class="doc-grid">
-              <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
-              <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+            <div class="doc-section">
+              <div class="doc-section-title">2. Detalhamento do Período e Quantidade</div>
+              <div class="doc-grid-4">
+                <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
+                <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
+                <div class="doc-field"><small>Quantidade</small><div>${formatarQuantidade(s.qtdDias)}</div></div>
+                <div class="doc-field"><small>Período / Turno</small><div>${s.periodo || '-'}</div></div>
+              </div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">2. Detalhamento do Período e Quantidade</div>
-            <div class="doc-grid-4">
-              <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
-              <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
-              <div class="doc-field"><small>Quantidade</small><div>${formatarQuantidade(s.qtdDias)}</div></div>
-              <div class="doc-field"><small>Período / Turno</small><div>${s.periodo || '-'}</div></div>
+            <div class="doc-section">
+              <div class="doc-section-title">3. Dados do Solicitante</div>
+              <div class="doc-grid">
+                <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome}</div></div>
+                <div class="doc-field"><small>Cargo / Função</small><div>${s.solicitanteFuncao}</div></div>
+              </div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">3. Dados do Solicitante</div>
-            <div class="doc-grid">
-              <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome}</div></div>
-              <div class="doc-field"><small>Cargo / Função</small><div>${s.solicitanteFuncao}</div></div>
+            <div class="doc-section">
+              <div class="doc-section-title">4. Justificativa / Observação da Solicitação</div>
+              <div class="doc-obs-box">${s.observacao}</div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">4. Justificativa / Observação da Solicitação</div>
-            <div class="doc-obs-box">${s.observacao}</div>
-          </div>
+            <div class="doc-status-banner ${bannerClass}">
+              ${bannerText}
+            </div>
 
-          <div class="doc-status-banner ${bannerClass}">
-            ${bannerText}
-          </div>
-
-          <div class="doc-footer">
-            <span>Documento gerado eletronicamente via Portal de Compensas • Ellca</span>
-            <span>Protocolo: ${s.id}</span>
-          </div>
-
-          <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-ghost" style="color:#0f172a; border-color:#cbd5e1;" onclick="fecharModal()">Fechar</button>
-            <button type="button" class="btn btn-primary" style="width:auto; flex:1 1 200px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+            <div class="doc-footer">
+              <span>Documento gerado eletronicamente via Portal de Compensas • Ellca</span>
+              <span>Protocolo: ${s.id}</span>
+            </div>
           </div>
         </div>
+        ${montarBarraCompartilhamento(s.id, 'comprovante')}
       `;
       document.getElementById('reportModal').style.display = 'flex';
     }
@@ -1470,81 +1711,79 @@
       if (!s) return;
 
       document.getElementById('reportContent').innerHTML = `
-        <div class="doc-top-bar"></div>
-        <div class="doc-body">
-          <div class="doc-header">
-            <div class="doc-brand">
-              <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
-              <div class="doc-title-area">
-                <h2>Relatório Final de Compensa</h2>
-                <p>Comprovante de Autorização e Encaminhamento Administrativo</p>
+        <div id="printableDocArea">
+          <div class="doc-top-bar"></div>
+          <div class="doc-body">
+            <div class="doc-header">
+              <div class="doc-brand">
+                <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
+                <div class="doc-title-area">
+                  <h2>Relatório Final de Compensa</h2>
+                  <p>Comprovante de Autorização e Encaminhamento Administrativo</p>
+                </div>
+              </div>
+              <div class="doc-protocol-box">
+                <small>Protocolo Oficial</small>
+                <strong>${s.id}</strong>
+                <span>Concluído em ${s.dataEmail || s.dataRegistro}</span>
               </div>
             </div>
-            <div class="doc-protocol-box">
-              <small>Protocolo Oficial</small>
-              <strong>${s.id}</strong>
-              <span>Concluído em ${s.dataEmail || s.dataRegistro}</span>
+
+            <div class="doc-section">
+              <div class="doc-section-title">1. Colaborador Beneficiário</div>
+              <div class="doc-grid">
+                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
+                <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+              </div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">1. Colaborador Beneficiário</div>
-            <div class="doc-grid">
-              <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${s.colabNome}</div></div>
-              <div class="doc-field"><small>Matrícula Funcional</small><div>${s.colabMatricula}</div></div>
+            <div class="doc-section">
+              <div class="doc-section-title">2. Data Início, Data Fim e Quantidade</div>
+              <div class="doc-grid-4">
+                <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
+                <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
+                <div class="doc-field"><small>Quantidade</small><div>${formatarQuantidade(s.qtdDias)}</div></div>
+                <div class="doc-field"><small>Período / Turno</small><div>${s.periodo || '-'}</div></div>
+              </div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">2. Data Início, Data Fim e Quantidade</div>
-            <div class="doc-grid-4">
-              <div class="doc-field"><small>Data Início</small><div>${s.dataInicio || '-'}</div></div>
-              <div class="doc-field"><small>Data Fim</small><div>${s.dataFim || '-'}</div></div>
-              <div class="doc-field"><small>Quantidade</small><div>${formatarQuantidade(s.qtdDias)}</div></div>
-              <div class="doc-field"><small>Período / Turno</small><div>${s.periodo || '-'}</div></div>
+            <div class="doc-section">
+              <div class="doc-section-title">3. Rastreabilidade e Fluxo de Aprovação</div>
+              <div class="doc-grid">
+                <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome} (${s.solicitanteFuncao})</div></div>
+                <div class="doc-field"><small>Data e Hora da Solicitação</small><div>${s.dataRegistro}</div></div>
+                <div class="doc-field"><small>Aval / Autorização</small><div>${s.statusAval} — ${s.avaliadoPor || '-'} (${s.dataAval || '-'})</div></div>
+                <div class="doc-field"><small>Confirmação de E-mail (Administração)</small><div>${s.enviadoPor || '-'} (${s.dataEmail || '-'})</div></div>
+              </div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">3. Rastreabilidade e Fluxo de Aprovação</div>
-            <div class="doc-grid">
-              <div class="doc-field"><small>Solicitado Por</small><div>${s.solicitanteNome} (${s.solicitanteFuncao})</div></div>
-              <div class="doc-field"><small>Data e Hora da Solicitação</small><div>${s.dataRegistro}</div></div>
-              <div class="doc-field"><small>Aval / Autorização</small><div>${s.statusAval} — ${s.avaliadoPor || '-'} (${s.dataAval || '-'})</div></div>
-              <div class="doc-field"><small>Confirmação de E-mail (Administração)</small><div>${s.enviadoPor || '-'} (${s.dataEmail || '-'})</div></div>
+            <div class="doc-section">
+              <div class="doc-section-title">4. Como foi Solicitado (Justificativa)</div>
+              <div class="doc-obs-box">${s.observacao}${s.obsAval ? '\n\nParecer do Aval: ' + s.obsAval : ''}</div>
             </div>
-          </div>
 
-          <div class="doc-section">
-            <div class="doc-section-title">4. Como foi Solicitado (Justificativa)</div>
-            <div class="doc-obs-box">${s.observacao}${s.obsAval ? '\n\nParecer do Aval: ' + s.obsAval : ''}</div>
-          </div>
-
-          <div class="doc-status-banner banner-success">
-            E-MAIL ENVIADO — COMPENSA SOLICITADA COM SUCESSO
-          </div>
-
-          <div class="doc-signatures">
-            <div class="sig-box">
-              <strong>${s.solicitanteNome}</strong>
-              Solicitante (${s.solicitanteFuncao})
+            <div class="doc-status-banner banner-success">
+              E-MAIL ENVIADO — COMPENSA SOLICITADA COM SUCESSO
             </div>
-            <div class="sig-box">
-              <strong>${s.avaliadoPor || 'Coordenação / Gerência'}</strong>
-              Responsável pelo Aval
+
+            <div class="doc-signatures">
+              <div class="sig-box">
+                <strong>${s.solicitanteNome}</strong>
+                Solicitante (${s.solicitanteFuncao})
+              </div>
+              <div class="sig-box">
+                <strong>${s.avaliadoPor || 'Coordenação / Gerência'}</strong>
+                Responsável pelo Aval
+              </div>
             </div>
-          </div>
 
-          <div class="doc-footer">
-            <span>Documento oficial auditável • Portal de Compensas Ellca</span>
-            <span>Protocolo: ${s.id}</span>
-          </div>
-
-          <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-ghost" style="color:#0f172a; border-color:#cbd5e1;" onclick="fecharModal()">Fechar</button>
-            <button type="button" class="btn btn-primary" style="width:auto; flex:1 1 200px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+            <div class="doc-footer">
+              <span>Documento oficial auditável • Portal de Compensas Ellca</span>
+              <span>Protocolo: ${s.id}</span>
+            </div>
           </div>
         </div>
+        ${montarBarraCompartilhamento(s.id, 'final')}
       `;
       document.getElementById('reportModal').style.display = 'flex';
     }
