@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Portal de Compensas | Ellca</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --primary: #0ea5e9;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: radial-gradient(circle at 15% 15%, #0c2442 0%, #070b14 55%, #04070d 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    .glass {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    /* LOGIN SCREEN */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .login-box { width: 100%; max-width: 420px; padding: 32px 24px; }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+
+    .login-box h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+    .login-box p { font-size: 13px; color: var(--text-muted); margin-bottom: 22px; }
+
+    .form-group { margin-bottom: 16px; position: relative; }
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(2, 6, 23, 0.82);
+      color: #f8fafc;
+      font-size: 15px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+    }
+
+    input[readonly] {
+      background: rgba(15, 23, 42, 0.6);
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      min-height: 44px;
+      border-radius: 11px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; width: 100%; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-emerald { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .btn-emerald:hover:not(:disabled) { background: rgba(16, 185, 129, 0.3); }
+    .btn-rose { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .btn-rose:hover:not(:disabled) { background: rgba(244, 63, 94, 0.3); }
+    .btn-sky { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); }
+    .btn-sky:hover:not(:disabled) { background: rgba(14, 165, 233, 0.3); }
+    .btn-ghost { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid var(--border); }
+    .btn-ghost:hover { background: rgba(148, 163, 184, 0.2); }
+    .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; border-radius: 9px; }
+
+    /* APP LAYOUT */
+    #appScreen { display: none; max-width: 1320px; margin: 0 auto; padding: 16px; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    .user-pill { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .role-tag {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      padding: 12px 14px;
+      min-height: 44px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: rgba(14, 165, 233, 0.22);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .panel { padding: 20px; margin-bottom: 20px; }
+    .panel h2 { font-size: 18px; margin-bottom: 4px; }
+    .panel p.sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; }
+    .filters input, .filters select { flex: 1 1 200px; }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .full-col { grid-column: 1 / -1; }
+
+    /* CUSTOM COMBOBOX DROPDOWN */
+    .combo-wrapper { position: relative; }
+    .combo-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #0b1222;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 11px;
+      z-index: 60;
+      display: none;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.75);
+    }
+    .combo-item {
+      padding: 12px 13px;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(148,163,184,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .combo-item:hover, .combo-item:active { background: rgba(14, 165, 233, 0.22); }
+    .combo-item span.mat { color: #38bdf8; font-weight: 700; font-size: 12px; white-space: nowrap; }
+
+    /* KPI CARDS */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi { padding: 14px 16px; }
+    .kpi span { font-size: 12px; color: var(--text-muted); }
+    .kpi strong { display: block; font-size: 22px; margin-top: 4px; }
+
+    /* DESKTOP TABLE + MOBILE CARDS */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .mobile-cards { display: none; flex-direction: column; gap: 12px; }
+    .m-card {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .m-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      padding-bottom: 9px;
+    }
+    .m-card-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .m-card-row { font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+    .m-card-row strong { color: #f8fafc; }
+    .m-card-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-pend { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .b-auth { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .b-deny { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .b-mail { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); }
+
+    /* MODAL RELATORIO / COMPROVANTE */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .report-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
+      max-width: 720px;
+      border-radius: 14px;
+      padding: 24px 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+    .report-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .report-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .report-field {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+    .report-field small { display: block; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 700; }
+    .report-field div { font-size: 13px; font-weight: 600; color: #0f172a; margin-top: 2px; word-break: break-word; }
+    .report-banner {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .banner-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .banner-req { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      max-width: 420px;
+      margin: 0 auto;
+      background: #0f172a;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 11px;
+      font-size: 13px;
+      text-align: center;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+    }
+
+    /* MOBILE BREAKPOINT */
+    @media (max-width: 768px) {
+      input, select, textarea { font-size: 16px; padding: 13px 14px; }
+      #appScreen { padding: 12px; }
+      .panel { padding: 16px; border-radius: 14px; }
+      .topbar { padding: 12px 14px; }
+      .topbar .user-pill { width: 100%; justify-content: space-between; }
+      .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .kpi strong { font-size: 20px; }
+      .table-wrap { display: none; }
+      .mobile-cards { display: flex; }
+      .report-grid { grid-template-columns: 1fr; }
+      .report-sheet { padding: 18px 16px; }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #reportModal, #reportModal * { visibility: visible; }
+      #reportModal { position: absolute; inset: 0; background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+      .report-sheet { box-shadow: none; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <div id="loginScreen">
+    <div class="glass login-box">
+      <div class="brand-badge">ELLCA • GESTÃO DE COMPENSAS</div>
+      <h1>Acesso ao Sistema</h1>
+      <p>Entre com seu e-mail corporativo e matrícula cadastrados na base de acesso.</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label>E-mail (Login)</label>
+          <input type="email" id="loginEmail" placeholder="seu.nome@ellca2.com.br" autocomplete="email" required />
+        </div>
+        <div class="form-group">
+          <label>Matrícula (Senha)</label>
+          <input type="password" id="loginMatricula" placeholder="Digite sua matrícula" inputmode="numeric" required />
+        </div>
+        <button type="submit" class="btn btn-primary" id="btnLogin">Entrar no Portal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TELA PRINCIPAL -->
+  <div id="appScreen">
+    <div class="glass topbar">
+      <div>
+        <div style="font-size:11px; color:#38bdf8; font-weight:700; letter-spacing:0.4px;">PORTAL DE COMPENSAS</div>
+        <div style="font-size:15px; font-weight:700;" id="headerUserName">-</div>
+      </div>
+      <div class="user-pill">
+        <span class="role-tag" id="headerUserRole">-</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="recarregarDados()">Atualizar</button>
+          <button class="btn btn-rose btn-sm" onclick="sair()">Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs" id="navTabs"></div>
+
+    <!-- ABA 1: NOVA SOLICITAÇÃO -->
+    <div id="tabSolicitar" class="glass panel" style="display:none;">
+      <h2>Nova Solicitação de Compensa</h2>
+      <p class="sub">Busque pela matrícula ou selecione/digite o nome do colaborador. Nenhum campo pode ficar em branco.</p>
+
+      <form id="formSolicitacao" class="grid-form">
+        <div class="form-group">
+          <label>Solicitante</label>
+          <input type="text" id="solNome" readonly />
+        </div>
+        <div class="form-group">
+          <label>Função do Solicitante</label>
+          <input type="text" id="solFuncao" readonly />
+        </div>
+
+        <div class="form-group">
+          <label>Matrícula do Colaborador *</label>
+          <input type="text" id="colabMatricula" placeholder="Ex: 4666" inputmode="numeric" autocomplete="off" required />
+        </div>
+
+        <div class="form-group combo-wrapper">
+          <label>Nome do Colaborador (Lista ou Pesquisa) *</label>
+          <input type="text" id="colabNome" placeholder="Toque para escolher ou digite o nome..." autocomplete="off" required />
+          <div id="comboLista" class="combo-list"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Data da Compensa *</label>
+          <input type="date" id="dataCompensa" required />
+        </div>
+
+        <div class="form-group">
+          <label>Quantidade de Dias *</label>
+          <input type="number" id="qtdDias" min="1" max="30" step="1" placeholder="Ex: 1" inputmode="numeric" required />
+        </div>
+
+        <div class="form-group">
+          <label>Período *</label>
+          <select id="periodo" required>
+            <option value="">Selecione o período...</option>
+            <option value="Manhã">Manhã</option>
+            <option value="Tarde">Tarde</option>
+            <option value="Período Integral">Período Integral</option>
+          </select>
+        </div>
+
+        <div class="form-group full-col">
+          <label>Observação / Justificativa *</label>
+          <textarea id="observacao" rows="3" placeholder="Descreva o motivo ou serviço realizado para a compensa..." required></textarea>
+        </div>
+
+        <div class="full-col">
+          <button type="submit" class="btn btn-primary" id="btnEnviarSol">Registrar Solicitação de Compensa</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ABA 2: PAINEL DE ACOMPANHAMENTO / AVAL / ADMIN -->
+    <div id="tabPainel" class="glass panel" style="display:none;">
+      <div class="toolbar">
+        <div>
+          <h2 id="painelTitulo">Solicitações</h2>
+          <p class="sub" id="painelSub" style="margin-bottom:0;">Acompanhe o status e emita os relatórios.</p>
+        </div>
+        <div class="filters">
+          <input type="text" id="filtroBusca" placeholder="Buscar matrícula, nome ou ID..." oninput="renderizarTabela()" />
+          <select id="filtroStatus" onchange="renderizarTabela()">
+            <option value="TODOS">Todos os Status</option>
+            <option value="Pendente">Aguardando Aval</option>
+            <option value="Autorizado">Autorizado (Pendente E-mail)</option>
+            <option value="Não Autorizado">Não Autorizado</option>
+            <option value="E-mail Enviado">E-mail Enviado (Concluído)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kpis" id="kpiContainer"></div>
+
+      <!-- TABELA DESKTOP -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID / Registro</th>
+              <th>Colaborador</th>
+              <th>Compensa</th>
+              <th>Solicitante</th>
+              <th>Status Aval</th>
+              <th>Status E-mail</th>
+              <th>Ações &amp; Relatórios</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCorpo"></tbody>
+        </table>
+      </div>
+
+      <!-- CARTÕES MOBILE -->
+      <div class="mobile-cards" id="cardsMobile"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE RELATÓRIO / COMPROVANTE -->
+  <div id="reportModal" class="modal-backdrop">
+    <div class="report-sheet" id="reportContent"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const URL_API = 'https://script.google.com/macros/s/AKfycbwAn4c1Qcq-VXgq_vxlDzQ32GFsWg3WIbEcV5E96u3Np0Ea5frtQhRrUejaCmOLdu9L1A/exec';
+
+    let USUARIO_ATUAL = null;
+    let BASE_EFETIVO = [];
+    let LISTA_SOLICITACOES = [];
+
+    function chamarBackend(acao, dados) {
+      return new Promise((resolve, reject) => {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          const runner = google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(err => reject(new Error(err.message || 'Erro no servidor.')));
+
+          if (acao === 'autenticarUsuario') runner.autenticarUsuario(dados.email, dados.matricula);
+          else if (acao === 'atualizarDadosPainel') runner.atualizarDadosPainel();
+          else if (acao === 'criarSolicitacao') runner.criarSolicitacao(dados);
+          else if (acao === 'registrarAval') runner.registrarAval(dados);
+          else if (acao === 'marcarEmailEnviado') runner.marcarEmailEnviado(dados);
+          else reject(new Error('Ação desconhecida: ' + acao));
+        } else {
+          fetch(URL_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: acao, payload: dados || {} })
+          })
+            .then(r => r.json())
+            .then(res => {
+              if (res && res.error) reject(new Error(res.error));
+              else resolve(res);
+            })
+            .catch(err => reject(new Error('Falha de conexão com a API: ' + err.message)));
+        }
+      });
+    }
+
+    function mostrarToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3800);
+    }
+
+    // LOGIN
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true;
+      btn.textContent = 'Validando acesso...';
+
+      const email = document.getElementById('loginEmail').value;
+      const mat = document.getElementById('loginMatricula').value;
+
+      try {
+        const res = await chamarBackend('autenticarUsuario', { email: email, matricula: mat });
+        USUARIO_ATUAL = res.usuario;
+        BASE_EFETIVO = res.efetivo || [];
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        iniciarSessao();
+      } catch (err) {
+        alert(err.message || 'Erro ao autenticar.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Portal';
+      }
+    });
+
+    function iniciarSessao() {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+
+      document.getElementById('headerUserName').textContent = USUARIO_ATUAL.nome;
+      document.getElementById('headerUserRole').textContent = USUARIO_ATUAL.funcao;
+      document.getElementById('solNome').value = USUARIO_ATUAL.nome;
+      document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
+
+      configurarAbasPorPerfil();
+      renderizarTabela();
+    }
+
+    function sair() {
+      USUARIO_ATUAL = null;
+      document.getElementById('loginForm').reset();
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    async function recarregarDados() {
+      mostrarToast('Sincronizando com a planilha...');
+      try {
+        const res = await chamarBackend('atualizarDadosPainel');
+        BASE_EFETIVO = res.efetivo || [];
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        renderizarTabela();
+        mostrarToast('Dados atualizados!');
+      } catch (err) {
+        alert(err.message || 'Erro ao atualizar dados.');
+      }
+    }
+
+    function normalizarPerfil(funcao) {
+      const f = String(funcao || '').toLowerCase();
+      if (f.includes('admin')) return 'ADMIN';
+      if (f.includes('gerente') || f.includes('coordenador')) return 'APROVADOR';
+      return 'SOLICITANTE';
+    }
+
+    function configurarAbasPorPerfil() {
+      const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
+      const nav = document.getElementById('navTabs');
+      nav.innerHTML = '';
+
+      if (perfil === 'SOLICITANTE') {
+        nav.innerHTML = `
+          <button class="tab-btn active" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+          <button class="tab-btn" onclick="abrirAba('painel', this)">Minhas Solicitações</button>
+        `;
+        document.getElementById('painelTitulo').textContent = 'Minhas Solicitações';
+        document.getElementById('painelSub').textContent = 'Acompanhe o aval e gere seu comprovante.';
+        abrirAba('solicitar', nav.children[0]);
+      } else if (perfil === 'APROVADOR') {
+        nav.innerHTML = `
+          <button class="tab-btn active" onclick="abrirAba('painel', this)">Avaliação &amp; Aval</button>
+          <button class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+        `;
+        document.getElementById('painelTitulo').textContent = 'Fila de Aval (Coordenação / Gerência)';
+        document.getElementById('painelSub').textContent = 'Autorize ou recuse as solicitações de compensa.';
+        abrirAba('painel', nav.children[0]);
+      } else {
+        nav.innerHTML = `
+          <button class="tab-btn active" onclick="abrirAba('painel', this)">Painel Geral (Admin)</button>
+          <button class="tab-btn" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
+        `;
+        document.getElementById('painelTitulo').textContent = 'Controle Geral &amp; E-mail';
+        document.getElementById('painelSub').textContent = 'Acompanhe todas as etapas, marque e-mail enviado e gere o relatório final.';
+        abrirAba('painel', nav.children[0]);
+      }
+    }
+
+    function abrirAba(qual, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('tabSolicitar').style.display = qual === 'solicitar' ? 'block' : 'none';
+      document.getElementById('tabPainel').style.display = qual === 'painel' ? 'block' : 'none';
+    }
+
+    // BUSCA BIDIRECIONAL MATRÍCULA <-> NOME (EFETIVO)
+    const inputMat = document.getElementById('colabMatricula');
+    const inputNome = document.getElementById('colabNome');
+    const comboLista = document.getElementById('comboLista');
+
+    inputMat.addEventListener('input', function() {
+      const val = this.value.trim();
+      const achado = BASE_EFETIVO.find(c => c.matricula === val);
+      inputNome.value = achado ? achado.nome : '';
+    });
+
+    function renderizarDropdownNomes(filtro) {
+      const termo = String(filtro || '').trim().toUpperCase();
+      const filtrados = BASE_EFETIVO.filter(c =>
+        !termo || c.nome.toUpperCase().includes(termo) || c.matricula.includes(termo)
+      ).slice(0, 60);
+
+      if (filtrados.length === 0) {
+        comboLista.innerHTML = '<div class="combo-item"><span>Nenhum colaborador encontrado</span></div>';
+      } else {
+        comboLista.innerHTML = filtrados.map(c => `
+          <div class="combo-item" onclick="selecionarColaborador('${c.matricula}', '${c.nome.replace(/'/g, "\'")}')">
+            <span>${c.nome}</span>
+            <span class="mat">Mat: ${c.matricula}</span>
+          </div>
+        `).join('');
+      }
+      comboLista.style.display = 'block';
+    }
+
+    inputNome.addEventListener('focus', () => renderizarDropdownNomes(inputNome.value));
+    inputNome.addEventListener('input', function() {
+      const termo = this.value.trim().toUpperCase();
+      renderizarDropdownNomes(termo);
+      const exato = BASE_EFETIVO.find(c => c.nome.toUpperCase() === termo);
+      inputMat.value = exato ? exato.matricula : '';
+    });
+
+    function selecionarColaborador(mat, nome) {
+      inputMat.value = mat;
+      inputNome.value = nome;
+      comboLista.style.display = 'none';
+    }
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.combo-wrapper')) {
+        comboLista.style.display = 'none';
+      }
+    });
+
+    // NOVA SOLICITAÇÃO
+    document.getElementById('formSolicitacao').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      const mat = inputMat.value.trim();
+      const nome = inputNome.value.trim();
+      const dataComp = document.getElementById('dataCompensa').value;
+      const dias = document.getElementById('qtdDias').value;
+      const periodo = document.getElementById('periodo').value;
+      const obs = document.getElementById('observacao').value.trim();
+
+      if (!mat || !nome || !dataComp || !dias || !periodo || !obs) {
+        alert('Preencha todos os campos obrigatórios. Nenhum campo pode ficar em branco.');
+        return;
+      }
+
+      const valido = BASE_EFETIVO.find(c => c.matricula === mat && c.nome.toUpperCase() === nome.toUpperCase());
+      if (!valido) {
+        alert('Selecione um colaborador válido da lista Efetivo para vincular matrícula e nome.');
+        return;
+      }
+
+      const btn = document.getElementById('btnEnviarSol');
+      btn.disabled = true;
+      btn.textContent = 'Salvando na planilha...';
+
+      try {
+        const res = await chamarBackend('criarSolicitacao', {
+          solicitanteNome: USUARIO_ATUAL.nome,
+          solicitanteEmail: USUARIO_ATUAL.email,
+          solicitanteFuncao: USUARIO_ATUAL.funcao,
+          colabMatricula: mat,
+          colabNome: nome,
+          dataCompensa: dataComp,
+          qtdDias: dias,
+          periodo: periodo,
+          observacao: obs
+        });
+
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        document.getElementById('formSolicitacao').reset();
+        document.getElementById('solNome').value = USUARIO_ATUAL.nome;
+        document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
+        renderizarTabela();
+        mostrarToast(res.mensagem);
+        abrirComprovanteSolicitante(res.idCriado);
+      } catch (err) {
+        alert(err.message || 'Erro ao salvar solicitação.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Registrar Solicitação de Compensa';
+      }
+    });
+
+    function montarBotoesAcao(s, perfil) {
+      let botoes = `<button class="btn btn-ghost btn-sm" onclick="abrirComprovanteSolicitante('${s.id}')">Comprovante</button>`;
+
+      if ((perfil === 'APROVADOR' || perfil === 'ADMIN') && s.statusAval === 'Pendente') {
+        botoes += `
+          <button class="btn btn-emerald btn-sm" onclick="decidirAval('${s.id}', 'Autorizado')">Autorizar</button>
+          <button class="btn btn-rose btn-sm" onclick="decidirAval('${s.id}', 'Não Autorizado')">Recusar</button>
+        `;
+      }
+
+      if (perfil === 'ADMIN' && s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado') {
+        botoes += `<button class="btn btn-sky btn-sm" onclick="confirmarEmailEnviado('${s.id}')">Marcar E-mail Enviado</button>`;
+      }
+
+      if (s.statusEmail === 'E-mail Enviado') {
+        botoes += `<button class="btn btn-emerald btn-sm" onclick="abrirRelatorioFinal('${s.id}')">Relatório Final</button>`;
+      }
+
+      return botoes;
+    }
+
+    // RENDERIZAR TABELA (DESKTOP) E CARTÕES (MOBILE)
+    function renderizarTabela() {
+      const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
+      const busca = document.getElementById('filtroBusca').value.trim().toLowerCase();
+      const statusFiltro = document.getElementById('filtroStatus').value;
+
+      let base = LISTA_SOLICITACOES;
+      if (perfil === 'SOLICITANTE') {
+        base = base.filter(s => s.solicitanteEmail.toLowerCase() === USUARIO_ATUAL.email.toLowerCase());
+      }
+
+      const total = base.length;
+      const pendentes = base.filter(s => s.statusAval === 'Pendente').length;
+      const autorizados = base.filter(s => s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado').length;
+      const concluidos = base.filter(s => s.statusEmail === 'E-mail Enviado').length;
+
+      document.getElementById('kpiContainer').innerHTML = `
+        <div class="glass kpi"><span>Total</span><strong>${total}</strong></div>
+        <div class="glass kpi"><span>Aguard. Aval</span><strong style="color:#fbbf24;">${pendentes}</strong></div>
+        <div class="glass kpi"><span>Aguard. E-mail</span><strong style="color:#34d399;">${autorizados}</strong></div>
+        <div class="glass kpi"><span>Concluídos</span><strong style="color:#38bdf8;">${concluidos}</strong></div>
+      `;
+
+      const filtrada = base.filter(s => {
+        const matchTexto = !busca ||
+          s.id.toLowerCase().includes(busca) ||
+          s.colabNome.toLowerCase().includes(busca) ||
+          s.colabMatricula.toLowerCase().includes(busca) ||
+          s.solicitanteNome.toLowerCase().includes(busca);
+
+        let matchStatus = true;
+        if (statusFiltro === 'E-mail Enviado') {
+          matchStatus = s.statusEmail === 'E-mail Enviado';
+        } else if (statusFiltro !== 'TODOS') {
+          matchStatus = s.statusAval === statusFiltro;
+        }
+        return matchTexto && matchStatus;
+      });
+
+      const tbody = document.getElementById('tabelaCorpo');
+      const cardsMobile = document.getElementById('cardsMobile');
+
+      if (filtrada.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:24px;">Nenhuma solicitação encontrada.</td></tr>';
+        cardsMobile.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:20px; font-size:13px;">Nenhuma solicitação encontrada.</div>';
+        return;
+      }
+
+      tbody.innerHTML = filtrada.map(s => {
+        let badgeAval = '<span class="badge b-pend">Pendente</span>';
+        if (s.statusAval === 'Autorizado') badgeAval = '<span class="badge b-auth">Autorizado</span>';
+        if (s.statusAval === 'Não Autorizado') badgeAval = '<span class="badge b-deny">Não Autorizado</span>';
+
+        let badgeMail = `<span class="badge b-pend">${s.statusEmail}</span>`;
+        if (s.statusEmail === 'E-mail Enviado') badgeMail = '<span class="badge b-mail">E-mail Enviado</span>';
+        if (s.statusAval === 'Não Autorizado') badgeMail = '<span class="badge b-deny">Encerrado</span>';
+
+        return `
+          <tr>
+            <td><strong>${s.id}</strong><br><small style="color:#94a3b8;">${s.dataRegistro}</small></td>
+            <td><strong>${s.colabNome}</strong><br><small style="color:#38bdf8;">Mat: ${s.colabMatricula}</small></td>
+            <td><strong>${s.dataCompensa}</strong><br><small style="color:#cbd5e1;">${s.qtdDias} dia(s) • ${s.periodo}</small></td>
+            <td>${s.solicitanteNome}<br><small style="color:#94a3b8;">${s.solicitanteFuncao}</small></td>
+            <td>${badgeAval}</td>
+            <td>${badgeMail}</td>
+            <td style="white-space:nowrap;"><div style="display:flex; gap:6px; flex-wrap:wrap;">${montarBotoesAcao(s, perfil)}</div></td>
+          </tr>
+        `;
+      }).join('');
+
+      cardsMobile.innerHTML = filtrada.map(s => {
+        let badgeAval = '<span class="badge b-pend">Pendente</span>';
+        if (s.statusAval === 'Autorizado') badgeAval = '<span class="badge b-auth">Autorizado</span>';
+        if (s.statusAval === 'Não Autorizado') badgeAval = '<span class="badge b-deny">Não Autorizado</span>';
+
+        let badgeMail = `<span class="badge b-pend">${s.statusEmail}</span>`;
+        if (s.statusEmail === 'E-mail Enviado') badgeMail = '<span class="badge b-mail">E-mail Enviado</span>';
+        if (s.statusAval === 'Não Autorizado') badgeMail = '<span class="badge b-deny">Encerrado</span>';
+
+        return `
+          <div class="m-card">
+            <div class="m-card-top">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:#38bdf8;">${s.id}</div>
+                <div style="font-size:11px; color:#94a3b8;">${s.dataRegistro}</div>
+              </div>
+              <div class="m-card-badges">${badgeAval}${badgeMail}</div>
+            </div>
+            <div class="m-card-row"><strong>Colaborador:</strong> ${s.colabNome} <span style="color:#38bdf8;">(Mat: ${s.colabMatricula})</span></div>
+            <div class="m-card-row"><strong>Compensa:</strong> ${s.dataCompensa} • ${s.qtdDias} dia(s) • ${s.periodo}</div>
+            <div class="m-card-row"><strong>Solicitante:</strong> ${s.solicitanteNome} (${s.solicitanteFuncao})</div>
+            <div class="m-card-actions">${montarBotoesAcao(s, perfil)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function decidirAval(id, decisao) {
+      const obs = prompt(`Observação do aval (${decisao}) - opcional:`) || '';
+      mostrarToast('Registrando aval na planilha...');
+      try {
+        const res = await chamarBackend('registrarAval', {
+          id: id,
+          decisao: decisao,
+          obsAval: obs,
+          avaliadorNome: USUARIO_ATUAL.nome,
+          avaliadorFuncao: USUARIO_ATUAL.funcao
+        });
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        renderizarTabela();
+        mostrarToast(res.mensagem);
+      } catch (err) {
+        alert(err.message || 'Erro ao registrar aval.');
+      }
+    }
+
+    async function confirmarEmailEnviado(id) {
+      if (!confirm('Confirmar que o e-mail desta compensa foi enviado e gerar o relatório final?')) return;
+      mostrarToast('Atualizando status de envio...');
+      try {
+        const res = await chamarBackend('marcarEmailEnviado', {
+          id: id,
+          adminNome: USUARIO_ATUAL.nome,
+          adminFuncao: USUARIO_ATUAL.funcao
+        });
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        renderizarTabela();
+        mostrarToast(res.mensagem);
+        abrirRelatorioFinal(id);
+      } catch (err) {
+        alert(err.message || 'Erro ao marcar e-mail enviado.');
+      }
+    }
+
+    function abrirComprovanteSolicitante(id) {
+      const s = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!s) return;
+
+      document.getElementById('reportContent').innerHTML = `
+        <div class="report-header">
+          <div>
+            <div style="font-size:11px; font-weight:800; color:#0284c7;">ELLCA • COMPROVANTE DE SOLICITAÇÃO</div>
+            <h2 style="font-size:18px; margin-top:3px;">Protocolo ${s.id}</h2>
+          </div>
+          <div style="font-size:12px; color:#475569;">
+            <strong>Data/Hora do Registro:</strong> ${s.dataRegistro}
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="report-field"><small>Colaborador</small><div>${s.colabNome}</div></div>
+          <div class="report-field"><small>Matrícula</small><div>${s.colabMatricula}</div></div>
+          <div class="report-field"><small>Data da Compensa</small><div>${s.dataCompensa}</div></div>
+          <div class="report-field"><small>Quantidade de Dias / Período</small><div>${s.qtdDias} dia(s) — ${s.periodo}</div></div>
+          <div class="report-field"><small>Solicitado Por</small><div>${s.solicitanteNome}</div></div>
+          <div class="report-field"><small>Função do Solicitante</small><div>${s.solicitanteFuncao}</div></div>
+          <div class="report-field" style="grid-column:1/-1;"><small>Observação da Solicitação</small><div>${s.observacao}</div></div>
+        </div>
+
+        <div class="report-banner banner-req">
+          SOLICITAÇÃO REGISTRADA COM SUCESSO • STATUS: ${s.statusAval.toUpperCase()}
+        </div>
+
+        <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px; flex-wrap:wrap;">
+          <button class="btn btn-ghost" style="color:#0f172a;" onclick="fecharModal()">Fechar</button>
+          <button class="btn btn-primary" style="width:auto; flex:1 1 180px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+        </div>
+      `;
+      document.getElementById('reportModal').style.display = 'flex';
+    }
+
+    function abrirRelatorioFinal(id) {
+      const s = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!s) return;
+
+      document.getElementById('reportContent').innerHTML = `
+        <div class="report-header">
+          <div>
+            <div style="font-size:11px; font-weight:800; color:#059669;">ELLCA • RELATÓRIO FINAL DE COMPENSA</div>
+            <h2 style="font-size:18px; margin-top:3px;">Protocolo ${s.id}</h2>
+          </div>
+          <div style="font-size:12px; color:#475569;">
+            <strong>Data do Envio:</strong> ${s.dataEmail || s.dataRegistro}
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="report-field"><small>Nome do Colaborador</small><div>${s.colabNome}</div></div>
+          <div class="report-field"><small>Matrícula</small><div>${s.colabMatricula}</div></div>
+          <div class="report-field"><small>Data da Compensa</small><div>${s.dataCompensa}</div></div>
+          <div class="report-field"><small>Quantidade de Dias / Período</small><div>${s.qtdDias} dia(s) — ${s.periodo}</div></div>
+          <div class="report-field"><small>Quem Solicitou</small><div>${s.solicitanteNome} (${s.solicitanteFuncao})</div></div>
+          <div class="report-field"><small>Data da Solicitação</small><div>${s.dataRegistro}</div></div>
+          <div class="report-field"><small>Aval / Autorização</small><div>${s.statusAval} — ${s.avaliadoPor || '-'}</div></div>
+          <div class="report-field"><small>Confirmação de E-mail</small><div>${s.enviadoPor || '-'} (${s.dataEmail || '-'})</div></div>
+          <div class="report-field" style="grid-column:1/-1;"><small>Como foi Solicitado (Observação)</small><div>${s.observacao}</div></div>
+        </div>
+
+        <div class="report-banner banner-success">
+          E-MAIL ENVIADO — COMPENSA SOLICITADA COM SUCESSO
+        </div>
+
+        <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px; flex-wrap:wrap;">
+          <button class="btn btn-ghost" style="color:#0f172a;" onclick="fecharModal()">Fechar</button>
+          <button class="btn btn-primary" style="width:auto; flex:1 1 180px;" onclick="window.print()">Imprimir / Salvar PDF</button>
+        </div>
+      `;
+      document.getElementById('reportModal').style.display = 'flex';
+    }
+
+    function fecharModal() {
+      document.getElementById('reportModal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
