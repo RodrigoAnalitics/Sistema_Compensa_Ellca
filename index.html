@@ -534,7 +534,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const URL_API = 'https://script.google.com/macros/s/AKfycbwAn4c1Qcq-VXgq_vxlDzQ32GFsWg3WIbEcV5E96u3Np0Ea5frtQhRrUejaCmOLdu9L1A/exec';
+    const URL_API = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec';
 
     let USUARIO_ATUAL = null;
     let BASE_EFETIVO = [];
@@ -700,7 +700,7 @@
         comboLista.innerHTML = '<div class="combo-item"><span>Nenhum colaborador encontrado</span></div>';
       } else {
         comboLista.innerHTML = filtrados.map(c => `
-          <div class="combo-item" onclick="selecionarColaborador('${c.matricula}', '${c.nome.replace(/'/g, "\'")}')">
+          <div class="combo-item" onclick="selecionarColaborador('${c.matricula}', '${c.nome.replace(/'/g, "\\'")}')">
             <span>${c.nome}</span>
             <span class="mat">Mat: ${c.matricula}</span>
           </div>
