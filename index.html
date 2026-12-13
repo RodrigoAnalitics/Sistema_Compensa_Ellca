@@ -22,6 +22,7 @@
       --accent-text: #38bdf8;
       --emerald: #10b981;
       --rose: #f43f5e;
+      --amber: #f59e0b;
       --text-main: #f1f5f9;
       --text-strong: #ffffff;
       --text-label: #cbd5e1;
@@ -45,6 +46,7 @@
       --accent-text: #0369a1;
       --emerald: #059669;
       --rose: #e11d48;
+      --amber: #d97706;
       --text-main: #0f172a;
       --text-strong: #0f172a;
       --text-label: #334155;
@@ -82,7 +84,6 @@
       box-shadow: var(--shadow-card);
     }
 
-    /* LOGO SEMPRE TRANSPARENTE */
     .logo-transparent {
       width: auto;
       object-fit: contain;
@@ -93,7 +94,6 @@
       border-radius: 0 !important;
     }
 
-    /* TELA DE CAPA / LOGIN: 100% DA TELA DO TELEFONE */
     #loginScreen {
       width: 100%;
       min-height: 100vh;
@@ -219,6 +219,26 @@
       font-weight: 600;
     }
 
+    .field-hint {
+      display: block;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .conflict-alert {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--text-main);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .conflict-alert strong { color: var(--amber); }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -255,10 +275,14 @@
     .btn-share-native { background: #0f172a; color: #ffffff; border: 1px solid #334155; }
     .btn-share-native:hover:not(:disabled) { filter: brightness(1.15); }
     .btn-ghost { background: rgba(148, 163, 184, 0.15); color: var(--text-label); border: 1px solid var(--border); }
-    .btn-ghost:hover { background: rgba(148, 163, 184, 0.25); }
+    .btn-ghost:hover:not(:disabled) { background: rgba(148, 163, 184, 0.25); }
+    .btn-ghost.active-filter {
+      background: rgba(14, 165, 233, 0.2);
+      border-color: var(--primary);
+      color: var(--text-strong);
+    }
     .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; border-radius: 9px; }
 
-    /* APP LAYOUT: ABAS COM ROLAGEM LATERAL E PAINÉIS COM BARRA DE ROLAGEM VERTICAL */
     #appScreen {
       display: none;
       width: 100%;
@@ -287,6 +311,12 @@
       height: 38px;
     }
 
+    .sync-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
     .user-pill {
       display: flex;
       align-items: center;
@@ -306,7 +336,6 @@
     }
     [data-theme="dark"] .role-tag { color: #34d399; }
 
-    /* BARRA DE ABAS QUE PERMITE PASSAR / ROLAR HORIZONTALMENTE */
     .tabs {
       display: flex;
       flex-direction: row;
@@ -350,7 +379,6 @@
       color: var(--text-strong);
     }
 
-    /* PAINÉIS COM BARRA DE ROLAGEM VERTICAL DEDICADA */
     .panel {
       padding: 20px;
       margin-bottom: 20px;
@@ -382,7 +410,7 @@
       margin-bottom: 16px;
     }
 
-    .filters { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; align-items: center; }
     .filters input, .filters select { flex: 1 1 200px; }
 
     .grid-form {
@@ -392,7 +420,6 @@
     }
     .full-col { grid-column: 1 / -1; }
 
-    /* CUSTOM COMBOBOX DROPDOWN */
     .combo-wrapper { position: relative; }
     .combo-list {
       position: absolute;
@@ -419,9 +446,15 @@
       gap: 10px;
     }
     .combo-item:hover, .combo-item:active { background: rgba(14, 165, 233, 0.16); }
+    .combo-item mark {
+      background: rgba(14, 165, 233, 0.25);
+      color: var(--accent-text);
+      font-weight: 700;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
     .combo-item span.mat { color: var(--accent-text); font-weight: 700; font-size: 12px; white-space: nowrap; }
 
-    /* KPI CARDS */
     .kpis {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -432,7 +465,6 @@
     .kpi span { font-size: 12px; color: var(--text-muted); }
     .kpi strong { display: block; font-size: 22px; margin-top: 4px; color: var(--text-strong); }
 
-    /* DESKTOP TABLE + MOBILE CARDS */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -484,7 +516,6 @@
     .b-mail { background: rgba(14, 165, 233, 0.16); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.35); }
     [data-theme="dark"] .b-mail { color: #38bdf8; }
 
-    /* MODAL RELATORIO / COMPROVANTE PROFISSIONAL */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -647,7 +678,6 @@
       color: #64748b;
     }
 
-    /* BARRA DE COMPARTILHAMENTO NO MODAL */
     .share-bar {
       background: #f1f5f9;
       border-top: 1px solid #cbd5e1;
@@ -688,7 +718,6 @@
       box-shadow: 0 10px 25px rgba(0,0,0,0.45);
     }
 
-    /* MOBILE BREAKPOINT */
     @media (max-width: 768px) {
       input, select, textarea { font-size: 16px; padding: 12px 14px; }
       #loginScreen { padding: 14px; }
@@ -725,7 +754,7 @@
 </head>
 <body>
 
-  <!-- CAPA / TELA DE LOGIN (100% DA TELA DO TELEFONE) -->
+  <!-- CAPA / TELA DE LOGIN -->
   <div id="loginScreen">
     <div class="login-top-bar">
       <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" style="height:34px;" onerror="this.style.display='none'" />
@@ -766,13 +795,14 @@
         <div>
           <div style="font-size:11px; color:var(--accent-text); font-weight:700; letter-spacing:0.4px;">PORTAL DE COMPENSAS</div>
           <div style="font-size:15px; font-weight:700;" id="headerUserName">-</div>
+          <div class="sync-meta" id="syncStatusText">Sincronizado</div>
         </div>
       </div>
       <div class="user-pill">
         <span class="role-tag" id="headerUserRole">-</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-ghost btn-sm" id="btnTemaApp">☀️ Tema Light</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="recarregarDados()">Atualizar</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnAtualizar" onclick="recarregarDados()">Atualizar</button>
           <button type="button" class="btn btn-rose btn-sm" onclick="sair()">Sair</button>
         </div>
       </div>
@@ -785,6 +815,8 @@
     <div id="tabSolicitar" class="glass panel" style="display:none;">
       <h2>Nova Solicitação de Compensa</h2>
       <p class="sub">Busque pela matrícula ou selecione/digite o nome do colaborador. Nenhum campo pode ficar em branco.</p>
+
+      <div id="alertaConflitoPeriodo" class="conflict-alert"></div>
 
       <form id="formSolicitacao" class="grid-form">
         <div class="form-group">
@@ -820,6 +852,7 @@
         <div class="form-group">
           <label>Quantidade de Dias *</label>
           <input type="number" id="qtdDias" min="1" max="60" step="1" placeholder="Ex: 1" inputmode="numeric" required />
+          <small class="field-hint" id="hintDias">Calculado automaticamente pelo intervalo; pode ser ajustado se necessário.</small>
         </div>
 
         <div class="form-group">
@@ -859,6 +892,7 @@
             <option value="Não Autorizado">Não Autorizado</option>
             <option value="E-mail Enviado">E-mail Enviado (Concluído)</option>
           </select>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnFiltroAcao" onclick="alternarFiltroAcao()">Aguardando minha ação</button>
         </div>
       </div>
 
@@ -900,10 +934,15 @@
     const STORAGE_EFETIVO_KEY = 'portal_compensas_efetivo_v1';
     const STORAGE_SOLIC_KEY = 'portal_compensas_solic_v1';
     const STORAGE_ABA_KEY = 'portal_compensas_aba_v1';
+    const STORAGE_SYNC_KEY = 'portal_compensas_sync_v1';
+    const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 12; // 12 horas
 
     let USUARIO_ATUAL = null;
     let BASE_EFETIVO = [];
     let LISTA_SOLICITACOES = [];
+    let APENAS_MINHA_ACAO = false;
+    let ACOES_EM_ANDAMENTO = new Set();
+    let QTD_ALTERADA_MANUALMENTE = false;
 
     function escaparHtml(valor) {
       return String(valor ?? '')
@@ -919,6 +958,18 @@
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
         .replace(/"/g, '&quot;');
+    }
+
+    function escaparRegex(valor) {
+      return String(valor ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function destacarTrecho(texto, termo) {
+      const seguro = escaparHtml(texto);
+      const limpo = String(termo || '').trim();
+      if (!limpo) return seguro;
+      const regex = new RegExp(`(${escaparRegex(escaparHtml(limpo))})`, 'gi');
+      return seguro.replace(regex, '<mark>$1</mark>');
     }
 
     // TEMAS DARK & LIGHT
@@ -948,13 +999,29 @@
       aplicarTema(salvo);
     })();
 
-    // PERSISTÊNCIA DA SESSÃO AO ATUALIZAR A PÁGINA (F5 / RELOAD)
-    function salvarSessaoLocal() {
+    function formatarHoraAtual() {
+      const agora = new Date();
+      return agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function atualizarIndicadorSync(texto) {
+      const el = document.getElementById('syncStatusText');
+      if (el) el.textContent = texto;
+    }
+
+    // PERSISTÊNCIA DA SESSÃO AO ATUALIZAR A PÁGINA
+    function salvarSessaoLocal(horaSync) {
       try {
         if (USUARIO_ATUAL) {
-          localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(USUARIO_ATUAL));
+          const registroSync = horaSync || formatarHoraAtual();
+          localStorage.setItem(STORAGE_USER_KEY, JSON.stringify({
+            usuario: USUARIO_ATUAL,
+            savedAt: Date.now()
+          }));
           localStorage.setItem(STORAGE_EFETIVO_KEY, JSON.stringify(BASE_EFETIVO || []));
           localStorage.setItem(STORAGE_SOLIC_KEY, JSON.stringify(LISTA_SOLICITACOES || []));
+          localStorage.setItem(STORAGE_SYNC_KEY, registroSync);
+          atualizarIndicadorSync(`Sincronizado às ${registroSync}`);
         }
       } catch (e) {}
     }
@@ -965,6 +1032,7 @@
         localStorage.removeItem(STORAGE_EFETIVO_KEY);
         localStorage.removeItem(STORAGE_SOLIC_KEY);
         localStorage.removeItem(STORAGE_ABA_KEY);
+        localStorage.removeItem(STORAGE_SYNC_KEY);
       } catch (e) {}
     }
 
@@ -976,6 +1044,17 @@
       mostrarToast._timer = setTimeout(() => { t.style.display = 'none'; }, 3800);
     }
 
+    function formatarErroBackend(err) {
+      const msg = String((err && err.message) || err || 'Erro inesperado na comunicação.');
+      if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('networkerror')) {
+        return 'Falha de rede ao conectar com o servidor. Verifique sua conexão ou tente novamente.';
+      }
+      if (msg.toLowerCase().includes('qualquer pessoa') || msg.toLowerCase().includes('permissão')) {
+        return 'Erro de permissão no servidor Apps Script. Confirme se o Web App está publicado como "Qualquer pessoa".';
+      }
+      return msg;
+    }
+
     // COMUNICAÇÃO COM APPS SCRIPT OU WEB API
     function chamarBackend(acao, dados) {
       return new Promise((resolve, reject) => {
@@ -985,7 +1064,7 @@
               if (res && res.error) reject(new Error(res.error));
               else resolve(res);
             })
-            .withFailureHandler(err => reject(new Error((err && err.message) || 'Erro no servidor Google Apps Script.')));
+            .withFailureHandler(err => reject(new Error(formatarErroBackend(err))));
 
           if (acao === 'autenticarUsuario') runner.autenticarUsuario(dados.email, dados.matricula);
           else if (acao === 'atualizarDadosPainel') runner.atualizarDadosPainel();
@@ -1013,7 +1092,7 @@
               else if (res.error) reject(new Error(res.error));
               else resolve(res);
             })
-            .catch(err => reject(new Error(err.message || 'Falha de conexão com a API.')));
+            .catch(err => reject(new Error(formatarErroBackend(err))));
         }
       });
     }
@@ -1022,29 +1101,98 @@
     const inputDataInicio = document.getElementById('dataInicio');
     const inputDataFim = document.getElementById('dataFim');
     const inputQtdDias = document.getElementById('qtdDias');
+    const hintDias = document.getElementById('hintDias');
 
-    function atualizarCalculoDias() {
+    function atualizarCalculoDias(forcarRecalculo) {
       const ini = inputDataInicio.value;
       const fim = inputDataFim.value;
       if (ini) inputDataFim.min = ini;
       if (ini && fim) {
         const d1 = new Date(ini + 'T00:00:00');
         const d2 = new Date(fim + 'T00:00:00');
-        if (d2 >= d1) {
+        if (d2 >= d1 && (!QTD_ALTERADA_MANUALMENTE || forcarRecalculo)) {
           inputQtdDias.value = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+          QTD_ALTERADA_MANUALMENTE = false;
+          hintDias.textContent = 'Calculado automaticamente pelo intervalo; pode ser ajustado se necessário.';
         }
       }
+      verificarConflitoPeriodo();
     }
+
+    inputQtdDias.addEventListener('input', function() {
+      if (this.value !== '') {
+        QTD_ALTERADA_MANUALMENTE = true;
+        hintDias.textContent = 'Quantidade ajustada manualmente.';
+      } else {
+        QTD_ALTERADA_MANUALMENTE = false;
+      }
+    });
 
     inputDataInicio.addEventListener('change', function() {
       if (!inputDataFim.value || inputDataFim.value < this.value) {
         inputDataFim.value = this.value;
       }
-      atualizarCalculoDias();
+      atualizarCalculoDias(true);
     });
-    inputDataFim.addEventListener('change', atualizarCalculoDias);
 
-    // LOGIN (SUBMIT DO FORMULÁRIO + CLIQUE DIRETO)
+    inputDataFim.addEventListener('change', function() {
+      atualizarCalculoDias(true);
+    });
+
+    // VERIFICAÇÃO DE SOBREPOSIÇÃO DE DATAS PARA O MESMO COLABORADOR
+    function converterParaDataIso(valor) {
+      const str = String(valor || '').trim();
+      if (!str) return null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+        return new Date(str + 'T00:00:00');
+      }
+      const matchBr = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (matchBr) {
+        return new Date(`${matchBr[3]}-${matchBr[2]}-${matchBr[1]}T00:00:00`);
+      }
+      const d = new Date(str);
+      return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function buscarConflitosPeriodo(mat, iniStr, fimStr) {
+      const m = String(mat || '').trim();
+      const dIni = converterParaDataIso(iniStr);
+      const dFim = converterParaDataIso(fimStr);
+      if (!m || !dIni || !dFim || dFim < dIni) return [];
+
+      return LISTA_SOLICITACOES.filter(s => {
+        if (String(s.colabMatricula || '').trim() !== m) return false;
+        if (s.statusAval === 'Não Autorizado') return false;
+        const sIni = converterParaDataIso(s.dataInicio || s.dataCompensa);
+        const sFim = converterParaDataIso(s.dataFim || s.dataInicio || s.dataCompensa);
+        if (!sIni || !sFim) return false;
+        return dIni <= sFim && dFim >= sIni;
+      });
+    }
+
+    function verificarConflitoPeriodo() {
+      const alerta = document.getElementById('alertaConflitoPeriodo');
+      if (!alerta) return [];
+      const mat = document.getElementById('colabMatricula').value.trim();
+      const ini = inputDataInicio.value;
+      const fim = inputDataFim.value;
+      const conflitos = buscarConflitosPeriodo(mat, ini, fim);
+
+      if (conflitos.length > 0) {
+        const resumo = conflitos
+          .slice(0, 3)
+          .map(c => `${escaparHtml(c.id)} (${escaparHtml(formatarIntervaloDatas(c))} • ${escaparHtml(c.statusAval)})`)
+          .join(', ');
+        alerta.innerHTML = `<strong>Atenção — Período já possui registro:</strong> ${resumo}. Você ainda pode enviar se for uma complementação válida.`;
+        alerta.style.display = 'block';
+      } else {
+        alerta.style.display = 'none';
+        alerta.innerHTML = '';
+      }
+      return conflitos;
+    }
+
+    // LOGIN
     async function executarLogin(e) {
       if (e) e.preventDefault();
 
@@ -1080,7 +1228,7 @@
         salvarSessaoLocal();
         iniciarSessao();
       } catch (err) {
-        alert(err.message || 'Erro ao entrar. Verifique e-mail, matrícula e permissão do Apps Script.');
+        alert(formatarErroBackend(err) || 'Erro ao entrar. Verifique e-mail, matrícula e permissão do Apps Script.');
       } finally {
         btn.disabled = false;
         btn.textContent = textoOriginal;
@@ -1089,7 +1237,7 @@
 
     document.getElementById('loginForm').addEventListener('submit', executarLogin);
 
-    function iniciarSessao(abaSalva) {
+    function iniciarSessao(abaSalva, horaSalva) {
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appScreen').style.display = 'block';
 
@@ -1097,6 +1245,9 @@
       document.getElementById('headerUserRole').textContent = USUARIO_ATUAL.funcao;
       document.getElementById('solNome').value = USUARIO_ATUAL.nome;
       document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
+      if (horaSalva) {
+        atualizarIndicadorSync(`Sincronizado às ${horaSalva}`);
+      }
 
       configurarAbasPorPerfil(abaSalva);
       renderizarTabela();
@@ -1106,6 +1257,8 @@
       USUARIO_ATUAL = null;
       BASE_EFETIVO = [];
       LISTA_SOLICITACOES = [];
+      APENAS_MINHA_ACAO = false;
+      QTD_ALTERADA_MANUALMENTE = false;
       limparSessaoLocal();
       document.getElementById('loginForm').reset();
       document.getElementById('appScreen').style.display = 'none';
@@ -1113,30 +1266,49 @@
     }
 
     async function recarregarDados(silencioso) {
-      if (!silencioso) mostrarToast('Sincronizando com a planilha...');
+      const btnAtt = document.getElementById('btnAtualizar');
+      if (btnAtt) btnAtt.disabled = true;
+      if (!silencioso) {
+        atualizarIndicadorSync('Sincronizando...');
+        mostrarToast('Sincronizando com a planilha...');
+      }
       try {
         const res = await chamarBackend('atualizarDadosPainel');
         BASE_EFETIVO = res.efetivo || [];
         LISTA_SOLICITACOES = res.solicitacoes || [];
         salvarSessaoLocal();
+        verificarConflitoPeriodo();
         renderizarTabela();
         if (!silencioso) mostrarToast('Dados atualizados!');
       } catch (err) {
-        if (!silencioso) alert(err.message || 'Erro ao atualizar dados.');
+        atualizarIndicadorSync('Falha na última sincronização');
+        if (!silencioso) alert(formatarErroBackend(err) || 'Erro ao atualizar dados.');
+      } finally {
+        if (btnAtt) btnAtt.disabled = false;
       }
     }
 
-    // RESTAURA AUTOMATICAMENTE O LOGIN AO RECARREGAR A PÁGINA
+    // RESTAURA AUTOMATICAMENTE O LOGIN AO RECARREGAR A PÁGINA (COM EXPIRAÇÃO DE 12H)
     (function restaurarSessaoAoCarregar() {
       try {
         const uStr = localStorage.getItem(STORAGE_USER_KEY);
         if (uStr) {
-          USUARIO_ATUAL = JSON.parse(uStr);
-          BASE_EFETIVO = JSON.parse(localStorage.getItem(STORAGE_EFETIVO_KEY) || '[]');
-          LISTA_SOLICITACOES = JSON.parse(localStorage.getItem(STORAGE_SOLIC_KEY) || '[]');
-          const abaSalva = localStorage.getItem(STORAGE_ABA_KEY) || null;
-          if (USUARIO_ATUAL && USUARIO_ATUAL.email) {
-            iniciarSessao(abaSalva);
+          const parsed = JSON.parse(uStr);
+          const usuario = parsed && parsed.usuario ? parsed.usuario : parsed;
+          const savedAt = parsed && parsed.savedAt ? Number(parsed.savedAt) : Date.now();
+
+          if (Date.now() - savedAt > SESSION_MAX_AGE_MS) {
+            limparSessaoLocal();
+            return;
+          }
+
+          if (usuario && usuario.email) {
+            USUARIO_ATUAL = usuario;
+            BASE_EFETIVO = JSON.parse(localStorage.getItem(STORAGE_EFETIVO_KEY) || '[]');
+            LISTA_SOLICITACOES = JSON.parse(localStorage.getItem(STORAGE_SOLIC_KEY) || '[]');
+            const abaSalva = localStorage.getItem(STORAGE_ABA_KEY) || null;
+            const horaSalva = localStorage.getItem(STORAGE_SYNC_KEY) || null;
+            iniciarSessao(abaSalva, horaSalva);
             recarregarDados(true);
           }
         }
@@ -1212,8 +1384,14 @@
 
     inputMat.addEventListener('input', function() {
       const val = this.value.trim();
+      if (!val) {
+        inputNome.value = '';
+        verificarConflitoPeriodo();
+        return;
+      }
       const achado = BASE_EFETIVO.find(c => String(c.matricula).trim() === val);
       inputNome.value = achado ? achado.nome : '';
+      verificarConflitoPeriodo();
     });
 
     function renderizarDropdownNomes(filtro) {
@@ -1227,8 +1405,8 @@
       } else {
         comboLista.innerHTML = filtrados.map(c => `
           <div class="combo-item" onclick="selecionarColaborador('${escaparJsAttr(c.matricula)}', '${escaparJsAttr(c.nome)}')">
-            <span>${escaparHtml(c.nome)}</span>
-            <span class="mat">Mat: ${escaparHtml(c.matricula)}</span>
+            <span>${destacarTrecho(c.nome, termo)}</span>
+            <span class="mat">Mat: ${destacarTrecho(c.matricula, termo)}</span>
           </div>
         `).join('');
       }
@@ -1240,13 +1418,19 @@
       const termo = this.value.trim().toUpperCase();
       renderizarDropdownNomes(termo);
       const exato = BASE_EFETIVO.find(c => String(c.nome).toUpperCase() === termo);
-      inputMat.value = exato ? exato.matricula : '';
+      if (exato) {
+        inputMat.value = exato.matricula;
+      } else if (!termo) {
+        inputMat.value = '';
+      }
+      verificarConflitoPeriodo();
     });
 
     function selecionarColaborador(mat, nome) {
       inputMat.value = mat;
       inputNome.value = nome;
       comboLista.style.display = 'none';
+      verificarConflitoPeriodo();
     }
 
     document.addEventListener('click', function(e) {
@@ -1258,6 +1442,9 @@
     // NOVA SOLICITAÇÃO
     document.getElementById('formSolicitacao').addEventListener('submit', async function(e) {
       e.preventDefault();
+
+      const btn = document.getElementById('btnEnviarSol');
+      if (btn.disabled) return;
 
       const mat = inputMat.value.trim();
       const nome = inputNome.value.trim();
@@ -1283,9 +1470,17 @@
         return;
       }
 
-      const btn = document.getElementById('btnEnviarSol');
+      const conflitos = verificarConflitoPeriodo();
+      if (conflitos.length > 0) {
+        const prosseguir = confirm(
+          `Já existe ${conflitos.length === 1 ? 'uma solicitação' : 'solicitações'} no mesmo período para ${nome} (${conflitos[0].id}). Deseja registrar mesmo assim?`
+        );
+        if (!prosseguir) return;
+      }
+
       btn.disabled = true;
       btn.textContent = 'Salvando na planilha...';
+      atualizarIndicadorSync('Enviando solicitação...');
 
       try {
         const res = await chamarBackend('criarSolicitacao', {
@@ -1302,15 +1497,19 @@
         });
 
         LISTA_SOLICITACOES = res.solicitacoes || [];
+        QTD_ALTERADA_MANUALMENTE = false;
         salvarSessaoLocal();
         document.getElementById('formSolicitacao').reset();
         document.getElementById('solNome').value = USUARIO_ATUAL.nome;
         document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
+        hintDias.textContent = 'Calculado automaticamente pelo intervalo; pode ser ajustado se necessário.';
+        verificarConflitoPeriodo();
         renderizarTabela();
         mostrarToast(res.mensagem || 'Solicitação registrada com sucesso!');
         if (res.idCriado) abrirComprovanteSolicitante(res.idCriado);
       } catch (err) {
-        alert(err.message || 'Erro ao salvar solicitação.');
+        atualizarIndicadorSync('Erro ao enviar solicitação');
+        alert(formatarErroBackend(err) || 'Erro ao salvar solicitação.');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Registrar Solicitação de Compensa';
@@ -1332,20 +1531,36 @@
       return qtd ? `${qtd} dia(s)` : '-';
     }
 
+    function exigeAcaoDoPerfil(s, perfil) {
+      if ((perfil === 'APROVADOR' || perfil === 'ADMIN') && s.statusAval === 'Pendente') return true;
+      if (perfil === 'ADMIN' && s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado') return true;
+      return false;
+    }
+
+    function alternarFiltroAcao() {
+      APENAS_MINHA_ACAO = !APENAS_MINHA_ACAO;
+      const btn = document.getElementById('btnFiltroAcao');
+      if (btn) btn.classList.toggle('active-filter', APENAS_MINHA_ACAO);
+      renderizarTabela();
+    }
+
     function montarBotoesAcao(s, perfil) {
       const idSafe = escaparJsAttr(s.id);
+      const emAndamento = ACOES_EM_ANDAMENTO.has(s.id);
+      const disabledAttr = emAndamento ? 'disabled' : '';
+
       let botoes = `<button type="button" class="btn btn-ghost btn-sm" onclick="abrirComprovanteSolicitante('${idSafe}')">Comprovante</button>`;
       botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="compartilharRapido('${idSafe}')">Compartilhar</button>`;
 
       if ((perfil === 'APROVADOR' || perfil === 'ADMIN') && s.statusAval === 'Pendente') {
         botoes += `
-          <button type="button" class="btn btn-emerald btn-sm" onclick="decidirAval('${idSafe}', 'Autorizado')">Autorizar</button>
-          <button type="button" class="btn btn-rose btn-sm" onclick="decidirAval('${idSafe}', 'Não Autorizado')">Recusar</button>
+          <button type="button" class="btn btn-emerald btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Autorizado')">Autorizar</button>
+          <button type="button" class="btn btn-rose btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Não Autorizado')">Recusar</button>
         `;
       }
 
       if (perfil === 'ADMIN' && s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado') {
-        botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="confirmarEmailEnviado('${idSafe}')">Marcar E-mail Enviado</button>`;
+        botoes += `<button type="button" class="btn btn-sky btn-sm" ${disabledAttr} onclick="confirmarEmailEnviado('${idSafe}')">${emAndamento ? 'Enviando...' : 'Marcar E-mail Enviado'}</button>`;
       }
 
       if (s.statusEmail === 'E-mail Enviado') {
@@ -1356,6 +1571,7 @@
     }
 
     function renderizarTabela() {
+      if (!USUARIO_ATUAL) return;
       const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
       const busca = document.getElementById('filtroBusca').value.trim().toLowerCase();
       const statusFiltro = document.getElementById('filtroStatus').value;
@@ -1378,6 +1594,8 @@
       `;
 
       const filtrada = base.filter(s => {
+        if (APENAS_MINHA_ACAO && !exigeAcaoDoPerfil(s, perfil)) return false;
+
         const matchTexto = !busca ||
           String(s.id || '').toLowerCase().includes(busca) ||
           String(s.colabNome || '').toLowerCase().includes(busca) ||
@@ -1397,8 +1615,11 @@
       const cardsMobile = document.getElementById('cardsMobile');
 
       if (filtrada.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Nenhuma solicitação encontrada.</td></tr>';
-        cardsMobile.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px; font-size:13px;">Nenhuma solicitação encontrada.</div>';
+        const msgVazio = APENAS_MINHA_ACAO
+          ? 'Nenhuma solicitação aguardando sua ação no momento.'
+          : 'Nenhuma solicitação encontrada com os filtros atuais.';
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">${escaparHtml(msgVazio)}</td></tr>`;
+        cardsMobile.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px; font-size:13px;">${escaparHtml(msgVazio)}</div>`;
         return;
       }
 
@@ -1452,7 +1673,10 @@
     }
 
     async function decidirAval(id, decisao) {
+      if (ACOES_EM_ANDAMENTO.has(id)) return;
       const obs = prompt(`Observação do aval (${decisao}) - opcional:`) || '';
+      ACOES_EM_ANDAMENTO.add(id);
+      renderizarTabela();
       mostrarToast('Registrando aval na planilha...');
       try {
         const res = await chamarBackend('registrarAval', {
@@ -1467,12 +1691,18 @@
         renderizarTabela();
         mostrarToast(res.mensagem || 'Aval registrado com sucesso!');
       } catch (err) {
-        alert(err.message || 'Erro ao registrar aval.');
+        alert(formatarErroBackend(err) || 'Erro ao registrar aval.');
+      } finally {
+        ACOES_EM_ANDAMENTO.delete(id);
+        renderizarTabela();
       }
     }
 
     async function confirmarEmailEnviado(id) {
+      if (ACOES_EM_ANDAMENTO.has(id)) return;
       if (!confirm('Confirmar que o e-mail desta compensa foi enviado e gerar o relatório final?')) return;
+      ACOES_EM_ANDAMENTO.add(id);
+      renderizarTabela();
       mostrarToast('Atualizando status de envio...');
       try {
         const res = await chamarBackend('marcarEmailEnviado', {
@@ -1486,7 +1716,10 @@
         mostrarToast(res.mensagem || 'Status atualizado para E-mail Enviado!');
         abrirRelatorioFinal(id);
       } catch (err) {
-        alert(err.message || 'Erro ao marcar e-mail enviado.');
+        alert(formatarErroBackend(err) || 'Erro ao marcar e-mail enviado.');
+      } finally {
+        ACOES_EM_ANDAMENTO.delete(id);
+        renderizarTabela();
       }
     }
 
@@ -1601,6 +1834,7 @@
             title: titulo,
             text: texto
           });
+          mostrarToast('Resumo enviado para o compartilhamento (PDF indisponível neste dispositivo).');
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -1609,7 +1843,7 @@
 
       try {
         await navigator.clipboard.writeText(texto);
-        mostrarToast('Resumo copiado! Cole onde desejar compartilhar.');
+        mostrarToast('Resumo copiado para a área de transferência! Cole onde desejar.');
       } catch (e) {
         compartilharWhatsApp(id, tipoDoc);
       }
@@ -1811,6 +2045,23 @@
     function fecharModal() {
       document.getElementById('reportModal').style.display = 'none';
     }
+
+    // FECHAR MODAL COM ESC OU CLIQUE FORA DA FOLHA
+    document.getElementById('reportModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        fecharModal();
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('reportModal');
+        if (modal && modal.style.display === 'flex') {
+          fecharModal();
+        }
+        comboLista.style.display = 'none';
+      }
+    });
   </script>
 </body>
 </html>
