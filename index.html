@@ -1204,7 +1204,7 @@
       border-radius: 10px;
       box-shadow: 0 12px 35px rgba(0, 0, 0, 0.28);
       padding: 28px 30px;
-      border: 2px solid #1e293b;
+      border: 2px solid #60a5fa;
       overflow-wrap: break-word;
       word-wrap: break-word;
     }
@@ -2055,6 +2055,30 @@
       return perfil === 'APROVADOR' || perfil === 'ADMIN';
     }
 
+function ehRestritoSupervisorOuFiscal(funcao) {
+      const f = normalizarTexto(funcao);
+      return f.includes('supervisor') || f.includes('fiscal');
+    }
+
+    function registroPertenceAoUsuario(s, usuario) {
+      if (!usuario) return true;
+      const emailUser = normalizarTexto(usuario.email).trim();
+      const emailReg = normalizarTexto(s.solicitanteEmail).trim();
+      if (emailUser && emailReg && emailUser === emailReg) return true;
+
+      const nomeUser = normalizarTexto(usuario.nome).trim();
+      const nomeReg = normalizarTexto(s.solicitanteNome).trim();
+      return Boolean(nomeUser && nomeReg && nomeUser === nomeReg);
+    }
+
+    function obterRegistrosVisiveisAoUsuario() {
+      if (!USUARIO_ATUAL) return LISTA_SOLICITACOES;
+      if (ehRestritoSupervisorOuFiscal(USUARIO_ATUAL.funcao)) {
+        return LISTA_SOLICITACOES.filter(s => registroPertenceAoUsuario(s, USUARIO_ATUAL));
+      }
+      return LISTA_SOLICITACOES;
+    }
+
     async function chamarApi(action, payload = {}) {
       const resp = await fetch(API_URL, {
         method: 'POST',
@@ -2302,6 +2326,8 @@
       const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
       if (podeGerirAvalEEmail(perfil)) {
         document.getElementById('painelTitulo').textContent = 'Fila de Aval & Envio de E-mail';
+      } else if (ehRestritoSupervisorOuFiscal(USUARIO_ATUAL.funcao)) {
+        document.getElementById('painelTitulo').textContent = 'Minhas Solicitações (Supervisor / Fiscal)';
       } else {
         document.getElementById('painelTitulo').textContent = 'Acompanhamento de Registros';
       }
@@ -2516,13 +2542,14 @@
     }
 
     function renderizarTudo() {
-      const total = LISTA_SOLICITACOES.length;
-      const pendenteAval = LISTA_SOLICITACOES.filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente').length;
-      const aguardandoEmail = LISTA_SOLICITACOES.filter(s => prontosParaEnvioEmail(s)).length;
-      const concluidos = LISTA_SOLICITACOES.filter(s => s.statusEmail === 'E-mail Enviado').length;
+      const baseRegistros = obterRegistrosVisiveisAoUsuario();
+      const total = baseRegistros.length;
+      const pendenteAval = baseRegistros.filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente').length;
+      const aguardandoEmail = baseRegistros.filter(s => prontosParaEnvioEmail(s)).length;
+      const concluidos = baseRegistros.filter(s => s.statusEmail === 'E-mail Enviado').length;
 
       const perfil = USUARIO_ATUAL ? normalizarPerfil(USUARIO_ATUAL.funcao) : 'SOLICITANTE';
-      const minhaFilaCount = LISTA_SOLICITACOES.filter(s => exigeAcaoDoPerfil(s, perfil)).length;
+      const minhaFilaCount = baseRegistros.filter(s => exigeAcaoDoPerfil(s, perfil)).length;
 
       document.getElementById('kpiTotal').textContent = total;
       document.getElementById('kpiPendenteAval').textContent = pendenteAval;
@@ -2569,8 +2596,9 @@
       const termo = normalizarTexto(document.getElementById('filtroBusca').value.trim());
       const filtroTipo = document.getElementById('filtroTipo').value;
       const filtroStatus = document.getElementById('filtroStatus').value;
+      const baseRegistros = obterRegistrosVisiveisAoUsuario();
 
-      const filtrados = LISTA_SOLICITACOES.filter(s => {
+      const filtrados = baseRegistros.filter(s => {
         if (filtroTipo !== 'TODOS' && s.tipoRegistro !== filtroTipo) return false;
 
         if (termo) {
@@ -2856,8 +2884,9 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       const sel = document.getElementById('relSolicitante');
       if (!sel) return;
       const valorAnterior = sel.value;
+      const baseRegistros = obterRegistrosVisiveisAoUsuario();
       const nomes = Array.from(new Set(
-        LISTA_SOLICITACOES.map(s => (s.solicitanteNome || '').trim()).filter(Boolean)
+        baseRegistros.map(s => (s.solicitanteNome || '').trim()).filter(Boolean)
       )).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
       sel.innerHTML = '<option value="TODOS">Todos os Solicitantes</option>' +
@@ -2889,8 +2918,10 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
     }
 
     function obterRegistrosRelatorio() {
+      const baseRegistros = obterRegistrosVisiveisAoUsuario();
+
       if (RELATORIO_UNICO_ID) {
-        return LISTA_SOLICITACOES.filter(s => s.id === RELATORIO_UNICO_ID);
+        return baseRegistros.filter(s => s.id === RELATORIO_UNICO_ID);
       }
 
       const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
@@ -2904,7 +2935,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       const dtDe = deVal ? new Date(deVal + 'T00:00:00') : null;
       const dtAte = ateVal ? new Date(ateVal + 'T23:59:59') : null;
 
-      return LISTA_SOLICITACOES.filter(s => {
+      return baseRegistros.filter(s => {
         if (modelo === 'ENVIO_EMAIL' && status === 'TODOS' && !prontosParaEnvioEmail(s)) return false;
         if (solicitanteFiltro !== 'TODOS' && (s.solicitanteNome || '').trim() !== solicitanteFiltro) return false;
         if (tipo !== 'TODOS' && s.tipoRegistro !== tipo) return false;
@@ -3215,7 +3246,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       clone.style.minWidth = `${larguraPdfPx}px`;
       clone.style.maxWidth = `${larguraPdfPx}px`;
       clone.style.boxShadow = 'none';
-      clone.style.border = '2px solid #1e293b';
+      clone.style.border = '2px solid #60a5fa';
       clone.style.borderRadius = '10px';
       clone.style.margin = '0';
       clone.style.padding = '28px 26px';
