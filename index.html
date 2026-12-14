@@ -414,6 +414,101 @@
       margin-bottom: 16px;
     }
 
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-wrap input {
+      padding-right: 42px;
+    }
+
+    .toggle-pwd-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
+      border-radius: 7px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .toggle-pwd-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-surface-hover);
+    }
+
+    .toggle-pwd-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .login-options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 4px 0 18px;
+    }
+
+    .remember-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: none;
+      letter-spacing: 0;
+      margin-bottom: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .remember-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      min-width: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .btn-biometric {
+      margin-top: 10px;
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-biometric:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .btn-biometric svg {
+      width: 18px;
+      height: 18px;
+      stroke: var(--primary);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     /* =========================================================
        TOPBAR EXECUTIVA
        ========================================================= */
@@ -911,15 +1006,45 @@
       <form id="formLogin">
         <div class="form-group">
           <label for="loginEmail">E-mail Corporativo</label>
-          <input type="email" id="loginEmail" placeholder="seu.nome@ellca2.com.br" required />
+          <input type="email" id="loginEmail" name="username" placeholder="seu.nome@ellca2.com.br" autocomplete="username" required />
         </div>
 
         <div class="form-group">
-          <label for="loginMatricula">Matrícula</label>
-          <input type="text" id="loginMatricula" placeholder="Ex: 4688" required />
+          <label for="loginMatricula">Senha</label>
+          <div class="password-input-wrap">
+            <input type="password" id="loginMatricula" name="password" placeholder="Digite sua senha" autocomplete="current-password" required />
+            <button type="button" id="btnVerSenha" class="toggle-pwd-btn" onclick="alternarVisibilidadeSenha()" title="Mostrar ou ocultar senha" aria-label="Mostrar senha">
+              <svg id="iconeOlhoSenha" viewBox="0 0 24 24">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-options-row">
+          <label class="remember-label" for="chkSalvarSenha">
+            <input type="checkbox" id="chkSalvarSenha" />
+            <span>Salvar e-mail e senha neste dispositivo</span>
+          </label>
         </div>
 
         <button type="submit" id="btnEntrar" class="btn btn-primary w-full">Entrar no Sistema</button>
+
+        <button type="button" id="btnEntrarBiometria" class="btn btn-biometric w-full hidden" onclick="entrarComBiometria()">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
+            <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
+            <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
+            <path d="M2 12a10 10 0 0 1 18-6"></path>
+            <path d="M2 16h.01"></path>
+            <path d="M21.8 16c.2-2 .131-5.354 0-6"></path>
+            <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
+            <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
+            <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
+          </svg>
+          <span>Entrar com Digital / Biometria</span>
+        </button>
       </form>
     </div>
   </section>
@@ -1248,6 +1373,181 @@
       }
     }
 
+    // MOSTRAR / OCULTAR SENHA
+    const SVG_OLHO_ABERTO = '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>';
+    const SVG_OLHO_FECHADO = '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" x2="22" y1="2" y2="22"></line>';
+
+    function alternarVisibilidadeSenha() {
+      const input = document.getElementById('loginMatricula');
+      const icone = document.getElementById('iconeOlhoSenha');
+      const btn = document.getElementById('btnVerSenha');
+      const mostrando = input.type === 'text';
+
+      input.type = mostrando ? 'password' : 'text';
+      icone.innerHTML = mostrando ? SVG_OLHO_ABERTO : SVG_OLHO_FECHADO;
+      btn.setAttribute('aria-label', mostrando ? 'Mostrar senha' : 'Ocultar senha');
+    }
+
+    // SALVAR SENHA & BIOMETRIA DO DISPOSITIVO (WEBAUTHN / CREDENTIAL API)
+    const STORAGE_CREDENCIAIS = 'ellca_compensas_saved_auth';
+    const STORAGE_BIO_ID = 'ellca_compensas_bio_cred_id';
+
+    function carregarCredenciaisSalvas() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CREDENCIAIS);
+        if (!raw) return;
+        const dados = JSON.parse(raw);
+        if (dados.email) document.getElementById('loginEmail').value = dados.email;
+        if (dados.senha) document.getElementById('loginMatricula').value = atob(dados.senha);
+        document.getElementById('chkSalvarSenha').checked = true;
+      } catch (e) {
+        localStorage.removeItem(STORAGE_CREDENCIAIS);
+      }
+    }
+
+    async function salvarCredenciaisNoDispositivo(email, senha) {
+      const salvar = document.getElementById('chkSalvarSenha').checked;
+      if (!salvar) {
+        localStorage.removeItem(STORAGE_CREDENCIAIS);
+        localStorage.removeItem(STORAGE_BIO_ID);
+        atualizarBotaoBiometria();
+        return;
+      }
+
+      localStorage.setItem(STORAGE_CREDENCIAIS, JSON.stringify({
+        email,
+        senha: btoa(senha)
+      }));
+
+      // Salva também no gerenciador nativo do navegador/celular, se suportado
+      if (window.PasswordCredential && navigator.credentials) {
+        try {
+          const cred = new PasswordCredential({
+            id: email,
+            password: senha,
+            name: USUARIO_ATUAL ? USUARIO_ATUAL.nome : email
+          });
+          await navigator.credentials.store(cred);
+        } catch (e) {}
+      }
+
+      // Registra credencial biométrica local (digital/FaceID) caso o aparelho suporte
+      await registrarBiometriaDispositivo(email);
+      await atualizarBotaoBiometria();
+    }
+
+    async function verificarSuporteBiometria() {
+      if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+        return false;
+      }
+      try {
+        return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function registrarBiometriaDispositivo(email) {
+      if (localStorage.getItem(STORAGE_BIO_ID)) return;
+      if (!window.isSecureContext) return;
+      const suporta = await verificarSuporteBiometria();
+      if (!suporta) return;
+
+      try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const userId = new TextEncoder().encode(email);
+
+        const credential = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: 'Portal Compensas Ellca' },
+            user: {
+              id: userId,
+              name: email,
+              displayName: USUARIO_ATUAL ? USUARIO_ATUAL.nome : email
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },
+              { type: 'public-key', alg: -257 }
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: 'platform',
+              userVerification: 'required'
+            },
+            timeout: 30000
+          }
+        });
+
+        if (credential && credential.rawId) {
+          const bytes = new Uint8Array(credential.rawId);
+          let bin = '';
+          bytes.forEach(b => bin += String.fromCharCode(b));
+          localStorage.setItem(STORAGE_BIO_ID, btoa(bin));
+        }
+      } catch (e) {
+        // Segue com e-mail e senha salvos caso o usuário cancele o cadastro da biometria
+      }
+    }
+
+    async function atualizarBotaoBiometria() {
+      const btnBio = document.getElementById('btnEntrarBiometria');
+      const salvo = localStorage.getItem(STORAGE_CREDENCIAIS);
+      const bioId = localStorage.getItem(STORAGE_BIO_ID);
+      const suporta = await verificarSuporteBiometria();
+
+      if (salvo && bioId && suporta && window.isSecureContext) {
+        btnBio.classList.remove('hidden');
+      } else {
+        btnBio.classList.add('hidden');
+      }
+    }
+
+    async function entrarComBiometria() {
+      const erroBox = document.getElementById('loginErro');
+      const btnBio = document.getElementById('btnEntrarBiometria');
+      erroBox.classList.add('hidden');
+
+      const rawCred = localStorage.getItem(STORAGE_CREDENCIAIS);
+      const rawBioId = localStorage.getItem(STORAGE_BIO_ID);
+      if (!rawCred || !rawBioId) {
+        erroBox.textContent = 'Faça login marcando "Salvar e-mail e senha" primeiro.';
+        erroBox.classList.remove('hidden');
+        return;
+      }
+
+      btnBio.disabled = true;
+      try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const bin = atob(rawBioId);
+        const idBytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) idBytes[i] = bin.charCodeAt(i);
+
+        await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ type: 'public-key', id: idBytes }],
+            userVerification: 'required',
+            timeout: 30000
+          }
+        });
+
+        const dados = JSON.parse(rawCred);
+        document.getElementById('loginEmail').value = dados.email;
+        document.getElementById('loginMatricula').value = atob(dados.senha);
+        document.getElementById('formLogin').requestSubmit();
+      } catch (err) {
+        erroBox.textContent = 'Validação biométrica cancelada ou não concluída.';
+        erroBox.classList.remove('hidden');
+      } finally {
+        btnBio.disabled = false;
+      }
+    }
+
+    carregarCredenciaisSalvas();
+    atualizarBotaoBiometria();
+
     // LOGIN
     document.getElementById('formLogin').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1268,6 +1568,7 @@
         LISTA_SOLICITACOES = res.solicitacoes || [];
 
         localStorage.setItem('ellca_compensas_user', JSON.stringify(USUARIO_ATUAL));
+        await salvarCredenciaisNoDispositivo(email, matricula);
         iniciarPainel();
       } catch (err) {
         erroBox.textContent = err.message || 'Falha ao autenticar.';
