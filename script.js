@@ -1,296 +1,214 @@
-// ============================================================================
-// 1. CONTROLE DE TEMAS (DARK EXECUTIVO & LIGHT CLEAN)
-// ============================================================================
+// =========================================================================
+// 1. CONFIGURAÇÕES GERAIS E ESTADO GLOBAL DA APLICAÇÃO
+// =========================================================================
+const API_URL = 'https://script.google.com/macros/s/AKfycbxT44F3vC7eT1yH6X4l0E4e5x_j1t2I9xR32m856rW7B5y4A3b8D9E2f1G0H9J/exec'; // <-- Mantenha a sua URL do Apps Script publicada
+const STORAGE_KEY = 'portal_compensa_sessao_v2';
+const THEME_KEY = 'portal_compensa_tema_v1';
+const SAVED_CRED_KEY = 'portal_compensa_credenciais_v1';
+const BIOMETRIC_CRED_KEY = 'portal_compensa_biometria_v1';
 
-const ICONE_SOL = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
-const ICONE_LUA = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>';
+let usuarioLogado = null;
+let efetivoCache = [];
+let registrosCache = [];
+let modoAtual = 'COMPENSA';
+let logoBase64Cache = null; // Cache em memória para não recarregar o logo a cada PDF gerado
 
-// Aplica o tema ('dark' ou 'light') no <html>, salva no localStorage e atualiza os botões
-function aplicarTema(tema) {
-  const temaValido = tema === 'light' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', temaValido);
-  localStorage.setItem('ellca_compensas_theme', temaValido);
+const PERFIS_APROVADORES = ['Gerente', 'Coordenador', 'Administrador'];
 
-  document.querySelectorAll('.theme-icon').forEach(el => {
-    el.innerHTML = temaValido === 'dark' ? ICONE_SOL : ICONE_LUA;
-  });
-  document.querySelectorAll('.theme-label').forEach(el => {
-    el.textContent = temaValido === 'dark' ? 'Tema Claro' : 'Tema Escuro';
-  });
+// =========================================================================
+// 2. INICIALIZAÇÃO E GERENCIAMENTO DE TEMA
+// =========================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  aplicarTemaSalvo();
+  inicializarDatasPadrao();
+  configurarEventos();
+  verificarSessaoAtiva();
+});
+
+function aplicarTemaSalvo() {
+  const temaSalvo = localStorage.getItem(THEME_KEY) || 'dark';
+  definirTema(temaSalvo);
 }
 
-// Alterna entre tema escuro e tema claro
 function alternarTema() {
   const atual = document.documentElement.getAttribute('data-theme') || 'dark';
-  aplicarTema(atual === 'dark' ? 'light' : 'dark');
+  const proximo = atual === 'dark' ? 'light' : 'dark';
+  definirTema(proximo);
 }
 
-// Aplica o tema salvo assim que o script carrega
-aplicarTema(localStorage.getItem('ellca_compensas_theme') || 'dark');
+function definirTema(tema) {
+  document.documentElement.setAttribute('data-theme', tema);
+  localStorage.setItem(THEME_KEY, tema);
 
+  const iconeSol = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+  const iconeLua = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
 
-// ============================================================================
-// 2. VARIÁVEIS DE ESTADO E COMUNICAÇÃO COM A API (GOOGLE APPS SCRIPT)
-// ============================================================================
-
-const API_URL = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec';
-
-let USUARIO_ATUAL = null;             // Objeto do usuário logado ({ nome, email, funcao })
-let LISTA_EFETIVO = [];              // Colaboradores disponíveis para busca no autocomplete
-let LISTA_SOLICITACOES = [];         // Todos os registros (Compensas e Esquecimento de Ponto)
-const ACOES_EM_ANDAMENTO = new Set(); // Guarda IDs em requisição para bloquear duplo clique
-let REGISTRO_MODAL_ATUAL = null;     // Registro selecionado no modal de texto de e-mail
-let RELATORIO_UNICO_ID = null;       // Quando definido, gera ficha individual de 1 registro
-
-// Exibe uma mensagem rápida (toast) no canto da tela por 3,5 segundos
-function mostrarToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(el._timer);
-  el._timer = setTimeout(() => el.classList.add('hidden'), 3500);
-}
-
-// Padroniza strings (minúsculas e sem acentos) para buscas e comparações mais flexíveis
-function normalizarTexto(txt) {
-  return String(txt || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
-// Converte a função/cargo do usuário em perfil de permissão do sistema
-function normalizarPerfil(funcao) {
-  const f = normalizarTexto(funcao);
-  if (f.includes('admin')) return 'ADMIN';
-  if (f.includes('gerente') || f.includes('gerencia') || f.includes('coordenador') || f.includes('coordenacao')) {
-    return 'APROVADOR';
-  }
-  return 'SOLICITANTE';
-}
-
-// Define se o perfil pode dar aval em compensas e gerenciar o envio de e-mail ao RH
-function podeGerirAvalEEmail(perfil) {
-  return perfil === 'APROVADOR' || perfil === 'ADMIN';
-}
-
-// Identifica se o usuário é Supervisor ou Fiscal (escopo restrito aos próprios lançamentos)
-function ehRestritoSupervisorOuFiscal(funcao) {
-  const f = normalizarTexto(funcao);
-  return f.includes('supervisor') || f.includes('fiscal');
-}
-
-// Verifica se um registro foi criado pelo usuário atual (comparando e-mail ou nome)
-function registroPertenceAoUsuario(s, usuario) {
-  if (!usuario) return true;
-  const emailUser = normalizarTexto(usuario.email).trim();
-  const emailReg = normalizarTexto(s.solicitanteEmail).trim();
-  if (emailUser && emailReg && emailUser === emailReg) return true;
-
-  const nomeUser = normalizarTexto(usuario.nome).trim();
-  const nomeReg = normalizarTexto(s.solicitanteNome).trim();
-  return Boolean(nomeUser && nomeReg && nomeUser === nomeReg);
-}
-
-// Filtra a lista base conforme a regra de visibilidade do usuário logado
-function obterRegistrosVisiveisAoUsuario() {
-  if (!USUARIO_ATUAL) return LISTA_SOLICITACOES;
-  if (ehRestritoSupervisorOuFiscal(USUARIO_ATUAL.funcao)) {
-    return LISTA_SOLICITACOES.filter(s => registroPertenceAoUsuario(s, USUARIO_ATUAL));
-  }
-  return LISTA_SOLICITACOES;
-}
-
-// Envia requisições POST para o Google Apps Script e trata erros vindos do backend
-async function chamarApi(action, payload = {}) {
-  const resp = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, payload })
+  document.querySelectorAll('.theme-icon').forEach(el => {
+    el.innerHTML = tema === 'dark' ? iconeSol : iconeLua;
   });
-  const json = await resp.json();
-  if (json.error) throw new Error(json.error);
-  return json;
+  document.querySelectorAll('.theme-label').forEach(el => {
+    el.textContent = tema === 'dark' ? 'Tema Claro' : 'Tema Escuro';
+  });
 }
 
+function inicializarDatasPadrao() {
+  const hoje = obterDataHojeISO();
+  const elInicio = document.getElementById('dataInicio');
+  const elFim = document.getElementById('dataFim');
+  const elOcorrencia = document.getElementById('dataOcorrencia');
 
-// ============================================================================
-// 3. LOGIN, SENHA, BIOMETRIA LOCAL E CONTROLE DE SESSÃO
-// ============================================================================
+  if (elInicio) elInicio.value = hoje;
+  if (elFim) elFim.value = hoje;
+  if (elOcorrencia) elOcorrencia.value = hoje;
+}
 
-// Alterna a visualização do formulário lateral entre 'COMPENSA' e 'PONTO'
-function alternarModoFormulario(modo) {
-  const tabCompensa = document.getElementById('tabCompensa');
-  const tabPonto = document.getElementById('tabPonto');
-  const formCompensa = document.getElementById('formSolicitacao');
-  const formPonto = document.getElementById('formPonto');
+function obterDataHojeISO() {
+  const agora = new Date();
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
 
-  if (modo === 'PONTO') {
-    tabPonto.classList.add('active');
-    tabCompensa.classList.remove('active');
-    formPonto.classList.remove('hidden');
-    formCompensa.classList.add('hidden');
-  } else {
-    tabCompensa.classList.add('active');
-    tabPonto.classList.remove('active');
-    formCompensa.classList.remove('hidden');
-    formPonto.classList.add('hidden');
+// =========================================================================
+// 3. AUTENTICAÇÃO, CREDENCIAIS SALVAS E BIOMETRIA LOCAL (WEBAUTHN)
+// =========================================================================
+function verificarSessaoAtiva() {
+  carregarCredenciaisSalvasNaTela();
+
+  const salvo = localStorage.getItem(STORAGE_KEY);
+  if (salvo) {
+    try {
+      usuarioLogado = JSON.parse(salvo);
+      if (usuarioLogado && usuarioLogado.email) {
+        entrarNoPainel();
+        return;
+      }
+    } catch (_) {
+      localStorage.removeItem(STORAGE_KEY);
+    }
   }
 }
 
-const SVG_OLHO_ABERTO = '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>';
-const SVG_OLHO_FECHADO = '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" x2="22" y1="2" y2="22"></line>';
-
-// Mostra ou esconde a senha no campo de login
-function alternarVisibilidadeSenha() {
-  const input = document.getElementById('loginMatricula');
-  const icone = document.getElementById('iconeOlhoSenha');
-  const btn = document.getElementById('btnVerSenha');
-  const mostrando = input.type === 'text';
-
-  input.type = mostrando ? 'password' : 'text';
-  icone.innerHTML = mostrando ? SVG_OLHO_ABERTO : SVG_OLHO_FECHADO;
-  btn.setAttribute('aria-label', mostrando ? 'Mostrar senha' : 'Ocultar senha');
-}
-
-const STORAGE_CREDENCIAIS = 'ellca_compensas_saved_auth';
-const STORAGE_BIO_ID = 'ellca_compensas_bio_cred_id';
-
-// Carrega e-mail e senha salvos no dispositivo (se o usuário marcou "Salvar")
-function carregarCredenciaisSalvas() {
+function carregarCredenciaisSalvasNaTela() {
   try {
-    const raw = localStorage.getItem(STORAGE_CREDENCIAIS);
+    const raw = localStorage.getItem(SAVED_CRED_KEY);
     if (!raw) return;
     const dados = JSON.parse(raw);
     if (dados.email) document.getElementById('loginEmail').value = dados.email;
-    if (dados.senha) document.getElementById('loginMatricula').value = atob(dados.senha);
-    document.getElementById('chkSalvarSenha').checked = true;
-  } catch (e) {
-    localStorage.removeItem(STORAGE_CREDENCIAIS);
-  }
+    if (dados.senha) {
+      document.getElementById('loginMatricula').value = atob(dados.senha);
+      document.getElementById('chkSalvarSenha').checked = true;
+    }
+
+    const bio = localStorage.getItem(BIOMETRIC_CRED_KEY);
+    if (bio && window.PublicKeyCredential) {
+      document.getElementById('btnEntrarBiometria').classList.remove('hidden');
+    }
+  } catch (_) {}
 }
 
-// Salva ou limpa credenciais e configura biometria do aparelho via WebAuthn
-async function salvarCredenciaisNoDispositivo(email, senha) {
-  const salvar = document.getElementById('chkSalvarSenha').checked;
-  if (!salvar) {
-    localStorage.removeItem(STORAGE_CREDENCIAIS);
-    localStorage.removeItem(STORAGE_BIO_ID);
-    atualizarBotaoBiometria();
-    return;
-  }
+function alternarVisibilidadeSenha() {
+  const input = document.getElementById('loginMatricula');
+  const icone = document.getElementById('iconeOlhoSenha');
+  const mostrando = input.type === 'text';
 
-  localStorage.setItem(STORAGE_CREDENCIAIS, JSON.stringify({
-    email,
-    senha: btoa(senha)
-  }));
-
-  if (window.PasswordCredential && navigator.credentials) {
-    try {
-      const cred = new PasswordCredential({
-        id: email,
-        password: senha,
-        name: USUARIO_ATUAL ? USUARIO_ATUAL.nome : email
-      });
-      await navigator.credentials.store(cred);
-    } catch (e) {}
-  }
-
-  await registrarBiometriaDispositivo(email);
-  await atualizarBotaoBiometria();
+  input.type = mostrando ? 'password' : 'text';
+  icone.innerHTML = mostrando
+    ? `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>`
+    : `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line>`;
 }
 
-// Checa se o navegador e o dispositivo suportam autenticação biométrica local
-async function verificarSuporteBiometria() {
-  if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
-    return false;
-  }
-  try {
-    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-  } catch (e) {
-    return false;
-  }
+async function processarLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const senha = document.getElementById('loginMatricula').value.trim();
+  const salvarCredenciais = document.getElementById('chkSalvarSenha').checked;
+
+  await autenticarUsuario(email, senha, salvarCredenciais);
 }
 
-// Registra uma credencial biométrica no dispositivo para atalho de login
-async function registrarBiometriaDispositivo(email) {
-  if (localStorage.getItem(STORAGE_BIO_ID)) return;
-  if (!window.isSecureContext) return;
-  const suporta = await verificarSuporteBiometria();
-  if (!suporta) return;
+async function autenticarUsuario(email, senha, salvarCredenciais = false) {
+  const btn = document.getElementById('btnEntrar');
+  const erroBox = document.getElementById('loginErro');
+
+  erroBox.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = 'Validando acesso...';
 
   try {
+    const resp = await chamarApi({ acao: 'login', email, matricula: senha });
+    if (!resp.sucesso) {
+      erroBox.textContent = resp.mensagem || 'E-mail ou senha inválidos.';
+      erroBox.classList.remove('hidden');
+      return;
+    }
+
+    usuarioLogado = resp.usuario;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(usuarioLogado));
+
+    if (salvarCredenciais) {
+      localStorage.setItem(SAVED_CRED_KEY, JSON.stringify({ email, senha: btoa(senha) }));
+      await oferecerAtivacaoBiometria(email);
+    } else {
+      localStorage.removeItem(SAVED_CRED_KEY);
+      localStorage.removeItem(BIOMETRIC_CRED_KEY);
+    }
+
+    entrarNoPainel();
+  } catch (err) {
+    erroBox.textContent = 'Erro ao conectar com o servidor. Verifique sua internet.';
+    erroBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Entrar no Sistema';
+  }
+}
+
+async function oferecerAtivacaoBiometria(email) {
+  if (!window.PublicKeyCredential) return;
+  if (localStorage.getItem(BIOMETRIC_CRED_KEY)) return;
+
+  try {
+    const disponivel = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    if (!disponivel) return;
+
     const challenge = new Uint8Array(32);
     crypto.getRandomValues(challenge);
     const userId = new TextEncoder().encode(email);
 
-    const credential = await navigator.credentials.create({
+    const cred = await navigator.credentials.create({
       publicKey: {
         challenge,
-        rp: { name: 'Portal Compensas Ellca' },
-        user: {
-          id: userId,
-          name: email,
-          displayName: USUARIO_ATUAL ? USUARIO_ATUAL.nome : email
-        },
-        pubKeyCredParams: [
-          { type: 'public-key', alg: -7 },
-          { type: 'public-key', alg: -257 }
-        ],
-        authenticatorSelection: {
-          authenticatorAttachment: 'platform',
-          userVerification: 'required'
-        },
+        rp: { name: 'Portal de Compensas Ellca' },
+        user: { id: userId, name: email, displayName: email },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
         timeout: 30000
       }
     });
 
-    if (credential && credential.rawId) {
-      const bytes = new Uint8Array(credential.rawId);
-      let bin = '';
-      bytes.forEach(b => bin += String.fromCharCode(b));
-      localStorage.setItem(STORAGE_BIO_ID, btoa(bin));
+    if (cred) {
+      const rawIdBase64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+      localStorage.setItem(BIOMETRIC_CRED_KEY, rawIdBase64);
     }
-  } catch (e) {}
+  } catch (_) {}
 }
 
-// Exibe ou oculta o botão "Entrar com Digital / Biometria"
-async function atualizarBotaoBiometria() {
-  const btnBio = document.getElementById('btnEntrarBiometria');
-  const salvo = localStorage.getItem(STORAGE_CREDENCIAIS);
-  const bioId = localStorage.getItem(STORAGE_BIO_ID);
-  const suporta = await verificarSuporteBiometria();
-
-  if (salvo && bioId && suporta && window.isSecureContext) {
-    btnBio.classList.remove('hidden');
-  } else {
-    btnBio.classList.add('hidden');
-  }
-}
-
-// Valida a biometria do aparelho e envia o formulário de login
 async function entrarComBiometria() {
-  const erroBox = document.getElementById('loginErro');
-  const btnBio = document.getElementById('btnEntrarBiometria');
-  erroBox.classList.add('hidden');
-
-  const rawCred = localStorage.getItem(STORAGE_CREDENCIAIS);
-  const rawBioId = localStorage.getItem(STORAGE_BIO_ID);
-  if (!rawCred || !rawBioId) {
-    erroBox.textContent = 'Faça login marcando "Salvar e-mail e senha" primeiro.';
-    erroBox.classList.remove('hidden');
-    return;
-  }
-
-  btnBio.disabled = true;
   try {
+    const credRaw = localStorage.getItem(SAVED_CRED_KEY);
+    const bioId = localStorage.getItem(BIOMETRIC_CRED_KEY);
+    if (!credRaw || !bioId) {
+      mostrarToast('Salve seu login primeiro para usar biometria.');
+      return;
+    }
+
     const challenge = new Uint8Array(32);
     crypto.getRandomValues(challenge);
-    const bin = atob(rawBioId);
-    const idBytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) idBytes[i] = bin.charCodeAt(i);
+    const idBytes = Uint8Array.from(atob(bioId), c => c.charCodeAt(0));
 
-    await navigator.credentials.get({
+    const assertion = await navigator.credentials.get({
       publicKey: {
         challenge,
         allowCredentials: [{ type: 'public-key', id: idBytes }],
@@ -299,230 +217,426 @@ async function entrarComBiometria() {
       }
     });
 
-    const dados = JSON.parse(rawCred);
-    document.getElementById('loginEmail').value = dados.email;
-    document.getElementById('loginMatricula').value = atob(dados.senha);
-    document.getElementById('formLogin').requestSubmit();
-  } catch (err) {
-    erroBox.textContent = 'Validação biométrica cancelada ou não concluída.';
-    erroBox.classList.remove('hidden');
-  } finally {
-    btnBio.disabled = false;
+    if (assertion) {
+      const dados = JSON.parse(credRaw);
+      await autenticarUsuario(dados.email, atob(dados.senha), true);
+    }
+  } catch (_) {
+    mostrarToast('Validação biométrica cancelada ou não concluída.');
   }
 }
 
-carregarCredenciaisSalvas();
-atualizarBotaoBiometria();
-
-// Submete e-mail e senha para autenticação no backend
-document.getElementById('formLogin').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const erroBox = document.getElementById('loginErro');
-  const btn = document.getElementById('btnEntrar');
-  erroBox.classList.add('hidden');
-
-  const email = document.getElementById('loginEmail').value.trim();
-  const matricula = document.getElementById('loginMatricula').value.trim();
-
-  btn.disabled = true;
-  btn.textContent = 'Validando acesso...';
-
-  try {
-    const res = await chamarApi('autenticarUsuario', { email, matricula });
-    USUARIO_ATUAL = res.usuario;
-    LISTA_EFETIVO = res.efetivo || [];
-    LISTA_SOLICITACOES = res.solicitacoes || [];
-
-    localStorage.setItem('ellca_compensas_user', JSON.stringify(USUARIO_ATUAL));
-    await salvarCredenciaisNoDispositivo(email, matricula);
-    iniciarPainel();
-  } catch (err) {
-    erroBox.textContent = err.message || 'Falha ao autenticar.';
-    erroBox.classList.remove('hidden');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Entrar no Sistema';
-  }
-});
-
-// Exibe o painel principal e adapta o cabeçalho ao perfil do usuário
-function iniciarPainel() {
+function entrarNoPainel() {
   document.getElementById('telaLogin').classList.add('hidden');
   document.getElementById('telaPainel').classList.remove('hidden');
 
-  document.getElementById('usuarioNomeTop').textContent = USUARIO_ATUAL.nome;
-  document.getElementById('usuarioFuncaoTop').textContent = USUARIO_ATUAL.funcao;
+  document.getElementById('usuarioNomeTop').textContent = usuarioLogado.nome;
+  document.getElementById('usuarioFuncaoTop').textContent = usuarioLogado.funcao;
 
-  const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
-  if (podeGerirAvalEEmail(perfil)) {
-    document.getElementById('painelTitulo').textContent = 'Fila de Aval & Envio de E-mail';
-  } else if (ehRestritoSupervisorOuFiscal(USUARIO_ATUAL.funcao)) {
-    document.getElementById('painelTitulo').textContent = 'Minhas Solicitações (Supervisor / Fiscal)';
-  } else {
-    document.getElementById('painelTitulo').textContent = 'Acompanhamento de Registros';
-  }
+  const ehAprovador = PERFIS_APROVADORES.includes(usuarioLogado.funcao);
+  document.getElementById('painelTitulo').textContent = ehAprovador
+    ? 'Fila Geral de Compensas & Ponto (Visão Gerencial)'
+    : 'Minhas Solicitações & Registros de Ponto';
 
-  renderizarTudo();
+  carregarDadosIniciais();
 }
 
-// Sai da conta atual e retorna para a tela de login
-document.getElementById('btnSair').addEventListener('click', () => {
-  localStorage.removeItem('ellca_compensas_user');
-  USUARIO_ATUAL = null;
+function sairDoSistema() {
+  localStorage.removeItem(STORAGE_KEY);
+  usuarioLogado = null;
+  registrosCache = [];
   document.getElementById('telaPainel').classList.add('hidden');
   document.getElementById('telaLogin').classList.remove('hidden');
-});
+  carregarCredenciaisSalvasNaTela();
+}
 
-// Atualiza efetivo e registros da planilha sob demanda
-document.getElementById('btnAtualizar').addEventListener('click', async () => {
-  const btn = document.getElementById('btnAtualizar');
-  btn.disabled = true;
-  btn.textContent = 'Atualizando...';
-  try {
-    const res = await chamarApi('atualizarDadosPainel');
-    LISTA_EFETIVO = res.efetivo || LISTA_EFETIVO;
-    LISTA_SOLICITACOES = res.solicitacoes || [];
-    renderizarTudo();
-    mostrarToast('Dados atualizados com sucesso!');
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Atualizar';
+// =========================================================================
+// 4. EVENTOS DE INTERFACE, DATAS, RETROATIVIDADE E FILTROS
+// =========================================================================
+function configurarEventos() {
+  document.getElementById('formLogin').addEventListener('submit', processarLogin);
+  document.getElementById('btnSair').addEventListener('click', sairDoSistema);
+  document.getElementById('btnAtualizar').addEventListener('click', () => carregarDadosIniciais(true));
+
+  // Submissão dos formulários
+  document.getElementById('formSolicitacao').addEventListener('submit', enviarSolicitacaoCompensa);
+  document.getElementById('formPonto').addEventListener('submit', enviarEsquecimentoPonto);
+
+  // Cálculo automático de dias e detecção de solicitação retroativa (Compensa)
+  const elDataInicio = document.getElementById('dataInicio');
+  const elDataFim = document.getElementById('dataFim');
+
+  elDataInicio.addEventListener('change', () => {
+    if (elDataFim.value < elDataInicio.value) {
+      elDataFim.value = elDataInicio.value;
+    }
+    recalcularQtdDias();
+    verificarRetroatividadeCompensa();
+  });
+
+  elDataFim.addEventListener('change', () => {
+    if (elDataFim.value < elDataInicio.value) {
+      mostrarToast('A Data Fim não pode ser anterior à Data Início.');
+      elDataFim.value = elDataInicio.value;
+    }
+    recalcularQtdDias();
+  });
+
+  // Detecção de ocorrência retroativa no Esquecimento de Ponto
+  document.getElementById('dataOcorrencia').addEventListener('change', verificarRetroatividadePonto);
+
+  // Autocomplete dos dois formulários
+  configurarAutocomplete('buscaColab', 'colabMatricula', 'colabNome', 'listaAutocomplete', 'COMPENSA');
+  configurarAutocomplete('buscaColabPonto', 'colabMatriculaPonto', 'colabNomePonto', 'listaAutocompletePonto', 'PONTO');
+
+  // Filtros da tabela principal
+  document.getElementById('filtroBusca').addEventListener('input', renderizarTabela);
+  document.getElementById('filtroTipo').addEventListener('change', renderizarTabela);
+  document.getElementById('filtroStatus').addEventListener('change', () => {
+    sincronizarPillsComSelect();
+    renderizarTabela();
+  });
+  document.getElementById('filtroMes').addEventListener('change', renderizarTabela);
+
+  // Fecha dropdowns de autocomplete ao clicar fora
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.form-group')) {
+      document.getElementById('listaAutocomplete').classList.add('hidden');
+      document.getElementById('listaAutocompletePonto').classList.add('hidden');
+    }
+  });
+}
+
+function alternarModoFormulario(modo) {
+  modoAtual = modo;
+  const tabComp = document.getElementById('tabCompensa');
+  const tabPonto = document.getElementById('tabPonto');
+  const formComp = document.getElementById('formSolicitacao');
+  const formPonto = document.getElementById('formPonto');
+
+  if (modo === 'COMPENSA') {
+    tabComp.classList.add('active');
+    tabPonto.classList.remove('active');
+    formComp.classList.remove('hidden');
+    formPonto.classList.add('hidden');
+  } else {
+    tabPonto.classList.add('active');
+    tabComp.classList.remove('active');
+    formPonto.classList.remove('hidden');
+    formComp.classList.add('hidden');
   }
-});
+}
 
+function recalcularQtdDias() {
+  const ini = document.getElementById('dataInicio').value;
+  const fim = document.getElementById('dataFim').value;
+  if (!ini || !fim) return;
 
-// ============================================================================
-// 4. AUTOCOMPLETE E CADASTRO DE COMPENSAS / ESQUECIMENTO DE PONTO
-// ============================================================================
+  const d1 = new Date(ini + 'T00:00:00');
+  const d2 = new Date(fim + 'T00:00:00');
+  const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+  if (diff >= 1) {
+    document.getElementById('qtdDias').value = diff;
+  }
+}
 
-// Liga a busca por nome ou matrícula ao campo de colaborador selecionado
-function configurarAutocomplete(inputId, matId, nomeId, listaId) {
-  const inputBusca = document.getElementById(inputId);
-  const listaEl = document.getElementById(listaId);
+// =========================================================================
+// 5. DETECÇÃO AUTOMÁTICA DE SOLICITAÇÃO RETROATIVA
+// =========================================================================
+function calcularDiasAtraso(dataISO) {
+  if (!dataISO) return 0;
+  const hojeISO = obterDataHojeISO();
+  const dAlvo = new Date(dataISO + 'T00:00:00');
+  const dHoje = new Date(hojeISO + 'T00:00:00');
+  const diffDias = Math.round((dHoje - dAlvo) / (1000 * 60 * 60 * 24));
+  return diffDias > 0 ? diffDias : 0;
+}
 
-  inputBusca.addEventListener('input', () => {
-    document.getElementById(matId).value = '';
-    document.getElementById(nomeId).value = '';
-    const termo = normalizarTexto(inputBusca.value.trim());
+function verificarRetroatividadeCompensa() {
+  const dataInicio = document.getElementById('dataInicio').value;
+  const box = document.getElementById('boxRetroativoCompensa');
+  const texto = document.getElementById('textoRetroativoCompensa');
+  const inputMotivo = document.getElementById('motivoRetroativoCompensa');
 
-    if (!termo) {
-      listaEl.classList.add('hidden');
+  const diasAtraso = calcularDiasAtraso(dataInicio);
+  if (diasAtraso > 0) {
+    box.classList.remove('hidden');
+    texto.textContent = `Solicitação Retroativa • ${diasAtraso} dia(s) após o início da folga`;
+    inputMotivo.required = true;
+  } else {
+    box.classList.add('hidden');
+    inputMotivo.required = false;
+    inputMotivo.value = '';
+  }
+  return diasAtraso;
+}
+
+function verificarRetroatividadePonto() {
+  const dataOcorrencia = document.getElementById('dataOcorrencia').value;
+  const box = document.getElementById('boxRetroativoPonto');
+  const texto = document.getElementById('textoRetroativoPonto');
+
+  const diasAtraso = calcularDiasAtraso(dataOcorrencia);
+  if (diasAtraso > 0) {
+    box.classList.remove('hidden');
+    texto.textContent = `Ocorrência de ${diasAtraso} dia(s) atrás (lançamento posterior ao dia)`;
+  } else {
+    box.classList.add('hidden');
+  }
+  return diasAtraso;
+}
+
+function ehRegistroRetroativo(item) {
+  const obs = String(item.observacao || '').toUpperCase();
+  if (obs.includes('[RETROATIVA') || obs.includes('[RETROATIVO')) return true;
+
+  // Fallback para registros antigos sem a tag explícita: compara Data_Inicio/Ocorrencia com Data_Registro
+  const dataEvento = extrairPrimeiraDataISO(item.dataInicio);
+  const dataReg = extrairPrimeiraDataISO(item.dataRegistro);
+  if (dataEvento && dataReg && dataEvento < dataReg) return true;
+
+  return false;
+}
+
+// =========================================================================
+// 6. AUTOCOMPLETE E CARD DE SALDO / HISTÓRICO DO COLABORADOR
+// =========================================================================
+function configurarAutocomplete(idInput, idMat, idNome, idLista, contexto) {
+  const input = document.getElementById(idInput);
+  const hiddenMat = document.getElementById(idMat);
+  const hiddenNome = document.getElementById(idNome);
+  const lista = document.getElementById(idLista);
+
+  input.addEventListener('input', () => {
+    hiddenMat.value = '';
+    hiddenNome.value = '';
+    ocultarCardSaldo(contexto);
+
+    const termo = normalizarTexto(input.value);
+    if (termo.length < 2) {
+      lista.classList.add('hidden');
       return;
     }
 
-    const filtrados = LISTA_EFETIVO.filter(c =>
-      normalizarTexto(c.nome).includes(termo) || String(c.matricula).includes(termo)
-    ).slice(0, 20);
+    const filtrados = efetivoCache
+      .filter(c => normalizarTexto(c.nome).includes(termo) || String(c.matricula).includes(termo))
+      .slice(0, 12);
 
     if (filtrados.length === 0) {
-      listaEl.innerHTML = '<div class="autocomplete-item" style="color:var(--text-muted);">Nenhum colaborador encontrado</div>';
-    } else {
-      listaEl.innerHTML = filtrados.map(c => `
-        <div class="autocomplete-item" data-mat="${c.matricula}" data-nome="${c.nome}">
-          <strong>${c.matricula}</strong> — ${c.nome}
-          <span class="meta-sub">${c.funcao || ''}</span>
-        </div>
-      `).join('');
+      lista.innerHTML = `<div class="autocomplete-item" style="color:var(--text-muted); cursor:default;">Nenhum colaborador encontrado</div>`;
+      lista.classList.remove('hidden');
+      return;
     }
-    listaEl.classList.remove('hidden');
-  });
 
-  listaEl.addEventListener('click', (e) => {
-    const item = e.target.closest('.autocomplete-item');
-    if (!item || !item.dataset.mat) return;
-    document.getElementById(matId).value = item.dataset.mat;
-    document.getElementById(nomeId).value = item.dataset.nome;
-    inputBusca.value = `${item.dataset.mat} - ${item.dataset.nome}`;
-    listaEl.classList.add('hidden');
-  });
+    lista.innerHTML = filtrados.map(c => `
+      <div class="autocomplete-item" data-mat="${escapeHtml(c.matricula)}" data-nome="${escapeHtml(c.nome)}">
+        <strong>${escapeHtml(c.nome)}</strong>
+        <span class="meta-sub">Matrícula: ${escapeHtml(c.matricula)} • ${escapeHtml(c.funcao || 'Colaborador')}</span>
+      </div>
+    `).join('');
 
-  document.addEventListener('click', (e) => {
-    if (!inputBusca.contains(e.target) && !listaEl.contains(e.target)) {
-      listaEl.classList.add('hidden');
-    }
+    lista.querySelectorAll('.autocomplete-item[data-mat]').forEach(el => {
+      el.addEventListener('click', () => {
+        const mat = el.getAttribute('data-mat');
+        const nome = el.getAttribute('data-nome');
+        input.value = `${mat} - ${nome}`;
+        hiddenMat.value = mat;
+        hiddenNome.value = nome;
+        lista.classList.add('hidden');
+        atualizarCardSaldoColaborador(mat, nome, contexto);
+      });
+    });
+
+    lista.classList.remove('hidden');
   });
 }
 
-configurarAutocomplete('buscaColab', 'colabMatricula', 'colabNome', 'listaAutocomplete');
-configurarAutocomplete('buscaColabPonto', 'colabMatriculaPonto', 'colabNomePonto', 'listaAutocompletePonto');
+function ocultarCardSaldo(contexto) {
+  const cardId = contexto === 'COMPENSA' ? 'cardSaldoColab' : 'cardSaldoColabPonto';
+  const card = document.getElementById(cardId);
+  if (card) card.classList.add('hidden');
+}
 
-// Calcula automaticamente o total de dias inclusivos entre Data Início e Data Fim
-function atualizarQtdDias() {
-  const ini = document.getElementById('dataInicio').value;
-  const fim = document.getElementById('dataFim').value;
-  if (ini && fim) {
-    const d1 = new Date(ini + 'T00:00:00');
-    const d2 = new Date(fim + 'T00:00:00');
-    if (d2 >= d1) {
-      const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-      document.getElementById('qtdDias').value = diff;
+function atualizarCardSaldoColaborador(matricula, nome, contexto) {
+  const sufixo = contexto === 'COMPENSA' ? '' : 'Ponto';
+  const card = document.getElementById(`cardSaldoColab${sufixo}`);
+  if (!card) return;
+
+  const matStr = String(matricula).trim();
+  const hist = registrosCache.filter(r => String(r.colabMatricula).trim() === matStr);
+
+  const hoje = new Date();
+  const mesAtual = hoje.getMonth();
+  const anoAtual = hoje.getFullYear();
+
+  let diasMes = 0;
+  let diasAno = 0;
+  let pendenciasOuPonto = 0;
+
+  hist.forEach(item => {
+    const tipo = (item.tipoRegistro || 'COMPENSA').toUpperCase();
+    const statusAval = (item.statusAval || '').toLowerCase();
+    const recusado = statusAval === 'não autorizado';
+
+    const dataISO = extrairPrimeiraDataISO(item.dataInicio) || extrairPrimeiraDataISO(item.dataRegistro);
+    const dt = dataISO ? new Date(dataISO + 'T00:00:00') : null;
+
+    if (tipo === 'COMPENSA' && !recusado) {
+      const qtd = parseFloat(String(item.qtdDias || '0').replace(',', '.')) || 0;
+      if (dt && dt.getFullYear() === anoAtual) {
+        diasAno += qtd;
+        if (dt.getMonth() === mesAtual) {
+          diasMes += qtd;
+        }
+      }
     }
+
+    if (statusAval === 'pendente' || tipo === 'PONTO') {
+      pendenciasOuPonto++;
+    }
+  });
+
+  document.getElementById(`saldoColabTitulo${sufixo}`).textContent = `Histórico • Mat. ${matStr}`;
+  document.getElementById(`saldoColabBadge${sufixo}`).textContent = `${hist.length} reg.`;
+  document.getElementById(`saldoDiasMes${sufixo}`).textContent = formatarNumeroDias(diasMes);
+  document.getElementById(`saldoDiasAno${sufixo}`).textContent = formatarNumeroDias(diasAno);
+  document.getElementById(`saldoPendencias${sufixo}`).textContent = pendenciasOuPonto;
+
+  const footEl = document.getElementById(`saldoUltimoRegistro${sufixo}`);
+  if (hist.length === 0) {
+    footEl.textContent = `Nenhum registro anterior encontrado para ${nome.split(' ')[0]}.`;
+  } else {
+    const ultimo = hist[0];
+    const tipoLabel = (ultimo.tipoRegistro || 'COMPENSA') === 'PONTO' ? 'Esquec. Ponto' : `${ultimo.qtdDias} dia(s) de Compensa`;
+    footEl.textContent = `Último: ${tipoLabel} em ${ultimo.dataInicio} (${ultimo.statusAval}).`;
+  }
+
+  card.classList.remove('hidden');
+}
+
+function formatarNumeroDias(valor) {
+  return Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ',');
+}
+
+// =========================================================================
+// 7. CARREGAMENTO DE DADOS E ENVIO DE FORMULÁRIOS
+// =========================================================================
+async function carregarDadosIniciais(exibirFeedback = false) {
+  try {
+    const [respEfetivo, respSol] = await Promise.all([
+      chamarApi({ acao: 'listarEfetivo' }),
+      chamarApi({ acao: 'listarSolicitacoes', email: usuarioLogado.email, funcao: usuarioLogado.funcao })
+    ]);
+
+    if (respEfetivo.sucesso) {
+      efetivoCache = respEfetivo.efetivo || [];
+    }
+
+    if (respSol.sucesso) {
+      registrosCache = respSol.solicitacoes || [];
+      atualizarKPIs();
+      renderizarTabela();
+    }
+
+    if (exibirFeedback) {
+      mostrarToast('Dados atualizados com sucesso!');
+    }
+  } catch (err) {
+    mostrarToast('Falha ao carregar registros da planilha.');
   }
 }
 
-document.getElementById('dataInicio').addEventListener('change', () => {
-  if (!document.getElementById('dataFim').value) {
-    document.getElementById('dataFim').value = document.getElementById('dataInicio').value;
-  }
-  atualizarQtdDias();
-});
-document.getElementById('dataFim').addEventListener('change', atualizarQtdDias);
-
-// Registra uma nova solicitação de Compensa
-document.getElementById('formSolicitacao').addEventListener('submit', async (e) => {
+async function enviarSolicitacaoCompensa(e) {
   e.preventDefault();
-  const mat = document.getElementById('colabMatricula').value;
-  const nome = document.getElementById('colabNome').value;
 
-  if (!mat || !nome) {
-    alert('Selecione um colaborador válido na lista.');
+  const colabMatricula = document.getElementById('colabMatricula').value;
+  const colabNome = document.getElementById('colabNome').value;
+  if (!colabMatricula || !colabNome) {
+    mostrarToast('Selecione um colaborador válido na lista de sugestão.');
+    document.getElementById('buscaColab').focus();
     return;
   }
+
+  const dataInicioISO = document.getElementById('dataInicio').value;
+  const dataFimISO = document.getElementById('dataFim').value;
+  const qtdDias = document.getElementById('qtdDias').value;
+  const periodo = document.getElementById('periodo').value;
+  let observacao = document.getElementById('observacao').value.trim();
+
+  // Tratamento automático de solicitação retroativa
+  const diasAtraso = calcularDiasAtraso(dataInicioISO);
+  if (diasAtraso > 0) {
+    const motivoRetro = document.getElementById('motivoRetroativoCompensa').value.trim();
+    if (!motivoRetro) {
+      mostrarToast('Informe o motivo do lançamento retroativo antes de salvar.');
+      document.getElementById('motivoRetroativoCompensa').focus();
+      return;
+    }
+    observacao = `[RETROATIVA • ${diasAtraso} dia(s) após a folga] Motivo atraso: ${motivoRetro} | ${observacao}`;
+  }
+
+  const dataFormatada = dataInicioISO === dataFimISO
+    ? formatarDataBR(dataInicioISO)
+    : `${formatarDataBR(dataInicioISO)} a ${formatarDataBR(dataFimISO)}`;
 
   const btn = document.getElementById('btnSalvarSolicitacao');
   btn.disabled = true;
   btn.textContent = 'Registrando...';
 
   try {
-    const payload = {
-      solicitanteNome: USUARIO_ATUAL.nome,
-      solicitanteEmail: USUARIO_ATUAL.email,
-      solicitanteFuncao: USUARIO_ATUAL.funcao,
-      colabMatricula: mat,
-      colabNome: nome,
-      dataInicio: document.getElementById('dataInicio').value,
-      dataFim: document.getElementById('dataFim').value,
-      qtdDias: document.getElementById('qtdDias').value,
-      periodo: document.getElementById('periodo').value,
-      observacao: document.getElementById('observacao').value.trim()
-    };
+    const resp = await chamarApi({
+      acao: 'criarSolicitacao',
+      solicitanteNome: usuarioLogado.nome,
+      solicitanteEmail: usuarioLogado.email,
+      solicitanteFuncao: usuarioLogado.funcao,
+      colabMatricula,
+      colabNome,
+      dataInicio: dataFormatada,
+      qtdDias,
+      periodo,
+      observacao
+    });
 
-    const res = await chamarApi('criarSolicitacao', payload);
-    LISTA_SOLICITACOES = res.solicitacoes || [];
+    if (!resp.sucesso) {
+      mostrarToast(resp.mensagem || 'Não foi possível registrar a compensa.');
+      return;
+    }
+
+    mostrarToast(`Solicitação ${resp.id} registrada com sucesso!`);
     document.getElementById('formSolicitacao').reset();
     document.getElementById('colabMatricula').value = '';
     document.getElementById('colabNome').value = '';
-    renderizarTudo();
-    mostrarToast(res.mensagem || 'Compensa registrada com sucesso!');
-  } catch (err) {
-    alert(err.message);
+    ocultarCardSaldo('COMPENSA');
+    inicializarDatasPadrao();
+    verificarRetroatividadeCompensa();
+    await carregarDadosIniciais();
+  } catch (_) {
+    mostrarToast('Erro de comunicação ao salvar compensa.');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Registrar Compensa';
   }
-});
+}
 
-// Registra um novo Esquecimento de Ponto
-document.getElementById('formPonto').addEventListener('submit', async (e) => {
+async function enviarEsquecimentoPonto(e) {
   e.preventDefault();
-  const mat = document.getElementById('colabMatriculaPonto').value;
-  const nome = document.getElementById('colabNomePonto').value;
 
-  if (!mat || !nome) {
-    alert('Selecione um colaborador válido na lista.');
+  const colabMatricula = document.getElementById('colabMatriculaPonto').value;
+  const colabNome = document.getElementById('colabNomePonto').value;
+  if (!colabMatricula || !colabNome) {
+    mostrarToast('Selecione um colaborador válido na lista de sugestão.');
+    document.getElementById('buscaColabPonto').focus();
     return;
+  }
+
+  const dataOcorrenciaISO = document.getElementById('dataOcorrencia').value;
+  const horarioInformado = document.getElementById('horarioInformado').value.trim();
+  const tipoMarcacao = document.getElementById('tipoMarcacao').value;
+  let observacao = document.getElementById('observacaoPonto').value.trim();
+
+  const diasAtraso = calcularDiasAtraso(dataOcorrenciaISO);
+  if (diasAtraso > 0) {
+    observacao = `[RETROATIVO • ${diasAtraso} dia(s) após a ocorrência] ${observacao}`;
   }
 
   const btn = document.getElementById('btnSalvarPonto');
@@ -530,477 +644,441 @@ document.getElementById('formPonto').addEventListener('submit', async (e) => {
   btn.textContent = 'Registrando...';
 
   try {
-    const payload = {
-      solicitanteNome: USUARIO_ATUAL.nome,
-      solicitanteEmail: USUARIO_ATUAL.email,
-      solicitanteFuncao: USUARIO_ATUAL.funcao,
-      colabMatricula: mat,
-      colabNome: nome,
-      dataOcorrencia: document.getElementById('dataOcorrencia').value,
-      tipoMarcacao: document.getElementById('tipoMarcacao').value,
-      horarioInformado: document.getElementById('horarioInformado').value,
-      observacao: document.getElementById('observacaoPonto').value.trim()
-    };
+    const resp = await chamarApi({
+      acao: 'criarEsquecimentoPonto',
+      solicitanteNome: usuarioLogado.nome,
+      solicitanteEmail: usuarioLogado.email,
+      solicitanteFuncao: usuarioLogado.funcao,
+      colabMatricula,
+      colabNome,
+      dataOcorrencia: formatarDataBR(dataOcorrenciaISO),
+      tipoMarcacao,
+      horarioInformado,
+      observacao
+    });
 
-    const res = await chamarApi('criarEsquecimentoPonto', payload);
-    LISTA_SOLICITACOES = res.solicitacoes || [];
+    if (!resp.sucesso) {
+      mostrarToast(resp.mensagem || 'Não foi possível registrar o esquecimento de ponto.');
+      return;
+    }
+
+    mostrarToast(`Registro ${resp.id} salvo com sucesso!`);
     document.getElementById('formPonto').reset();
     document.getElementById('colabMatriculaPonto').value = '';
     document.getElementById('colabNomePonto').value = '';
-    renderizarTudo();
-    mostrarToast(res.mensagem || 'Esquecimento de ponto registrado!');
-  } catch (err) {
-    alert(err.message);
+    ocultarCardSaldo('PONTO');
+    inicializarDatasPadrao();
+    verificarRetroatividadePonto();
+    await carregarDadosIniciais();
+  } catch (_) {
+    mostrarToast('Erro de comunicação ao registrar esquecimento de ponto.');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Registrar Esquecimento de Ponto';
   }
-});
-
-
-// ============================================================================
-// 5. KPIS, FILTROS, TABELA E FLUXO DE AVAL / E-MAIL
-// ============================================================================
-
-// Determina se o registro já pode ter seu e-mail encaminhado ao RH
-function prontosParaEnvioEmail(s) {
-  if (s.statusEmail === 'E-mail Enviado' || s.statusEmail === 'Encerrado') return false;
-  if (s.tipoRegistro === 'PONTO') return true;
-  return s.statusAval === 'Autorizado';
 }
 
-// Verifica se o registro está na fila de decisão do perfil atual
-function exigeAcaoDoPerfil(s, perfil) {
-  if (!podeGerirAvalEEmail(perfil)) return false;
-  if (s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente') return true;
-  if (prontosParaEnvioEmail(s)) return true;
-  return false;
+// =========================================================================
+// 8. AÇÕES NA FILA (AUTORIZAR, RECUSAR, E-MAIL RH E CANCELAR/EXCLUIR PENDENTE)
+// =========================================================================
+async function avaliarSolicitacao(id, novoStatus) {
+  let obsAval = '';
+  if (novoStatus === 'Não Autorizado') {
+    const motivo = prompt(`Informe o motivo da recusa para a solicitação ${id}:`);
+    if (motivo === null) return;
+    obsAval = motivo.trim();
+  }
+
+  try {
+    mostrarToast('Atualizando status...');
+    const resp = await chamarApi({
+      acao: 'avaliarSolicitacao',
+      id,
+      statusAval: novoStatus,
+      avaliadoPor: `${usuarioLogado.nome} (${usuarioLogado.funcao})`,
+      obsAval
+    });
+
+    if (!resp.sucesso) {
+      mostrarToast(resp.mensagem || 'Erro ao avaliar registro.');
+      return;
+    }
+
+    mostrarToast(`Solicitação ${id} marcada como "${novoStatus}".`);
+    await carregarDadosIniciais();
+  } catch (_) {
+    mostrarToast('Erro ao comunicar com o servidor.');
+  }
 }
 
-// Escapa caracteres especiais para inserir texto com segurança dentro de HTML
-function escapeHtml(txt) {
-  return String(txt || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+async function cancelarExcluirRegistro(id, tipoRegistro) {
+  const confirmado = confirm(
+    `Tem certeza que deseja cancelar e excluir o registro ${id}?\n\nEssa ação removerá a solicitação pendente da planilha.`
+  );
+  if (!confirmado) return;
+
+  try {
+    mostrarToast('Cancelando registro...');
+    const resp = await chamarApi({
+      acao: 'excluirSolicitacao',
+      id,
+      tipoRegistro,
+      solicitanteEmail: usuarioLogado.email,
+      solicitanteFuncao: usuarioLogado.funcao
+    });
+
+    if (!resp.sucesso) {
+      mostrarToast(resp.mensagem || 'Não foi possível cancelar o registro.');
+      return;
+    }
+
+    mostrarToast(`Registro ${id} cancelado e removido com sucesso.`);
+    await carregarDadosIniciais();
+  } catch (_) {
+    mostrarToast('Erro ao tentar excluir o registro.');
+  }
 }
 
-// Atualiza cards de KPI, contadores dos atalhos e a tabela principal
-function renderizarTudo() {
-  const baseRegistros = obterRegistrosVisiveisAoUsuario();
-  const total = baseRegistros.length;
-  const pendenteAval = baseRegistros.filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente').length;
-  const aguardandoEmail = baseRegistros.filter(s => prontosParaEnvioEmail(s)).length;
-  const concluidos = baseRegistros.filter(s => s.statusEmail === 'E-mail Enviado').length;
+function abrirModalEmail(id) {
+  const item = registrosCache.find(r => r.id === id);
+  if (!item) return;
 
-  const perfil = USUARIO_ATUAL ? normalizarPerfil(USUARIO_ATUAL.funcao) : 'SOLICITANTE';
-  const minhaFilaCount = baseRegistros.filter(s => exigeAcaoDoPerfil(s, perfil)).length;
+  const ehPonto = (item.tipoRegistro || 'COMPENSA') === 'PONTO';
+  const ehRetro = ehRegistroRetroativo(item);
+  const tagRetro = ehRetro ? ' [RETROATIVO]' : '';
+
+  const assunto = ehPonto
+    ? `Ajuste de Ponto (Esquecimento)${tagRetro} - ${item.colabNome} (Mat. ${item.colabMatricula}) [${item.id}]`
+    : `Lançamento de Compensa${tagRetro} - ${item.colabNome} (Mat. ${item.colabMatricula}) [${item.id}]`;
+
+  const corpo = ehPonto
+    ? `Prezados (RH / Ponto),\n\nSolicitamos o ajuste manual no espelho de ponto referente ao esquecimento de batida abaixo:\n\n` +
+      `• Protocolo: ${item.id}${ehRetro ? ' (Lançamento Retroativo)' : ''}\n` +
+      `• Colaborador: ${item.colabNome} (Matrícula: ${item.colabMatricula})\n` +
+      `• Data da Ocorrência: ${item.dataInicio}\n` +
+      `• Marcação Esquecida: ${item.qtdDias}\n` +
+      `• Horário Real Informado: ${item.periodo || 'Não informado'}\n` +
+      `• Solicitante: ${item.solicitanteNome} (${item.solicitanteFuncao})\n` +
+      `• Justificativa: ${item.observacao}\n\n` +
+      `Atenciosamente,\n${usuarioLogado.nome}\n${usuarioLogado.funcao} - Ellca`
+    : `Prezados (RH / Ponto),\n\nInformamos a autorização de folga compensatória conforme dados abaixo para registro no ponto:\n\n` +
+      `• Protocolo: ${item.id}${ehRetro ? ' (Lançamento Retroativo)' : ''}\n` +
+      `• Colaborador: ${item.colabNome} (Matrícula: ${item.colabMatricula})\n` +
+      `• Período / Data: ${item.dataInicio} (${item.periodo})\n` +
+      `• Quantidade de Dias: ${item.qtdDias} dia(s)\n` +
+      `• Solicitante: ${item.solicitanteNome} (${item.solicitanteFuncao})\n` +
+      `• Autorizado por: ${item.avaliadoPor || '-'}\n` +
+      `• Observação: ${item.observacao}\n\n` +
+      `Atenciosamente,\n${usuarioLogado.nome}\n${usuarioLogado.funcao} - Ellca`;
+
+  document.getElementById('modalEmailTitulo').textContent = `E-mail para RH • ${item.id}`;
+  document.getElementById('modalEmailAssunto').value = assunto;
+  document.getElementById('modalEmailCorpo').value = corpo;
+
+  const btnConfirmar = document.getElementById('btnConfirmarEnvioModal');
+  btnConfirmar.onclick = async () => {
+    await copiarTextoEmail(false);
+    await marcarEmailEnviado(item.id, item.tipoRegistro || 'COMPENSA');
+    fecharModalEmail();
+  };
+
+  document.getElementById('modalEmail').classList.remove('hidden');
+}
+
+function fecharModalEmail() {
+  document.getElementById('modalEmail').classList.add('hidden');
+}
+
+async function copiarTextoEmail(notificar = true) {
+  const assunto = document.getElementById('modalEmailAssunto').value;
+  const corpo = document.getElementById('modalEmailCorpo').value;
+  const completo = `Assunto: ${assunto}\n\n${corpo}`;
+
+  try {
+    await navigator.clipboard.writeText(completo);
+    if (notificar) mostrarToast('Assunto e corpo copiados para a área de transferência!');
+  } catch (_) {
+    mostrarToast('Selecione o texto manualmente para copiar.');
+  }
+}
+
+async function marcarEmailEnviado(id, tipoRegistro) {
+  try {
+    const resp = await chamarApi({
+      acao: 'marcarEmailEnviado',
+      id,
+      tipoRegistro,
+      enviadoPor: `${usuarioLogado.nome} (${usuarioLogado.funcao})`
+    });
+
+    if (!resp.sucesso) {
+      mostrarToast(resp.mensagem || 'Erro ao marcar envio de e-mail.');
+      return;
+    }
+
+    mostrarToast(`Protocolo ${id} concluído (E-mail Enviado)!`);
+    await carregarDadosIniciais();
+  } catch (_) {
+    mostrarToast('Erro de comunicação ao atualizar status de e-mail.');
+  }
+}
+
+// =========================================================================
+// 9. KPIS, FILTROS RÁPIDOS (INCLUINDO MÊS/ANO) E RENDERIZAÇÃO DA TABELA
+// =========================================================================
+function aplicarFiltroRapido(status) {
+  document.getElementById('filtroStatus').value = status;
+  sincronizarPillsComSelect();
+  renderizarTabela();
+}
+
+function sincronizarPillsComSelect() {
+  const atual = document.getElementById('filtroStatus').value;
+  document.querySelectorAll('.quick-pill').forEach(pill => {
+    pill.classList.toggle('active', pill.getAttribute('data-status') === atual);
+  });
+}
+
+function atualizarKPIs() {
+  const ehAprovador = PERFIS_APROVADORES.includes(usuarioLogado.funcao);
+  const total = registrosCache.length;
+  const pendenteAval = registrosCache.filter(r => r.statusAval === 'Pendente').length;
+  const aguardandoEmail = registrosCache.filter(r =>
+    (r.statusAval === 'Autorizado' || r.statusAval === 'Registrado') && r.statusEmail === 'Pendente'
+  ).length;
+  const concluidos = registrosCache.filter(r => r.statusEmail === 'E-mail Enviado').length;
+
+  const minhaFila = ehAprovador
+    ? pendenteAval + aguardandoEmail
+    : pendenteAval;
 
   document.getElementById('kpiTotal').textContent = total;
   document.getElementById('kpiPendenteAval').textContent = pendenteAval;
   document.getElementById('kpiAguardandoEmail').textContent = aguardandoEmail;
   document.getElementById('kpiConcluidos').textContent = concluidos;
 
-  const cTodos = document.getElementById('pillCountTodos');
-  const cFila = document.getElementById('pillCountFila');
-  const cAval = document.getElementById('pillCountAval');
-  const cEmail = document.getElementById('pillCountEmail');
-  if (cTodos) cTodos.textContent = total;
-  if (cFila) cFila.textContent = minhaFilaCount;
-  if (cAval) cAval.textContent = pendenteAval;
-  if (cEmail) cEmail.textContent = aguardandoEmail;
-
-  sincronizarPillsFiltro();
-  renderizarTabela();
+  document.getElementById('pillCountTodos').textContent = total;
+  document.getElementById('pillCountFila').textContent = minhaFila;
+  document.getElementById('pillCountAval').textContent = pendenteAval;
+  document.getElementById('pillCountEmail').textContent = aguardandoEmail;
 }
 
-function sincronizarPillsFiltro() {
-  const atual = document.getElementById('filtroStatus').value;
-  document.querySelectorAll('#quickFilterPills .quick-pill').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.status === atual);
-  });
-}
-
-function aplicarFiltroRapido(status) {
-  document.getElementById('filtroStatus').value = status;
-  sincronizarPillsFiltro();
-  renderizarTabela();
-}
-
-function limparFiltrosTabela() {
-  document.getElementById('filtroBusca').value = '';
-  document.getElementById('filtroTipo').value = 'TODOS';
-  document.getElementById('filtroStatus').value = 'TODOS';
-  sincronizarPillsFiltro();
-  renderizarTabela();
-}
-
-// Renderiza as linhas filtradas da tabela de acompanhamento
 function renderizarTabela() {
   const tbody = document.getElementById('tabelaCorpo');
-  const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
-  const termo = normalizarTexto(document.getElementById('filtroBusca').value.trim());
+  const busca = normalizarTexto(document.getElementById('filtroBusca').value);
   const filtroTipo = document.getElementById('filtroTipo').value;
   const filtroStatus = document.getElementById('filtroStatus').value;
-  const baseRegistros = obterRegistrosVisiveisAoUsuario();
+  const filtroMes = document.getElementById('filtroMes').value; // Formato YYYY-MM
 
-  const filtrados = baseRegistros.filter(s => {
-    if (filtroTipo !== 'TODOS' && s.tipoRegistro !== filtroTipo) return false;
+  const ehAprovador = PERFIS_APROVADORES.includes(usuarioLogado.funcao);
 
-    if (termo) {
-      const alvo = normalizarTexto(`${s.id} ${s.colabMatricula} ${s.colabNome} ${s.solicitanteNome} ${s.observacao} ${s.tipoMarcacao}`);
-      if (!alvo.includes(termo)) return false;
+  const filtrados = registrosCache.filter(item => {
+    const tipo = (item.tipoRegistro || 'COMPENSA').toUpperCase();
+    if (filtroTipo !== 'TODOS' && tipo !== filtroTipo) return false;
+
+    if (filtroStatus === 'MINHA_FILA') {
+      const pendenteAprov = ehAprovador && item.statusAval === 'Pendente';
+      const pendenteEmail = ehAprovador && (item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente';
+      const meuPendente = !ehAprovador && item.statusAval === 'Pendente';
+      if (!pendenteAprov && !pendenteEmail && !meuPendente) return false;
+    } else if (filtroStatus === 'PENDENTE_AVAL' && item.statusAval !== 'Pendente') {
+      return false;
+    } else if (filtroStatus === 'AGUARDANDO_EMAIL' && !((item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente')) {
+      return false;
+    } else if (filtroStatus === 'CONCLUIDO' && item.statusEmail !== 'E-mail Enviado') {
+      return false;
+    } else if (filtroStatus === 'RECUSADO' && item.statusAval !== 'Não Autorizado') {
+      return false;
     }
 
-    if (filtroStatus === 'MINHA_FILA') return exigeAcaoDoPerfil(s, perfil);
-    if (filtroStatus === 'PENDENTE_AVAL') return s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente';
-    if (filtroStatus === 'AGUARDANDO_EMAIL') return prontosParaEnvioEmail(s);
-    if (filtroStatus === 'CONCLUIDO') return s.statusEmail === 'E-mail Enviado';
-    if (filtroStatus === 'RECUSADO') return s.statusAval === 'Não Autorizado';
+    // Filtro por Mês/Ano (YYYY-MM)
+    if (filtroMes) {
+      const dataItemISO = extrairPrimeiraDataISO(item.dataInicio) || extrairPrimeiraDataISO(item.dataRegistro);
+      if (!dataItemISO || !dataItemISO.startsWith(filtroMes)) return false;
+    }
+
+    if (busca) {
+      const textoCompleto = normalizarTexto(`${item.id} ${item.colabNome} ${item.colabMatricula} ${item.solicitanteNome} ${item.observacao}`);
+      if (!textoCompleto.includes(busca)) return false;
+    }
+
     return true;
   });
 
   if (filtrados.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px 16px;">
-          <div style="font-weight:700; color:var(--text-secondary); margin-bottom:6px;">Nenhum registro encontrado para os filtros atuais</div>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="limparFiltrosTabela()">Limpar filtros</button>
-        </td>
-      </tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:26px;">Nenhum registro encontrado para os filtros aplicados.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = filtrados.map(s => {
-    const ehPonto = s.tipoRegistro === 'PONTO';
+  tbody.innerHTML = filtrados.map(item => {
+    const tipo = (item.tipoRegistro || 'COMPENSA').toUpperCase();
+    const ehPonto = tipo === 'PONTO';
+    const ehRetro = ehRegistroRetroativo(item);
 
     const badgeTipo = ehPonto
-      ? '<span class="badge badge-tipo-ponto">Esquec. Ponto</span>'
-      : '<span class="badge badge-tipo-compensa">Compensa</span>';
+      ? `<span class="badge badge-tipo-ponto">Esquec. Ponto</span>`
+      : `<span class="badge badge-tipo-compensa">Compensa</span>`;
 
-    const detalheData = ehPonto
-      ? `<strong>${escapeHtml(s.dataInicio)}</strong><span class="meta-sub">${escapeHtml(s.tipoMarcacao)}${s.horarioInformado ? ' • ' + escapeHtml(s.horarioInformado) : ''}</span>`
-      : `<strong>${s.dataInicio === s.dataFim ? escapeHtml(s.dataInicio) : escapeHtml(s.dataInicio) + ' a ' + escapeHtml(s.dataFim)}</strong><span class="meta-sub">${s.qtdDias} dia(s) • ${escapeHtml(s.periodo)}</span>`;
+    const badgeRetro = ehRetro
+      ? `<span class="badge badge-retroativo" title="Solicitação lançada após a data da ocorrência">Retroativa</span>`
+      : '';
 
-    let badgeAval = '<span class="badge badge-warning">Pendente</span>';
-    if (ehPonto || s.statusAval === 'Dispensado') {
-      badgeAval = '<span class="badge badge-neutral">Dispensado</span>';
-    } else if (s.statusAval === 'Autorizado') {
-      badgeAval = '<span class="badge badge-success">Autorizado</span>';
-    } else if (s.statusAval === 'Não Autorizado') {
-      badgeAval = '<span class="badge badge-danger">Não Autorizado</span>';
+    const detalhesCol = ehPonto
+      ? `<strong>${escapeHtml(item.dataInicio)}</strong><span class="meta-sub">${escapeHtml(item.qtdDias)}${item.periodo ? ' • ' + escapeHtml(item.periodo) : ''}</span>`
+      : `<strong>${escapeHtml(item.dataInicio)}</strong><span class="meta-sub">${escapeHtml(item.qtdDias)} dia(s) • ${escapeHtml(item.periodo)}</span>`;
+
+    let badgeAval = `<span class="badge badge-warning">Pendente</span>`;
+    if (item.statusAval === 'Autorizado') badgeAval = `<span class="badge badge-success">Autorizado</span>`;
+    else if (item.statusAval === 'Registrado') badgeAval = `<span class="badge badge-sky">Registrado</span>`;
+    else if (item.statusAval === 'Não Autorizado') badgeAval = `<span class="badge badge-danger">Não Autorizado</span>`;
+
+    const badgeEmail = item.statusEmail === 'E-mail Enviado'
+      ? `<span class="badge badge-success">E-mail Enviado</span>`
+      : `<span class="badge badge-neutral">Pendente</span>`;
+
+    // Monta botões de ação conforme perfil e status
+    const botoes = [];
+
+    if (ehAprovador && !ehPonto && item.statusAval === 'Pendente') {
+      botoes.push(`<button type="button" class="btn btn-success btn-sm" onclick="avaliarSolicitacao('${escapeHtml(item.id)}', 'Autorizado')">Autorizar</button>`);
+      botoes.push(`<button type="button" class="btn btn-danger btn-sm" onclick="avaliarSolicitacao('${escapeHtml(item.id)}', 'Não Autorizado')">Recusar</button>`);
     }
 
-    let badgeEmail = '<span class="badge badge-neutral">Aguardando Aval</span>';
-    if (s.statusEmail === 'E-mail Enviado') {
-      badgeEmail = '<span class="badge badge-sky">E-mail Enviado</span>';
-    } else if (s.statusEmail === 'Encerrado' || s.statusAval === 'Não Autorizado') {
-      badgeEmail = '<span class="badge badge-neutral">Encerrado</span>';
-    } else if (prontosParaEnvioEmail(s)) {
-      badgeEmail = '<span class="badge badge-warning">Pronto p/ E-mail</span>';
+    if (ehAprovador && (item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente') {
+      botoes.push(`<button type="button" class="btn btn-sky btn-sm" onclick="abrirModalEmail('${escapeHtml(item.id)}')">Preparar E-mail RH</button>`);
     }
 
-    const emAndamento = ACOES_EM_ANDAMENTO.has(s.id);
-    const disabledAttr = emAndamento ? 'disabled' : '';
-    const idSafe = escapeHtml(s.id);
-    let botoes = '';
+    // Botão individual de PDF
+    botoes.push(`<button type="button" class="btn btn-ghost btn-sm" onclick="abrirRelatorioIndividual('${escapeHtml(item.id)}')">Comprovante PDF</button>`);
 
-    if (podeGerirAvalEEmail(perfil) && !ehPonto && s.statusAval === 'Pendente') {
-      botoes += `
-        <button type="button" class="btn btn-success btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Autorizado')">${emAndamento ? 'Salvando...' : 'Autorizar'}</button>
-        <button type="button" class="btn btn-danger btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Não Autorizado')">Recusar</button>
-      `;
+    // Permite cancelar/excluir registro enquanto estiver Pendente (para o próprio solicitante ou aprovadores)
+    const ehDono = normalizarTexto(item.solicitanteEmail) === normalizarTexto(usuarioLogado.email);
+    const podeExcluir = item.statusAval === 'Pendente' && item.statusEmail === 'Pendente' && (ehDono || ehAprovador);
+    if (podeExcluir) {
+      botoes.push(`<button type="button" class="btn btn-danger btn-sm" onclick="cancelarExcluirRegistro('${escapeHtml(item.id)}', '${escapeHtml(tipo)}')">Cancelar / Excluir</button>`);
     }
-
-    if (podeGerirAvalEEmail(perfil) && prontosParaEnvioEmail(s)) {
-      botoes += `
-        <button type="button" class="btn btn-ghost btn-sm" ${disabledAttr} onclick="abrirModalEmail('${idSafe}')">Gerar Texto E-mail</button>
-        <button type="button" class="btn btn-sky btn-sm" ${disabledAttr} onclick="confirmarEmailEnviado('${idSafe}')">${emAndamento ? 'Enviando...' : 'Marcar E-mail Enviado'}</button>
-      `;
-    }
-
-    botoes += `
-      <button type="button" class="btn btn-report btn-sm" ${disabledAttr} onclick="abrirRelatorioLinha('${idSafe}')">Relatório (Doc)</button>
-    `;
 
     return `
       <tr>
         <td>
-          ${badgeTipo}
-          <strong style="display:block; margin-top:4px;">${idSafe}</strong>
-          <span class="meta-sub">${escapeHtml(s.dataRegistro)}</span>
+          <div class="badges-col-wrap">
+            ${badgeTipo}
+            ${badgeRetro}
+          </div>
+          <span class="meta-sub" style="font-weight:700; color:var(--text-main);">${escapeHtml(item.id)}</span>
+          <span class="meta-sub">${escapeHtml(item.dataRegistro)}</span>
         </td>
         <td>
-          <strong>${escapeHtml(s.colabNome)}</strong>
-          <span class="meta-sub">Mat: ${escapeHtml(s.colabMatricula)}</span>
+          <strong>${escapeHtml(item.colabNome)}</strong>
+          <span class="meta-sub">Matrícula: ${escapeHtml(item.colabMatricula)}</span>
         </td>
-        <td>${detalheData}</td>
+        <td>${detalhesCol}</td>
         <td>
-          <strong>${escapeHtml(s.solicitanteNome)}</strong>
-          <span class="meta-sub">${escapeHtml(s.observacao)}</span>
+          <strong>${escapeHtml(item.solicitanteNome)}</strong>
+          <span class="meta-sub">${escapeHtml(item.observacao)}</span>
         </td>
         <td>
           ${badgeAval}
-          ${s.avaliadoPor ? `<span class="meta-sub">${escapeHtml(s.avaliadoPor)}<br>${escapeHtml(s.dataAval)}</span>` : ''}
-          ${s.obsAval ? `<span class="meta-sub">Obs: ${escapeHtml(s.obsAval)}</span>` : ''}
+          ${item.avaliadoPor ? `<span class="meta-sub">${escapeHtml(item.avaliadoPor)}</span>` : ''}
+          ${item.obsAval ? `<span class="meta-sub" style="color:var(--danger-text);">Motivo: ${escapeHtml(item.obsAval)}</span>` : ''}
         </td>
         <td>
           ${badgeEmail}
-          ${s.enviadoPor ? `<span class="meta-sub">${escapeHtml(s.enviadoPor)}<br>${escapeHtml(s.dataEmail)}</span>` : ''}
+          ${item.dataEmail ? `<span class="meta-sub">${escapeHtml(item.dataEmail)}</span>` : ''}
         </td>
-        <td><div class="actions-stack">${botoes}</div></td>
+        <td>
+          <div class="actions-stack">${botoes.join('')}</div>
+        </td>
       </tr>
     `;
   }).join('');
 }
 
-document.getElementById('filtroBusca').addEventListener('input', renderizarTabela);
-document.getElementById('filtroTipo').addEventListener('change', renderizarTabela);
-document.getElementById('filtroStatus').addEventListener('change', () => {
-  sincronizarPillsFiltro();
-  renderizarTabela();
-});
+// =========================================================================
+// 10. RELATÓRIOS EXECUTIVOS PDF E COMPARTILHAMENTO (COM CACHE DE LOGO)
+// =========================================================================
+let registroIndividualSelecionado = null;
 
-// Abre o modal com assunto e corpo prontos para copiar e enviar ao RH
-function abrirModalEmail(id) {
-  if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
-    alert('Apenas Gerência, Coordenação ou Administrador podem gerenciar o envio de e-mail.');
-    return;
-  }
+function abrirModalRelatorio() {
+  registroIndividualSelecionado = null;
+  popularFiltroSolicitantesRelatorio();
 
-  const reg = LISTA_SOLICITACOES.find(item => item.id === id);
-  if (!reg) return;
-  REGISTRO_MODAL_ATUAL = reg;
+  // Sincroniza filtros da tabela principal com o modal do relatório
+  document.getElementById('relTipo').value = document.getElementById('filtroTipo').value;
+  const st = document.getElementById('filtroStatus').value;
+  document.getElementById('relStatus').value = st === 'MINHA_FILA' ? 'TODOS' : st;
 
-  let assunto = '';
-  let corpo = '';
-
-  if (reg.tipoRegistro === 'PONTO') {
-    assunto = `[Ponto] Esquecimento de Marcação - ${reg.colabNome} (Mat. ${reg.colabMatricula}) - ${reg.dataInicio}`;
-    corpo =
-`Olá, equipe de RH / Ponto,
-
-Informamos o esquecimento de marcação de ponto conforme dados abaixo para regularização no sistema:
-
-• Protocolo: ${reg.id}
-• Colaborador: ${reg.colabNome}
-• Matrícula: ${reg.colabMatricula}
-• Data da Ocorrência: ${reg.dataInicio}
-• Marcação Esquecida: ${reg.tipoMarcacao}${reg.horarioInformado ? '\n• Horário Informado: ' + reg.horarioInformado : ''}
-• Motivo / Justificativa: ${reg.observacao}
-• Informado por: ${reg.solicitanteNome} (${reg.solicitanteFuncao})
-
-Atenciosamente,
-${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
+  const filtroMes = document.getElementById('filtroMes').value;
+  if (filtroMes) {
+    const [ano, mes] = filtroMes.split('-');
+    const ultimoDia = new Date(Number(ano), Number(mes), 0).getDate();
+    document.getElementById('relDataDe').value = `${filtroMes}-01`;
+    document.getElementById('relDataAte').value = `${filtroMes}-${String(ultimoDia).padStart(2, '0')}`;
   } else {
-    const periodoData = reg.dataInicio === reg.dataFim ? reg.dataInicio : `${reg.dataInicio} a ${reg.dataFim}`;
-    assunto = `[Compensa] Folga Compensatória Autorizada - ${reg.colabNome} (Mat. ${reg.colabMatricula})`;
-    corpo =
-`Olá, equipe de RH / Ponto,
-
-Encaminhamos solicitação de folga compensatória devidamente autorizada:
-
-• Protocolo: ${reg.id}
-• Colaborador: ${reg.colabNome}
-• Matrícula: ${reg.colabMatricula}
-• Data(s): ${periodoData} (${reg.qtdDias} dia(s) - ${reg.periodo})
-• Justificativa: ${reg.observacao}
-• Solicitante: ${reg.solicitanteNome} (${reg.solicitanteFuncao})
-• Autorizado por: ${reg.avaliadoPor}
-
-Atenciosamente,
-${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
+    document.getElementById('relDataDe').value = '';
+    document.getElementById('relDataAte').value = '';
   }
 
-  document.getElementById('modalEmailTitulo').textContent = `Texto Pronto para E-mail (${reg.id})`;
-  document.getElementById('modalEmailAssunto').value = assunto;
-  document.getElementById('modalEmailCorpo').value = corpo;
-  document.getElementById('modalEmail').classList.remove('hidden');
+  document.getElementById('modalRelatorio').classList.remove('hidden');
+  atualizarPreviewRelatorio();
 }
 
-function fecharModalEmail() {
-  document.getElementById('modalEmail').classList.add('hidden');
-  REGISTRO_MODAL_ATUAL = null;
+function abrirRelatorioIndividual(id) {
+  const item = registrosCache.find(r => r.id === id);
+  if (!item) return;
+
+  registroIndividualSelecionado = item;
+  popularFiltroSolicitantesRelatorio();
+  document.getElementById('relModelo').value = 'SOLICITACAO';
+  document.getElementById('modalRelatorio').classList.remove('hidden');
+  atualizarPreviewRelatorio();
 }
 
-async function copiarTextoEmail() {
-  const assunto = document.getElementById('modalEmailAssunto').value;
-  const corpo = document.getElementById('modalEmailCorpo').value;
-  const textoCompleto = `Assunto: ${assunto}\n\n${corpo}`;
-  try {
-    await navigator.clipboard.writeText(textoCompleto);
-    mostrarToast('Assunto e corpo do e-mail copiados!');
-  } catch (err) {
-    alert('Não foi possível copiar automaticamente. Selecione e copie o texto manualmente.');
-  }
+function fecharModalRelatorio() {
+  registroIndividualSelecionado = null;
+  document.getElementById('modalRelatorio').classList.add('hidden');
 }
 
-document.getElementById('btnConfirmarEnvioModal').addEventListener('click', async () => {
-  if (!REGISTRO_MODAL_ATUAL) return;
-  const id = REGISTRO_MODAL_ATUAL.id;
-  await copiarTextoEmail();
-  fecharModalEmail();
-  await confirmarEmailEnviado(id, true);
-});
-
-// Autoriza ou recusa uma compensa na planilha
-async function decidirAval(id, decisao) {
-  if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
-    alert('Apenas Gerência, Coordenação ou Administrador podem autorizar ou recusar solicitações.');
-    return;
-  }
-  if (ACOES_EM_ANDAMENTO.has(id)) return;
-  const obsAval = prompt(`Observação do aval (${decisao}) — opcional:`, '') ?? null;
-  if (obsAval === null) return;
-
-  ACOES_EM_ANDAMENTO.add(id);
-  renderizarTabela();
-
-  try {
-    const res = await chamarApi('registrarAval', {
-      id,
-      decisao,
-      obsAval: obsAval.trim(),
-      avaliadorNome: USUARIO_ATUAL.nome,
-      avaliadorFuncao: USUARIO_ATUAL.funcao
-    });
-    LISTA_SOLICITACOES = res.solicitacoes || [];
-    renderizarTudo();
-    mostrarToast(res.mensagem || 'Aval registrado!');
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    ACOES_EM_ANDAMENTO.delete(id);
-    renderizarTabela();
-  }
-}
-
-// Atualiza o status do e-mail para 'E-mail Enviado' na planilha
-async function confirmarEmailEnviado(id, pularConfirmacao = false) {
-  if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
-    alert('Apenas Gerência, Coordenação ou Administrador podem marcar o e-mail como enviado.');
-    return;
-  }
-  if (ACOES_EM_ANDAMENTO.has(id)) return;
-  if (!pularConfirmacao && !confirm(`Confirmar que o e-mail do registro ${id} já foi enviado?`)) return;
-
-  ACOES_EM_ANDAMENTO.add(id);
-  renderizarTabela();
-
-  try {
-    const res = await chamarApi('marcarEmailEnviado', {
-      id,
-      adminNome: USUARIO_ATUAL.nome,
-      adminFuncao: USUARIO_ATUAL.funcao
-    });
-    LISTA_SOLICITACOES = res.solicitacoes || [];
-    renderizarTudo();
-    mostrarToast(res.mensagem || 'E-mail marcado como enviado!');
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    ACOES_EM_ANDAMENTO.delete(id);
-    renderizarTabela();
-  }
-}
-
-
-// ============================================================================
-// 6. RELATÓRIO PDF (DESENHO DIRETO NO jsPDF), COMPARTILHAMENTO E IMPRESSÃO
-// ============================================================================
-
-// Converte strings de data (DD/MM/YYYY ou YYYY-MM-DD) em Date para comparação de intervalo
-function parseDataBrOuIso(str) {
-  if (!str) return null;
-  const s = String(str).trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
-    return new Date(s.slice(0, 10) + 'T00:00:00');
-  }
-  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  if (m) {
-    return new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00`);
-  }
-  return null;
-}
-
-// Popula o filtro de solicitantes no modal de relatório com nomes únicos
-function popularFiltroSolicitantesRelatorio() {
-  const sel = document.getElementById('relSolicitante');
-  if (!sel) return;
-  const valorAnterior = sel.value;
-  const baseRegistros = obterRegistrosVisiveisAoUsuario();
-  const nomes = Array.from(new Set(
-    baseRegistros.map(s => (s.solicitanteNome || '').trim()).filter(Boolean)
-  )).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-
-  sel.innerHTML = '<option value="TODOS">Todos os Solicitantes</option>' +
-    nomes.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-
-  if (valorAnterior && Array.from(sel.options).some(o => o.value === valorAnterior)) {
-    sel.value = valorAnterior;
-  } else if (USUARIO_ATUAL && nomes.includes(USUARIO_ATUAL.nome)) {
-    sel.value = 'TODOS';
-  }
-}
-
-// Ajusta opções padrão conforme o modelo selecionado no relatório
 function aoMudarModeloRelatorio() {
-  const modelo = document.getElementById('relModelo').value;
-  const selStatus = document.getElementById('relStatus');
-  const selTipo = document.getElementById('relTipo');
-  const selSolic = document.getElementById('relSolicitante');
-
-  if (modelo === 'SOLICITACAO') {
-    selTipo.value = 'COMPENSA';
-    if (USUARIO_ATUAL && Array.from(selSolic.options).some(o => o.value === USUARIO_ATUAL.nome)) {
-      selSolic.value = USUARIO_ATUAL.nome;
-    }
-  } else if (modelo === 'ENVIO_EMAIL') {
-    selStatus.value = 'AGUARDANDO_EMAIL';
+  if (document.getElementById('relModelo').value !== 'SOLICITACAO') {
+    registroIndividualSelecionado = null;
   }
   atualizarPreviewRelatorio();
 }
 
-// Retorna os registros filtrados para o relatório (ou apenas 1 registro quando RELATORIO_UNICO_ID está ativo)
-function obterRegistrosRelatorio() {
-  const baseRegistros = obterRegistrosVisiveisAoUsuario();
+function popularFiltroSolicitantesRelatorio() {
+  const select = document.getElementById('relSolicitante');
+  const unicos = [...new Set(registrosCache.map(r => r.solicitanteNome).filter(Boolean))].sort();
+  select.innerHTML = `<option value="TODOS">Todos os Solicitantes</option>` +
+    unicos.map(nome => `<option value="${escapeHtml(nome)}">${escapeHtml(nome)}</option>`).join('');
+}
 
-  if (RELATORIO_UNICO_ID) {
-    return baseRegistros.filter(s => s.id === RELATORIO_UNICO_ID);
+function obterRegistrosFiltradosRelatorio() {
+  if (registroIndividualSelecionado) {
+    return [registroIndividualSelecionado];
   }
 
-  const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
-  const solicitanteFiltro = document.getElementById('relSolicitante') ? document.getElementById('relSolicitante').value : 'TODOS';
+  const sol = document.getElementById('relSolicitante').value;
   const tipo = document.getElementById('relTipo').value;
   const status = document.getElementById('relStatus').value;
-  const deVal = document.getElementById('relDataDe').value;
-  const ateVal = document.getElementById('relDataAte').value;
-  const termo = normalizarTexto(document.getElementById('filtroBusca').value.trim());
+  const dataDe = document.getElementById('relDataDe').value;
+  const dataAte = document.getElementById('relDataAte').value;
 
-  const dtDe = deVal ? new Date(deVal + 'T00:00:00') : null;
-  const dtAte = ateVal ? new Date(ateVal + 'T23:59:59') : null;
+  return registrosCache.filter(item => {
+    if (sol !== 'TODOS' && item.solicitanteNome !== sol) return false;
+    const t = (item.tipoRegistro || 'COMPENSA').toUpperCase();
+    if (tipo !== 'TODOS' && t !== tipo) return false;
 
-  return baseRegistros.filter(s => {
-    if (modelo === 'ENVIO_EMAIL' && status === 'TODOS' && !prontosParaEnvioEmail(s)) return false;
-    if (solicitanteFiltro !== 'TODOS' && (s.solicitanteNome || '').trim() !== solicitanteFiltro) return false;
-    if (tipo !== 'TODOS' && s.tipoRegistro !== tipo) return false;
+    if (status === 'PENDENTE_AVAL' && item.statusAval !== 'Pendente') return false;
+    if (status === 'AGUARDANDO_EMAIL' && !((item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente')) return false;
+    if (status === 'CONCLUIDO' && item.statusEmail !== 'E-mail Enviado') return false;
+    if (status === 'RECUSADO' && item.statusAval !== 'Não Autorizado') return false;
 
-    if (status === 'PENDENTE_AVAL' && !(s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente')) return false;
-    if (status === 'AGUARDANDO_EMAIL' && !prontosParaEnvioEmail(s)) return false;
-    if (status === 'CONCLUIDO' && s.statusEmail !== 'E-mail Enviado') return false;
-    if (status === 'RECUSADO' && s.statusAval !== 'Não Autorizado') return false;
-
-    if (termo) {
-      const alvo = normalizarTexto(`${s.id} ${s.colabMatricula} ${s.colabNome} ${s.solicitanteNome} ${s.observacao} ${s.tipoMarcacao}`);
-      if (!alvo.includes(termo)) return false;
-    }
-
-    if (dtDe || dtAte) {
-      const dtRef = parseDataBrOuIso(s.dataInicio) || parseDataBrOuIso(s.dataRegistro);
-      if (dtRef) {
-        if (dtDe && dtRef < dtDe) return false;
-        if (dtAte && dtRef > dtAte) return false;
+    if (dataDe || dataAte) {
+      const iso = extrairPrimeiraDataISO(item.dataInicio) || extrairPrimeiraDataISO(item.dataRegistro);
+      if (iso) {
+        if (dataDe && iso < dataDe) return false;
+        if (dataAte && iso > dataAte) return false;
       }
     }
 
@@ -1008,856 +1086,351 @@ function obterRegistrosRelatorio() {
   });
 }
 
-// Abre o modal de relatório geral
-function abrirModalRelatorio() {
-  RELATORIO_UNICO_ID = null;
-  document.querySelector('.report-config-bar').classList.remove('hidden');
-  popularFiltroSolicitantesRelatorio();
-  document.getElementById('relTipo').value = document.getElementById('filtroTipo').value || 'TODOS';
-  const stAtual = document.getElementById('filtroStatus').value;
-  document.getElementById('relStatus').value = (stAtual === 'MINHA_FILA') ? 'TODOS' : (stAtual || 'TODOS');
-
-  atualizarPreviewRelatorio();
-  document.getElementById('modalRelatorio').classList.remove('hidden');
-}
-
-// Abre o modal de relatório focado em uma única linha da tabela
-function abrirRelatorioLinha(id) {
-  const reg = LISTA_SOLICITACOES.find(s => s.id === id);
-  if (!reg) return;
-  RELATORIO_UNICO_ID = reg.id;
-  document.querySelector('.report-config-bar').classList.add('hidden');
-  atualizarPreviewRelatorio();
-  document.getElementById('modalRelatorio').classList.remove('hidden');
-}
-
-function fecharModalRelatorio() {
-  RELATORIO_UNICO_ID = null;
-  document.querySelector('.report-config-bar').classList.remove('hidden');
-  document.getElementById('modalRelatorio').classList.add('hidden');
-}
-
-// Monta o HTML da pré-visualização na tela dentro do modal
 function atualizarPreviewRelatorio() {
-  const lista = obterRegistrosRelatorio();
-  const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
-  const solicitanteLabel = document.getElementById('relSolicitante') ? document.getElementById('relSolicitante').selectedOptions[0].textContent : 'Todos';
-  const agora = new Date();
-  const dataEmissao = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const lista = obterRegistrosFiltradosRelatorio();
+  const modelo = document.getElementById('relModelo').value;
+  const paper = document.getElementById('reportPaperArea');
+  document.getElementById('relContadorResumo').textContent = `${lista.length} registro(s) selecionado(s)`;
 
-  const totReg = lista.length;
-  const totComp = lista.filter(s => s.tipoRegistro === 'COMPENSA').length;
-  const totPonto = lista.filter(s => s.tipoRegistro === 'PONTO').length;
-  const totDias = lista
-    .filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval !== 'Não Autorizado')
-    .reduce((acc, s) => acc + (parseFloat(String(s.qtdDias).replace(',', '.')) || 0), 0);
+  const agora = new Date().toLocaleString('pt-BR');
+  const titulosModelo = {
+    STATUS: 'Relatório Executivo de Status',
+    SOLICITACAO: 'Comprovante de Solicitação / Registro',
+    ENVIO_EMAIL: 'Relatório Consolidado para Envio ao RH'
+  };
 
-  const tituloModelo = modelo === 'SOLICITACAO'
-    ? 'Comprovante de Solicitação de Compensa / Registro'
-    : (modelo === 'ENVIO_EMAIL'
-      ? 'Relatório para Envio de E-mail ao RH / Ponto'
-      : 'Relatório de Status — Compensas & Ponto');
-
-  const badgeModelo = modelo === 'SOLICITACAO'
-    ? 'Comprovante do Solicitante'
-    : (modelo === 'ENVIO_EMAIL' ? 'Fila de Envio de E-mail' : 'Status Operacional');
-
-  const tipoLabel = document.getElementById('relTipo').selectedOptions[0].textContent;
-  const statusLabel = document.getElementById('relStatus').selectedOptions[0].textContent;
-  const deVal = document.getElementById('relDataDe').value;
-  const ateVal = document.getElementById('relDataAte').value;
-  const periodoTexto = (deVal || ateVal)
-    ? `${deVal ? deVal.split('-').reverse().join('/') : 'Início'} até ${ateVal ? ateVal.split('-').reverse().join('/') : 'Hoje'}`
-    : 'Todo o período registrado';
-
-  document.getElementById('relContadorResumo').textContent = `${totReg} registro(s) incluído(s) no relatório`;
-
-  const linhasHtml = lista.length === 0
-    ? `<tr><td colspan="6" style="text-align:center; padding:22px; color:#64748b;">Nenhum registro encontrado para os critérios selecionados.</td></tr>`
-    : lista.map(s => {
-        const ehPonto = s.tipoRegistro === 'PONTO';
-        const tipoPill = ehPonto
-          ? '<span class="rp-pill rp-pill-amber">Esquec. Ponto</span>'
-          : '<span class="rp-pill rp-pill-blue">Compensa</span>';
-
-        const detalhe = ehPonto
-          ? `<strong>${escapeHtml(s.dataInicio)}</strong><br><span style="color:#475569;">${escapeHtml(s.tipoMarcacao)}${s.horarioInformado ? ' • ' + escapeHtml(s.horarioInformado) : ''}</span>`
-          : `<strong>${s.dataInicio === s.dataFim ? escapeHtml(s.dataInicio) : escapeHtml(s.dataInicio) + ' a ' + escapeHtml(s.dataFim)}</strong><br><span style="color:#475569;">${escapeHtml(s.qtdDias)} dia(s) • ${escapeHtml(s.periodo)}</span>`;
-
-        let avalPill = '<span class="rp-pill rp-pill-amber">Pendente</span>';
-        if (ehPonto || s.statusAval === 'Dispensado') avalPill = '<span class="rp-pill rp-pill-slate">Dispensado</span>';
-        else if (s.statusAval === 'Autorizado') avalPill = '<span class="rp-pill rp-pill-green">Autorizado</span>';
-        else if (s.statusAval === 'Não Autorizado') avalPill = '<span class="rp-pill rp-pill-red">Não Autorizado</span>';
-
-        let emailPill = '<span class="rp-pill rp-pill-slate">Pendente</span>';
-        if (s.statusEmail === 'E-mail Enviado') emailPill = '<span class="rp-pill rp-pill-green">Enviado</span>';
-        else if (s.statusEmail === 'Encerrado' || s.statusAval === 'Não Autorizado') emailPill = '<span class="rp-pill rp-pill-slate">Encerrado</span>';
-
-        return `
-          <tr>
-            <td>${tipoPill}<br><strong style="font-size:10px;">${escapeHtml(s.id)}</strong></td>
-            <td><strong>${escapeHtml(s.colabNome)}</strong><br><span style="color:#475569;">Mat: ${escapeHtml(s.colabMatricula)}</span></td>
-            <td>${detalhe}</td>
-            <td>${escapeHtml(s.observacao)}<br><span style="color:#64748b;">Solic.: ${escapeHtml(s.solicitanteNome)}</span></td>
-            <td>${avalPill}${s.avaliadoPor ? `<br><span style="color:#64748b; font-size:9px;">${escapeHtml(s.avaliadoPor)}</span>` : ''}</td>
-            <td>${emailPill}${s.enviadoPor ? `<br><span style="color:#64748b; font-size:9px;">${escapeHtml(s.enviadoPor)}</span>` : ''}</td>
-          </tr>
-        `;
-      }).join('');
-
-  const isDocUnico = Boolean(RELATORIO_UNICO_ID && lista.length === 1);
-  const regUnico = isDocUnico ? lista[0] : null;
-
-  let corpoDocumentoHtml = '';
-  if (regUnico) {
-    const ehPonto = regUnico.tipoRegistro === 'PONTO';
-    const dataRef = ehPonto
-      ? `${escapeHtml(regUnico.dataInicio)}${regUnico.horarioInformado ? ' às ' + escapeHtml(regUnico.horarioInformado) : ''}`
-      : (regUnico.dataInicio === regUnico.dataFim ? escapeHtml(regUnico.dataInicio) : `${escapeHtml(regUnico.dataInicio)} até ${escapeHtml(regUnico.dataFim)}`);
-
-    const detalheExtra = ehPonto
-      ? `${escapeHtml(regUnico.tipoMarcacao || '-')}`
-      : `${escapeHtml(regUnico.qtdDias || '-')} dia(s) • ${escapeHtml(regUnico.periodo || '-')}`;
-
-    corpoDocumentoHtml = `
-      <div class="report-doc-single">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="font-size:13px; color:#0f172a;">Documento Individual de Registro — Protocolo ${escapeHtml(regUnico.id)}</strong>
-          <span class="rp-pill ${ehPonto ? 'rp-pill-amber' : 'rp-pill-blue'}">${ehPonto ? 'Esquecimento de Ponto' : 'Compensa / Folga'}</span>
-        </div>
-        <div class="report-doc-grid">
-          <div class="report-doc-field">
-            <small>Colaborador</small>
-            <div>${escapeHtml(regUnico.colabNome)} (Mat. ${escapeHtml(regUnico.colabMatricula)})</div>
-          </div>
-          <div class="report-doc-field">
-            <small>Data de Registro</small>
-            <div>${escapeHtml(regUnico.dataRegistro || '-')}</div>
-          </div>
-          <div class="report-doc-field">
-            <small>${ehPonto ? 'Data / Horário da Ocorrência' : 'Período da Compensa'}</small>
-            <div>${dataRef}</div>
-          </div>
-          <div class="report-doc-field">
-            <small>${ehPonto ? 'Marcação Esquecida' : 'Quantidade e Período'}</small>
-            <div>${detalheExtra}</div>
-          </div>
-          <div class="report-doc-field">
-            <small>Solicitante</small>
-            <div>${escapeHtml(regUnico.solicitanteNome || '-')} ${regUnico.solicitanteFuncao ? '(' + escapeHtml(regUnico.solicitanteFuncao) + ')' : ''}</div>
-          </div>
-          <div class="report-doc-field">
-            <small>Situação Atual (Aval / E-mail RH)</small>
-            <div>${escapeHtml(ehPonto ? 'Dispensado' : (regUnico.statusAval || 'Pendente'))} • ${escapeHtml(regUnico.statusEmail || 'Pendente')}</div>
-          </div>
-          <div class="report-doc-field report-doc-full">
-            <small>Justificativa / Observação</small>
-            <div>${escapeHtml(regUnico.observacao || 'Sem observação registrada.')}</div>
-          </div>
-          ${regUnico.avaliadoPor ? `
-          <div class="report-doc-field">
-            <small>Avaliado por</small>
-            <div>${escapeHtml(regUnico.avaliadoPor)} ${regUnico.dataAval ? '• ' + escapeHtml(regUnico.dataAval) : ''}</div>
-          </div>` : ''}
-          ${regUnico.enviadoPor ? `
-          <div class="report-doc-field">
-            <small>E-mail Registrado por</small>
-            <div>${escapeHtml(regUnico.enviadoPor)} ${regUnico.dataEmail ? '• ' + escapeHtml(regUnico.dataEmail) : ''}</div>
-          </div>` : ''}
-        </div>
-      </div>
-    `;
-  } else {
-    corpoDocumentoHtml = `
-      <div class="rp-filter-summary">
-        <div><strong>Solicitante:</strong> ${escapeHtml(solicitanteLabel)} • <strong>Escopo:</strong> ${escapeHtml(tipoLabel)} • ${escapeHtml(statusLabel)}</div>
-        <div><strong>Período:</strong> ${escapeHtml(periodoTexto)}</div>
-      </div>
-
-      <div class="rp-kpis">
-        <div class="rp-kpi-item" style="border-top-color:#1d4ed8;">
-          <span>Total Listado</span>
-          <strong>${totReg}</strong>
-        </div>
-        <div class="rp-kpi-item" style="border-top-color:#0ea5e9;">
-          <span>Compensas</span>
-          <strong>${totComp}</strong>
-        </div>
-        <div class="rp-kpi-item" style="border-top-color:#f59e0b;">
-          <span>Esquec. Ponto</span>
-          <strong>${totPonto}</strong>
-        </div>
-        <div class="rp-kpi-item" style="border-top-color:#10b981;">
-          <span>Dias Compensa</span>
-          <strong>${totDias}</strong>
-        </div>
-      </div>
-
-      <div class="rp-table-wrap">
-        <table class="rp-table">
-          <thead>
-            <tr>
-              <th style="width:13%;">Tipo / ID</th>
-              <th style="width:20%;">Colaborador</th>
-              <th style="width:19%;">Data / Detalhes</th>
-              <th style="width:24%;">Justificativa / Solicitante</th>
-              <th style="width:12%;">Aval</th>
-              <th style="width:12%;">E-mail RH</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${linhasHtml}
-          </tbody>
-        </table>
-      </div>
-    `;
+  if (lista.length === 0) {
+    paper.innerHTML = `<div style="padding:36px; text-align:center; color:#64748b;">Nenhum registro encontrado para os filtros selecionados.</div>`;
+    return;
   }
 
-  document.getElementById('reportPaperArea').innerHTML = `
+  // Modo comprovante individual
+  if (modelo === 'SOLICITACAO' && lista.length === 1) {
+    const item = lista[0];
+    const ehRetro = ehRegistroRetroativo(item);
+    paper.innerHTML = `
+      <div class="rp-banner">
+        <div class="rp-brand">
+          <div class="rp-logo-box"><img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" /></div>
+          <div class="rp-brand-text">
+            <h4>${titulosModelo[modelo]}</h4>
+            <span>Ellca • Controle de Compensas & Ponto</span>
+          </div>
+        </div>
+        <div class="rp-doc-meta">
+          <span class="rp-doc-badge">${escapeHtml(item.id)}</span>
+          <div>Emitido em: ${agora}</div>
+          <div>Por: ${escapeHtml(usuarioLogado.nome)}</div>
+        </div>
+      </div>
+
+      <div class="report-doc-single">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:14px; color:#0f172a;">Dados do Lançamento</strong>
+          <div>
+            ${ehRetro ? `<span class="rp-pill rp-pill-purple">SOLICITAÇÃO RETROATIVA</span>` : ''}
+            <span class="rp-pill rp-pill-blue">${(item.tipoRegistro || 'COMPENSA') === 'PONTO' ? 'ESQUECIMENTO DE PONTO' : 'COMPENSA / FOLGA'}</span>
+          </div>
+        </div>
+
+        <div class="report-doc-grid">
+          <div class="report-doc-field"><small>Colaborador</small><div>${escapeHtml(item.colabNome)}</div></div>
+          <div class="report-doc-field"><small>Matrícula</small><div>${escapeHtml(item.colabMatricula)}</div></div>
+          <div class="report-doc-field"><small>Data / Período</small><div>${escapeHtml(item.dataInicio)} (${escapeHtml(item.periodo || '-')})</div></div>
+          <div class="report-doc-field"><small>Quantidade / Marcação</small><div>${escapeHtml(item.qtdDias)}</div></div>
+          <div class="report-doc-field"><small>Solicitante</small><div>${escapeHtml(item.solicitanteNome)} (${escapeHtml(item.solicitanteFuncao)})</div></div>
+          <div class="report-doc-field"><small>Data de Registro</small><div>${escapeHtml(item.dataRegistro)}</div></div>
+          <div class="report-doc-field"><small>Status Avaliação</small><div>${escapeHtml(item.statusAval)} ${item.avaliadoPor ? '• ' + escapeHtml(item.avaliadoPor) : ''}</div></div>
+          <div class="report-doc-field"><small>Status E-mail RH</small><div>${escapeHtml(item.statusEmail)} ${item.dataEmail ? '• ' + escapeHtml(item.dataEmail) : ''}</div></div>
+          <div class="report-doc-field report-doc-full"><small>Justificativa / Observação</small><div>${escapeHtml(item.observacao)}</div></div>
+        </div>
+      </div>
+
+      <div class="rp-footer">
+        <div>Documento gerado eletronicamente pelo Portal de Compensas & Ponto • Ellca.</div>
+        <div class="rp-signature">
+          <div class="rp-signature-line">${escapeHtml(usuarioLogado.nome)}</div>
+          <div>${escapeHtml(usuarioLogado.funcao)}</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Modo tabular consolidado
+  const totalComp = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'COMPENSA').length;
+  const totalPonto = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'PONTO').length;
+  const totalRetro = lista.filter(r => ehRegistroRetroativo(r)).length;
+
+  const linhas = lista.map(r => {
+    const ehRetro = ehRegistroRetroativo(r);
+    return `
+      <tr>
+        <td><strong>${escapeHtml(r.id)}</strong>${ehRetro ? '<br><span class="rp-pill rp-pill-purple">Retroativa</span>' : ''}</td>
+        <td>${escapeHtml(r.colabNome)}<br><small>Mat. ${escapeHtml(r.colabMatricula)}</small></td>
+        <td>${escapeHtml(r.dataInicio)}<br><small>${escapeHtml(r.qtdDias)} • ${escapeHtml(r.periodo || '-')}</small></td>
+        <td>${escapeHtml(r.solicitanteNome)}</td>
+        <td>${escapeHtml(r.statusAval)}</td>
+        <td>${escapeHtml(r.statusEmail)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  paper.innerHTML = `
     <div class="rp-banner">
       <div class="rp-brand">
-        <div class="rp-logo-box">
-          <img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=&quot;color:#fff;font-weight:800;font-size:20px;&quot;>E</span>';" />
-        </div>
+        <div class="rp-logo-box"><img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" /></div>
         <div class="rp-brand-text">
-          <h4>${isDocUnico ? 'Documento Individual — ' + escapeHtml(regUnico.id) : escapeHtml(tituloModelo)}</h4>
-          <span>Ellca • Controle de Frequência e Folgas Compensatórias</span>
+          <h4>${titulosModelo[modelo]}</h4>
+          <span>Ellca • Controle Operacional de Compensas & Ponto</span>
         </div>
       </div>
       <div class="rp-doc-meta">
-        <div class="rp-doc-badge">${isDocUnico ? 'Documento da Linha' : escapeHtml(badgeModelo)}</div><br>
-        <strong>Emissão:</strong> ${escapeHtml(dataEmissao)}<br>
-        <strong>Emitido por:</strong> ${escapeHtml(USUARIO_ATUAL ? USUARIO_ATUAL.nome : '-')}
+        <span class="rp-doc-badge">Relatório Oficial</span>
+        <div>Emissão: ${agora}</div>
+        <div>Usuário: ${escapeHtml(usuarioLogado.nome)}</div>
       </div>
     </div>
 
-    ${corpoDocumentoHtml}
+    <div class="rp-kpis">
+      <div class="rp-kpi-item"><span>Total Listado</span><strong>${lista.length}</strong></div>
+      <div class="rp-kpi-item"><span>Compensas</span><strong>${totalComp}</strong></div>
+      <div class="rp-kpi-item"><span>Esquec. Ponto</span><strong>${totalPonto}</strong></div>
+      <div class="rp-kpi-item"><span>Retroativos</span><strong>${totalRetro}</strong></div>
+    </div>
+
+    <div class="rp-table-wrap">
+      <table class="rp-table">
+        <thead>
+          <tr>
+            <th>Protocolo</th>
+            <th>Colaborador</th>
+            <th>Período / Detalhes</th>
+            <th>Solicitante</th>
+            <th>Status Aval</th>
+            <th>Status E-mail</th>
+          </tr>
+        </thead>
+        <tbody>${linhas}</tbody>
+      </table>
+    </div>
 
     <div class="rp-footer">
-      <div>
-        <strong>Portal de Compensas & Ponto • Ellca</strong><br>
-        Documento gerado eletronicamente para comprovação, conferência e envio ao RH.
-      </div>
+      <div>Documento gerado eletronicamente pelo Portal de Compensas & Ponto • Ellca.</div>
       <div class="rp-signature">
-        <div class="rp-signature-line">${escapeHtml(USUARIO_ATUAL ? USUARIO_ATUAL.nome : 'Responsável')}</div>
-        <span>${escapeHtml(USUARIO_ATUAL ? USUARIO_ATUAL.funcao : '')}</span>
+        <div class="rp-signature-line">${escapeHtml(usuarioLogado.nome)}</div>
+        <div>${escapeHtml(usuarioLogado.funcao)}</div>
       </div>
     </div>
   `;
 }
 
-function gerarNomeArquivoPdf() {
-  const hoje = new Date().toISOString().slice(0, 10);
-  if (RELATORIO_UNICO_ID) {
-    return `Documento_${RELATORIO_UNICO_ID}_Ellca_${hoje}.pdf`;
+// Carrega e armazena em cache o logotipo em Base64 para acelerar a geração de PDFs
+async function obterLogoBase64ComCache() {
+  if (logoBase64Cache !== null) return logoBase64Cache;
+  try {
+    const resp = await fetch('ellca_logo.png');
+    if (!resp.ok) {
+      logoBase64Cache = '';
+      return '';
+    }
+    const blob = await resp.blob();
+    logoBase64Cache = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result || '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(blob);
+    });
+    return logoBase64Cache;
+  } catch (_) {
+    logoBase64Cache = '';
+    return '';
   }
-  return `Relatorio_Compensas_Ponto_Ellca_${hoje}.pdf`;
 }
 
-// Garante que a biblioteca jsPDF esteja disponível (carrega via CDN se ainda não existir)
-function garantirJsPdfCarregado() {
-  if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
-    return Promise.resolve(window.jspdf.jsPDF);
-  }
-  if (typeof window.jsPDF === 'function') {
-    return Promise.resolve(window.jsPDF);
+async function gerarDocumentoJsPDF() {
+  const { jsPDF } = window.jspdf || {};
+  if (!jsPDF) {
+    window.print();
+    return null;
   }
 
-  return new Promise((resolve) => {
-    const existente = document.querySelector('script[data-jspdf-auto="1"]');
-    if (existente) {
-      existente.addEventListener('load', () => {
-        resolve((window.jspdf && window.jspdf.jsPDF) || window.jsPDF || null);
-      }, { once: true });
-      existente.addEventListener('error', () => resolve(null), { once: true });
-      return;
+  const lista = obterRegistrosFiltradosRelatorio();
+  if (lista.length === 0) {
+    mostrarToast('Nenhum registro para gerar PDF.');
+    return null;
+  }
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const logoBase64 = await obterLogoBase64ComCache();
+
+  // Cabeçalho executivo
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 210, 28, 'F');
+
+  if (logoBase64) {
+    try {
+      doc.addImage(logoBase64, 'PNG', 14, 5, 18, 18);
+    } catch (_) {}
+  }
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text('Portal de Compensas & Ponto • Ellca', logoBase64 ? 36 : 14, 13);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text(`Emitido em ${new Date().toLocaleString('pt-BR')} por ${usuarioLogado.nome}`, logoBase64 ? 36 : 14, 20);
+
+  let y = 36;
+  doc.setTextColor(15, 23, 42);
+
+  lista.forEach((item, idx) => {
+    if (y > 262) {
+      doc.addPage();
+      y = 18;
     }
 
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-    s.async = true;
-    s.dataset.jspdfAuto = '1';
-    s.onload = () => resolve((window.jspdf && window.jspdf.jsPDF) || window.jsPDF || null);
-    s.onerror = () => resolve(null);
-    document.head.appendChild(s);
-  });
-}
-
-// Carrega o logotipo em um <canvas> para embutir no PDF como PNG base64
-async function carregarLogoParaPdf(url) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width || 120;
-        canvas.height = img.naturalHeight || img.height || 120;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        resolve({
-          dataUrl: canvas.toDataURL('image/png'),
-          format: 'PNG',
-          ratio: canvas.width / (canvas.height || 1)
-        });
-      } catch (e) {
-        resolve(null);
-      }
-    };
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
-
-// Constrói e retorna a instância pronta do documento jsPDF (A4 com rodapé e assinatura fixos)
-async function construirDocumentoJsPdf() {
-  const JsPdfCtor = await garantirJsPdfCarregado();
-  if (!JsPdfCtor) {
-    throw new Error('Biblioteca jsPDF não pôde ser carregada. Verifique sua conexão com a internet.');
-  }
-
-  atualizarPreviewRelatorio();
-  const lista = obterRegistrosRelatorio();
-
-  const doc = new JsPdfCtor({
-    unit: 'mm',
-    format: 'a4',
-    orientation: 'portrait'
-  });
-
-  const pageWidth = doc.internal.pageSize.getWidth();   // 210 mm
-  const pageHeight = doc.internal.pageSize.getHeight(); // 297 mm
-  const marginX = 14;
-  const marginTop = 14;
-  const marginBottom = 14;
-  const contentWidth = pageWidth - marginX * 2;
-  const footerHeight = 26; // Área reservada para rodapé + assinatura em todas as páginas
-  const maxContentY = pageHeight - marginBottom - footerHeight;
-
-  const agora = new Date();
-  const dataEmissao = `${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-  const emitidoPor = (USUARIO_ATUAL && USUARIO_ATUAL.nome) ? USUARIO_ATUAL.nome : 'Responsável';
-  const funcaoEmitente = (USUARIO_ATUAL && USUARIO_ATUAL.funcao) ? USUARIO_ATUAL.funcao : '';
-
-  const logoInfo = await carregarLogoParaPdf('ellca_logo.png');
-
-  // Desenha rodapé + bloco de assinatura no rodapé da página atual
-  function desenharRodapeEAssinatura(numeroPagina, totalPaginas) {
-    const baseY = pageHeight - marginBottom - 16;
-
+    const ehRetro = ehRegistroRetroativo(item);
     doc.setDrawColor(203, 213, 225);
-    doc.setLineWidth(0.35);
-    doc.line(marginX, baseY - 4, pageWidth - marginX, baseY - 4);
-
-    // Lado esquerdo: identificação institucional e numeração
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text('Portal de Compensas & Ponto • Ellca', marginX, baseY + 1);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Documento gerado eletronicamente para comprovação, conferência e envio ao RH.', marginX, baseY + 5.5);
-    doc.text(`Página ${numeroPagina} de ${totalPaginas}`, marginX, baseY + 10);
-
-    // Lado direito: linha e dados da assinatura
-    const sigWidth = 68;
-    const sigX = pageWidth - marginX - sigWidth;
-    const sigLineY = baseY + 5.5;
-
-    doc.setDrawColor(51, 65, 85);
-    doc.setLineWidth(0.35);
-    doc.line(sigX, sigLineY, sigX + sigWidth, sigLineY);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(15, 23, 42);
-    const nomeAssinatura = doc.splitTextToSize(emitidoPor, sigWidth)[0] || emitidoPor;
-    doc.text(nomeAssinatura, sigX + sigWidth / 2, sigLineY + 4, { align: 'center' });
-
-    if (funcaoEmitente) {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
-      doc.setTextColor(100, 116, 139);
-      const cargoAssinatura = doc.splitTextToSize(funcaoEmitente, sigWidth)[0] || funcaoEmitente;
-      doc.text(cargoAssinatura, sigX + sigWidth / 2, sigLineY + 8, { align: 'center' });
-    }
-  }
-
-  // Desenha o cabeçalho institucional no topo da página
-  function desenharCabecalho(tituloDoc, subBadge) {
-    const bannerH = 22;
-
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.35);
-    doc.roundedRect(marginX, marginTop, contentWidth, bannerH, 2, 2, 'FD');
-
-    let textStartX = marginX + 4;
-    if (logoInfo && logoInfo.dataUrl) {
-      const boxSize = 14;
-      const drawW = logoInfo.ratio >= 1 ? boxSize : boxSize * logoInfo.ratio;
-      const drawH = logoInfo.ratio >= 1 ? boxSize / logoInfo.ratio : boxSize;
-      doc.addImage(
-        logoInfo.dataUrl,
-        logoInfo.format,
-        marginX + 4 + (boxSize - drawW) / 2,
-        marginTop + 4 + (boxSize - drawH) / 2,
-        drawW,
-        drawH
-      );
-      textStartX = marginX + 21;
-    } else {
-      doc.setFillColor(29, 78, 216);
-      doc.roundedRect(marginX + 4, marginTop + 4, 14, 14, 2, 2, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.setTextColor(255, 255, 255);
-      doc.text('E', marginX + 11, marginTop + 13.5, { align: 'center' });
-      textStartX = marginX + 21;
-    }
-
-    const metaColW = 58;
-    const metaX = pageWidth - marginX - metaColW - 3;
-    const titleMaxW = metaX - textStartX - 3;
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(15, 23, 42);
-    const tituloLinhas = doc.splitTextToSize(tituloDoc, titleMaxW).slice(0, 2);
-    doc.text(tituloLinhas, textStartX, marginTop + 8.5);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Ellca • Controle de Frequência e Folgas Compensatórias', textStartX, marginTop + 17.5);
-
-    doc.setFillColor(219, 234, 254);
-    doc.roundedRect(metaX + metaColW - 38, marginTop + 3, 38, 5, 1, 1, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.setTextColor(30, 64, 175);
-    doc.text(subBadge.toUpperCase(), metaX + metaColW - 19, marginTop + 6.4, { align: 'center' });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.2);
-    doc.setTextColor(51, 65, 85);
-    doc.text(`Emissão: ${dataEmissao}`, pageWidth - marginX - 3, marginTop + 12.5, { align: 'right' });
-    const emitidoLinhas = doc.splitTextToSize(`Por: ${emitidoPor}`, metaColW);
-    doc.text(emitidoLinhas[0] || `Por: ${emitidoPor}`, pageWidth - marginX - 3, marginTop + 17, { align: 'right' });
-
-    return marginTop + bannerH + 6;
-  }
-
-  const isDocUnico = Boolean(RELATORIO_UNICO_ID && lista.length === 1);
-
-  if (isDocUnico) {
-    // ------------------------------------------------------------------------
-    // MODO A: FICHA / DOCUMENTO INDIVIDUAL DE UM PROTOCOLO
-    // ------------------------------------------------------------------------
-    const reg = lista[0];
-    const ehPonto = reg.tipoRegistro === 'PONTO';
-    let y = desenharCabecalho(
-      `Documento Individual — ${reg.id}`,
-      ehPonto ? 'Esquecimento de Ponto' : 'Compensa / Folga'
-    );
-
-    const dataRef = ehPonto
-      ? `${reg.dataInicio || '-'}${reg.horarioInformado ? ' às ' + reg.horarioInformado : ''}`
-      : (reg.dataInicio === reg.dataFim ? (reg.dataInicio || '-') : `${reg.dataInicio || '-'} até ${reg.dataFim || '-'}`);
-
-    const detalheExtra = ehPonto
-      ? `${reg.tipoMarcacao || '-'}`
-      : `${reg.qtdDias || '-'} dia(s) • ${reg.periodo || '-'}`;
-
-    const avalTexto = ehPonto ? 'Dispensado' : (reg.statusAval || 'Pendente');
-    const emailTexto = reg.statusEmail || 'Pendente';
-
-    const campos = [
-      { label: 'COLABORADOR', valor: `${reg.colabNome || '-'} (Mat. ${reg.colabMatricula || '-'})`, full: false },
-      { label: 'DATA DE REGISTRO', valor: reg.dataRegistro || '-', full: false },
-      { label: ehPonto ? 'DATA / HORÁRIO DA OCORRÊNCIA' : 'PERÍODO DA COMPENSA', valor: dataRef, full: false },
-      { label: ehPonto ? 'MARCAÇÃO ESQUECIDA' : 'QUANTIDADE E PERÍODO', valor: detalheExtra, full: false },
-      { label: 'SOLICITANTE', valor: `${reg.solicitanteNome || '-'}${reg.solicitanteFuncao ? ' (' + reg.solicitanteFuncao + ')' : ''}`, full: false },
-      { label: 'SITUAÇÃO ATUAL (AVAL / E-MAIL RH)', valor: `${avalTexto} • ${emailTexto}`, full: false },
-      { label: 'JUSTIFICATIVA / OBSERVAÇÃO', valor: reg.observacao || 'Sem observação registrada.', full: true }
-    ];
-
-    if (reg.avaliadoPor) {
-      campos.push({
-        label: 'AVALIADO POR',
-        valor: `${reg.avaliadoPor}${reg.dataAval ? ' • ' + reg.dataAval : ''}${reg.obsAval ? ' | Obs: ' + reg.obsAval : ''}`,
-        full: false
-      });
-    }
-    if (reg.enviadoPor) {
-      campos.push({
-        label: 'E-MAIL REGISTRADO POR',
-        valor: `${reg.enviadoPor}${reg.dataEmail ? ' • ' + reg.dataEmail : ''}`,
-        full: false
-      });
-    }
+    doc.setFillColor(idx % 2 === 0 ? 248 : 255, 250, 252);
+    doc.roundedRect(14, y, 182, 24, 2, 2, 'FD');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(`Documento Individual de Registro — Protocolo ${reg.id}`, marginX, y);
-    y += 5;
+    doc.text(`${item.id}${ehRetro ? ' [RETROATIVA]' : ''} • ${item.colabNome} (Mat. ${item.colabMatricula})`, 17, y + 6);
 
-    const gapX = 4;
-    const gapY = 4;
-    const colW = (contentWidth - gapX) / 2;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.text(`Data/Período: ${item.dataInicio} (${item.qtdDias} • ${item.periodo || '-'}) | Aval: ${item.statusAval} | E-mail: ${item.statusEmail}`, 17, y + 12);
 
-    let i = 0;
-    while (i < campos.length) {
-      const atual = campos[i];
-      const proximo = (!atual.full && i + 1 < campos.length && !campos[i + 1].full) ? campos[i + 1] : null;
+    const obsLimpa = doc.splitTextToSize(`Solicitante: ${item.solicitanteNome} — Obs: ${item.observacao}`, 175);
+    doc.text(obsLimpa[0] || '', 17, y + 18);
 
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      const linhasAtual = doc.splitTextToSize(String(atual.valor), (atual.full ? contentWidth : colW) - 6);
-      const hAtual = Math.max(13, 6.5 + linhasAtual.length * 4.2);
-
-      let linhasProx = [];
-      let hProx = 0;
-      if (proximo) {
-        linhasProx = doc.splitTextToSize(String(proximo.valor), colW - 6);
-        hProx = Math.max(13, 6.5 + linhasProx.length * 4.2);
-      }
-
-      const rowH = Math.max(hAtual, hProx);
-
-      if (y + rowH > maxContentY) {
-        doc.addPage();
-        y = desenharCabecalho(`Documento Individual — ${reg.id} (cont.)`, 'Continuação');
-      }
-
-      const boxW1 = atual.full ? contentWidth : colW;
-      doc.setFillColor(255, 255, 255);
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.3);
-      doc.roundedRect(marginX, y, boxW1, rowH, 1.5, 1.5, 'FD');
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.8);
-      doc.setTextColor(100, 116, 139);
-      doc.text(atual.label, marginX + 3, y + 4.2);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text(linhasAtual, marginX + 3, y + 8.5);
-
-      if (proximo) {
-        const boxX2 = marginX + colW + gapX;
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(203, 213, 225);
-        doc.roundedRect(boxX2, y, colW, rowH, 1.5, 1.5, 'FD');
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.setTextColor(100, 116, 139);
-        doc.text(proximo.label, boxX2 + 3, y + 4.2);
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(15, 23, 42);
-        doc.text(linhasProx, boxX2 + 3, y + 8.5);
-        i += 2;
-      } else {
-        i += 1;
-      }
-
-      y += rowH + gapY;
-    }
-  } else {
-    // ------------------------------------------------------------------------
-    // MODO B: RELATÓRIO CONSOLIDADO COM KPIS E TABELA PAGINADA
-    // ------------------------------------------------------------------------
-    const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
-    const tituloModelo = modelo === 'SOLICITACAO'
-      ? 'Comprovante de Solicitação de Compensa / Registro'
-      : (modelo === 'ENVIO_EMAIL'
-        ? 'Relatório para Envio de E-mail ao RH / Ponto'
-        : 'Relatório de Status — Compensas & Ponto');
-    const badgeModelo = modelo === 'SOLICITACAO'
-      ? 'Comprovante do Solicitante'
-      : (modelo === 'ENVIO_EMAIL' ? 'Fila de Envio de E-mail' : 'Status Operacional');
-
-    let y = desenharCabecalho(tituloModelo, badgeModelo);
-
-    const totReg = lista.length;
-    const totComp = lista.filter(s => s.tipoRegistro === 'COMPENSA').length;
-    const totPonto = lista.filter(s => s.tipoRegistro === 'PONTO').length;
-    const totDias = lista
-      .filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval !== 'Não Autorizado')
-      .reduce((acc, s) => acc + (parseFloat(String(s.qtdDias).replace(',', '.')) || 0), 0);
-
-    const kpiGap = 3;
-    const kpiW = (contentWidth - kpiGap * 3) / 4;
-    const kpis = [
-      { label: 'TOTAL LISTADO', val: String(totReg) },
-      { label: 'COMPENSAS', val: String(totComp) },
-      { label: 'ESQUEC. PONTO', val: String(totPonto) },
-      { label: 'DIAS COMPENSA', val: String(totDias) }
-    ];
-
-    kpis.forEach((k, idx) => {
-      const kx = marginX + idx * (kpiW + kpiGap);
-      doc.setFillColor(248, 250, 252);
-      doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(kx, y, kpiW, 12, 1.5, 1.5, 'FD');
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text(k.label, kx + 2.5, y + 4);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.setTextColor(15, 23, 42);
-      doc.text(k.val, kx + 2.5, y + 9.5);
-    });
-    y += 16;
-
-    const colunas = [
-      { titulo: 'Tipo / ID', w: 25 },
-      { titulo: 'Colaborador', w: 38 },
-      { titulo: 'Data / Detalhes', w: 34 },
-      { titulo: 'Justificativa / Solicitante', w: 43 },
-      { titulo: 'Aval', w: 21 },
-      { titulo: 'E-mail RH', w: contentWidth - (25 + 38 + 34 + 43 + 21) }
-    ];
-
-    function desenharCabecalhoTabela(posY) {
-      doc.setFillColor(30, 58, 138);
-      doc.rect(marginX, posY, contentWidth, 6.5, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.2);
-      doc.setTextColor(255, 255, 255);
-
-      let cx = marginX + 1.5;
-      colunas.forEach(col => {
-        doc.text(col.titulo, cx, posY + 4.3);
-        cx += col.w;
-      });
-      return posY + 6.5;
-    }
-
-    y = desenharCabecalhoTabela(y);
-
-    if (lista.length === 0) {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text('Nenhum registro encontrado para os critérios selecionados.', marginX + contentWidth / 2, y + 8, { align: 'center' });
-    } else {
-      lista.forEach((s, idx) => {
-        const ehPonto = s.tipoRegistro === 'PONTO';
-        const c0 = `${ehPonto ? 'Ponto' : 'Compensa'}\n${s.id || ''}`;
-        const c1 = `${s.colabNome || ''}\nMat: ${s.colabMatricula || ''}`;
-        const c2 = ehPonto
-          ? `${s.dataInicio || ''}\n${s.tipoMarcacao || ''}${s.horarioInformado ? ' • ' + s.horarioInformado : ''}`
-          : `${s.dataInicio === s.dataFim ? (s.dataInicio || '') : `${s.dataInicio || ''} a ${s.dataFim || ''}`}\n${s.qtdDias || ''}d • ${s.periodo || ''}`;
-        const c3 = `${s.observacao || ''}\nSolic.: ${s.solicitanteNome || ''}`;
-        const c4 = ehPonto ? 'Dispensado' : (s.statusAval || 'Pendente');
-        const c5 = s.statusEmail || 'Pendente';
-
-        const textos = [c0, c1, c2, c3, c4, c5];
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.2);
-
-        const linhasPorColuna = textos.map((t, ci) =>
-          doc.splitTextToSize(String(t), colunas[ci].w - 3)
-        );
-        const maxLinhas = Math.max(...linhasPorColuna.map(arr => arr.length), 1);
-        const rowH = Math.max(8.5, maxLinhas * 3.3 + 2.5);
-
-        if (y + rowH > maxContentY) {
-          doc.addPage();
-          y = desenharCabecalho(`${tituloModelo} (cont.)`, badgeModelo);
-          y = desenharCabecalhoTabela(y);
-        }
-
-        if (idx % 2 === 1) {
-          doc.setFillColor(248, 250, 252);
-          doc.rect(marginX, y, contentWidth, rowH, 'F');
-        }
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(0.2);
-        doc.line(marginX, y + rowH, marginX + contentWidth, y + rowH);
-
-        let cx = marginX + 1.5;
-        linhasPorColuna.forEach((linhas, ci) => {
-          doc.setFont('helvetica', ci === 0 || ci === 1 ? 'bold' : 'normal');
-          doc.setFontSize(7.2);
-          doc.setTextColor(15, 23, 42);
-          doc.text(linhas, cx, y + 3.5);
-          cx += colunas[ci].w;
-        });
-
-        y += rowH;
-      });
-    }
-  }
-
-  // Insere o rodapé e o campo de assinatura em todas as páginas geradas
-  const totalPaginas = doc.internal.getNumberOfPages();
-  for (let p = 1; p <= totalPaginas; p++) {
-    doc.setPage(p);
-    desenharRodapeEAssinatura(p, totalPaginas);
-  }
+    y += 28;
+  });
 
   return doc;
 }
 
-// Mantém compatibilidade com o botão de compartilhar arquivo PDF
-async function gerarBlobPdfRelatorio() {
-  const doc = await construirDocumentoJsPdf();
-  return doc ? doc.output('blob') : null;
-}
-
-function imprimirOuSalvarPdfNativo() {
-  mostrarToast('Abrindo janela de impressão / Salvar como PDF...');
-  setTimeout(() => window.print(), 120);
-}
-
-// Faz o download direto do arquivo .pdf sem abrir a janela de impressão
 async function baixarRelatorioPdf() {
   const btn = document.getElementById('btnBaixarPdf');
-  const htmlOrig = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = '<span>Gerando PDF...</span>';
-
   try {
-    const doc = await construirDocumentoJsPdf();
-    const nomeArquivo = gerarNomeArquivoPdf();
-    doc.save(nomeArquivo);
-    mostrarToast('PDF baixado com sucesso!');
-  } catch (err) {
-    console.error('Erro ao gerar PDF direto:', err);
-    alert(err.message || 'Não foi possível gerar o PDF direto.');
+    const doc = await gerarDocumentoJsPDF();
+    if (doc) {
+      doc.save(`Relatorio_Compensas_Ellca_${obterDataHojeISO()}.pdf`);
+      mostrarToast('PDF gerado e baixado com sucesso!');
+    }
   } finally {
     btn.disabled = false;
-    btn.innerHTML = htmlOrig;
   }
 }
 
-// Formata um resumo em texto para WhatsApp ou área de transferência
-function montarTextoResumoRelatorio() {
-  const lista = obterRegistrosRelatorio();
-  const hoje = new Date().toLocaleDateString('pt-BR');
-  const totComp = lista.filter(s => s.tipoRegistro === 'COMPENSA').length;
-  const totPonto = lista.filter(s => s.tipoRegistro === 'PONTO').length;
+async function compartilharPdfNativo() {
+  const doc = await gerarDocumentoJsPDF();
+  if (!doc) return;
 
-  const linhas = lista.slice(0, 25).map(s => {
-    const tipo = s.tipoRegistro === 'PONTO' ? 'Ponto' : 'Compensa';
-    const data = s.dataInicio === s.dataFim ? s.dataInicio : `${s.dataInicio} a ${s.dataFim}`;
-    const status = s.tipoRegistro === 'PONTO' ? s.statusEmail : `${s.statusAval} / ${s.statusEmail}`;
-    return `• [${tipo}] ${s.colabNome} (${s.colabMatricula}) — ${data} | ${status}`;
-  }).join('\n');
+  const blob = doc.output('blob');
+  const arquivo = new File([blob], `Relatorio_Compensas_Ellca_${obterDataHojeISO()}.pdf`, { type: 'application/pdf' });
 
-  const extra = lista.length > 25 ? `\n... e mais ${lista.length - 25} registro(s).` : '';
+  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+    try {
+      await navigator.share({
+        title: 'Relatório de Compensas & Ponto - Ellca',
+        text: 'Segue o relatório atualizado do Portal de Compensas & Ponto.',
+        files: [arquivo]
+      });
+      return;
+    } catch (_) {}
+  }
 
-  return `*RELATÓRIO COMPENSAS & PONTO — ELLCA*\n` +
-         `Emissão: ${hoje} | Por: ${USUARIO_ATUAL ? USUARIO_ATUAL.nome : '-'}\n` +
-         `Total: ${lista.length} (${totComp} Compensas | ${totPonto} Esquec. Ponto)\n\n` +
-         `${linhas || 'Nenhum registro no filtro.'}${extra}`;
+  doc.save(`Relatorio_Compensas_Ellca_${obterDataHojeISO()}.pdf`);
+  mostrarToast('PDF baixado (compartilhamento direto não suportado neste navegador).');
+}
+
+function gerarTextoResumoRelatorio() {
+  const lista = obterRegistrosFiltradosRelatorio();
+  const linhas = lista.slice(0, 15).map(r =>
+    `• ${r.id}${ehRegistroRetroativo(r) ? ' [Retroativa]' : ''}: ${r.colabNome} (${r.dataInicio}) - ${r.statusAval}`
+  );
+  return `*Portal de Compensas & Ponto • Ellca*\nTotal: ${lista.length} registro(s)\n\n${linhas.join('\n')}`;
 }
 
 async function copiarResumoRelatorio() {
   try {
-    await navigator.clipboard.writeText(montarTextoResumoRelatorio());
-    mostrarToast('Resumo executivo copiado para a área de transferência!');
-  } catch (err) {
-    alert('Não foi possível copiar automaticamente.');
+    await navigator.clipboard.writeText(gerarTextoResumoRelatorio());
+    mostrarToast('Resumo copiado para a área de transferência!');
+  } catch (_) {
+    mostrarToast('Não foi possível copiar o resumo.');
   }
 }
 
 function compartilharViaWhatsApp() {
-  const texto = encodeURIComponent(montarTextoResumoRelatorio());
-  window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener');
+  const texto = encodeURIComponent(gerarTextoResumoRelatorio());
+  window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener,noreferrer');
 }
 
-// Compartilha o arquivo PDF via menu nativo do sistema (quando suportado) ou faz download
-async function compartilharPdfNativo() {
-  const btn = document.getElementById('btnCompartilharPdf');
-  const htmlOrig = btn ? btn.innerHTML : '';
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = '<span>Preparando PDF...</span>';
-  }
-
-  try {
-    const blob = await gerarBlobPdfRelatorio();
-    if (!blob || blob.size < 200) {
-      if (navigator.share) {
-        await navigator.share({
-          title: 'Relatório Compensas & Ponto — Ellca',
-          text: montarTextoResumoRelatorio()
-        });
-      } else {
-        imprimirOuSalvarPdfNativo();
-      }
-      return;
-    }
-
-    const nomeArquivo = gerarNomeArquivoPdf();
-    const arquivo = new File([blob], nomeArquivo, { type: 'application/pdf' });
-
-    if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-      await navigator.share({
-        title: 'Relatório Compensas & Ponto — Ellca',
-        text: 'Segue em anexo o relatório executivo de Compensas e Esquecimento de Ponto (Ellca).',
-        files: [arquivo]
-      });
-      mostrarToast('Relatório PDF compartilhado!');
-    } else {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = nomeArquivo;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      mostrarToast('PDF gerado e baixado! Anexe no WhatsApp ou E-mail.');
-    }
-  } catch (err) {
-    if (err && err.name !== 'AbortError') {
-      await baixarRelatorioPdf();
-    }
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = htmlOrig;
-    }
-  }
+function compartilharRelatorioRapido() {
+  registroIndividualSelecionado = null;
+  const texto = encodeURIComponent(gerarTextoResumoRelatorio());
+  window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener,noreferrer');
 }
 
-async function compartilharRelatorioRapido() {
-  abrirModalRelatorio();
-  await new Promise(r => setTimeout(r, 180));
-  await compartilharPdfNativo();
+// =========================================================================
+// 11. COMUNICAÇÃO COM GOOGLE APPS SCRIPT E UTILITÁRIOS
+// =========================================================================
+async function chamarApi(payload) {
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return response.json();
 }
 
+function normalizarTexto(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
-// ============================================================================
-// 7. RESTAURAÇÃO DE SESSÃO AO RECARREGAR A PÁGINA
-// ============================================================================
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
-(async function restaurarSessao() {
-  const salvo = localStorage.getItem('ellca_compensas_user');
-  if (!salvo) return;
-  try {
-    USUARIO_ATUAL = JSON.parse(salvo);
-    iniciarPainel();
-    const res = await chamarApi('atualizarDadosPainel');
-    LISTA_EFETIVO = res.efetivo || [];
-    LISTA_SOLICITACOES = res.solicitacoes || [];
-    renderizarTudo();
-  } catch (err) {
-    localStorage.removeItem('ellca_compensas_user');
+function formatarDataBR(isoDate) {
+  if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+  const [ano, mes, dia] = isoDate.split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+function extrairPrimeiraDataISO(textoData) {
+  const str = String(textoData || '').trim();
+  const matchBR = str.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if (matchBR) {
+    return `${matchBR[3]}-${matchBR[2]}-${matchBR[1]}`;
   }
-})();
+  const matchISO = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (matchISO) {
+    return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
+  }
+  return '';
+}
+
+let toastTimer = null;
+function mostrarToast(mensagem) {
+  const el = document.getElementById('toast');
+  el.textContent = mensagem;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+}
