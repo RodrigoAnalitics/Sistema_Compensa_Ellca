@@ -1,14 +1,18 @@
-// =========================================================
-// CONTROLE DOS 2 TEMAS (DARK EXECUTIVO / LIGHT CLEAN)
-// =========================================================
+// ============================================================================
+// 1. CONTROLE DE TEMAS (DARK EXECUTIVO & LIGHT CLEAN)
+// ============================================================================
+
+// Ícones SVG em string para alternar entre sol (quando está no escuro) e lua (quando está no claro)
 const ICONE_SOL = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
 const ICONE_LUA = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>';
 
+// Aplica o tema escolhido no <html> e salva a preferência no localStorage
 function aplicarTema(tema) {
   const temaValido = tema === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', temaValido);
   localStorage.setItem('ellca_compensas_theme', temaValido);
 
+  // Atualiza todos os botões de tema da tela (login e painel)
   document.querySelectorAll('.theme-icon').forEach(el => {
     el.innerHTML = temaValido === 'dark' ? ICONE_SOL : ICONE_LUA;
   });
@@ -17,26 +21,31 @@ function aplicarTema(tema) {
   });
 }
 
+// Alterna entre 'dark' e 'light'
 function alternarTema() {
   const atual = document.documentElement.getAttribute('data-theme') || 'dark';
   aplicarTema(atual === 'dark' ? 'light' : 'dark');
 }
 
-// Inicializa tema salvo imediatamente
+// Executa já no carregamento do script para evitar "piscar" o tema errado
 aplicarTema(localStorage.getItem('ellca_compensas_theme') || 'dark');
 
-// =========================================================
-// CONFIGURAÇÃO DA API E LÓGICA DO PORTAL (INTACTA)
-// =========================================================
+
+// ============================================================================
+// 2. ESTADO GLOBAL E COMUNICAÇÃO COM O BACKEND (GOOGLE APPS SCRIPT)
+// ============================================================================
+
+// URL do Web App publicado no Google Apps Script
 const API_URL = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec';
 
-let USUARIO_ATUAL = null;
-let LISTA_EFETIVO = [];
-let LISTA_SOLICITACOES = [];
-const ACOES_EM_ANDAMENTO = new Set();
-let REGISTRO_MODAL_ATUAL = null;
-let RELATORIO_UNICO_ID = null;
+let USUARIO_ATUAL = null;       // Dados do usuário autenticado ({ nome, email, funcao })
+let LISTA_EFETIVO = [];        // Lista de colaboradores carregada da planilha
+let LISTA_SOLICITACOES = [];   // Lista de compensas e esquecimentos de ponto
+const ACOES_EM_ANDAMENTO = new Set(); // Evita clique duplo simultâneo no mesmo ID
+let REGISTRO_MODAL_ATUAL = null;      // Guarda o registro aberto no modal de e-mail
+let RELATORIO_UNICO_ID = null;        // Quando preenchido, gera documento de apenas 1 linha
 
+// Exibe uma notificação temporária no canto inferior direito
 function mostrarToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -45,6 +54,7 @@ function mostrarToast(msg) {
   el._timer = setTimeout(() => el.classList.add('hidden'), 3500);
 }
 
+// Remove acentos e coloca em minúsculas para facilitar buscas e comparações
 function normalizarTexto(txt) {
   return String(txt || '')
     .toLowerCase()
@@ -52,22 +62,28 @@ function normalizarTexto(txt) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+// Classifica o cargo do usuário em 3 níveis de permissão no sistema
 function normalizarPerfil(funcao) {
   const f = normalizarTexto(funcao);
   if (f.includes('admin')) return 'ADMIN';
-  if (f.includes('gerente') || f.includes('gerencia') || f.includes('coordenador') || f.includes('coordenacao')) return 'APROVADOR';
+  if (f.includes('gerente') || f.includes('gerencia') || f.includes('coordenador') || f.includes('coordenacao')) {
+    return 'APROVADOR';
+  }
   return 'SOLICITANTE';
 }
 
+// Apenas Gerência, Coordenação ou Admin podem autorizar/recusar aval e gerir e-mail
 function podeGerirAvalEEmail(perfil) {
   return perfil === 'APROVADOR' || perfil === 'ADMIN';
 }
 
+// Supervisores e Fiscais enxergam apenas os registros que eles mesmos lançaram
 function ehRestritoSupervisorOuFiscal(funcao) {
   const f = normalizarTexto(funcao);
   return f.includes('supervisor') || f.includes('fiscal');
 }
 
+// Verifica se um registro pertence ao usuário logado (por e-mail ou nome)
 function registroPertenceAoUsuario(s, usuario) {
   if (!usuario) return true;
   const emailUser = normalizarTexto(usuario.email).trim();
@@ -79,6 +95,7 @@ function registroPertenceAoUsuario(s, usuario) {
   return Boolean(nomeUser && nomeReg && nomeUser === nomeReg);
 }
 
+// Retorna os registros que o usuário atual tem permissão de visualizar
 function obterRegistrosVisiveisAoUsuario() {
   if (!USUARIO_ATUAL) return LISTA_SOLICITACOES;
   if (ehRestritoSupervisorOuFiscal(USUARIO_ATUAL.funcao)) {
@@ -87,6 +104,8 @@ function obterRegistrosVisiveisAoUsuario() {
   return LISTA_SOLICITACOES;
 }
 
+// Função genérica para enviar ações (POST) ao Google Apps Script
+// Usa 'text/plain' para evitar preflight CORS desnecessário no Apps Script
 async function chamarApi(action, payload = {}) {
   const resp = await fetch(API_URL, {
     method: 'POST',
@@ -98,7 +117,12 @@ async function chamarApi(action, payload = {}) {
   return json;
 }
 
-// ALTERNAR ABAS DO FORMULÁRIO
+
+// ============================================================================
+// 3. FORMULÁRIOS E INTERFACE DE LOGIN
+// ============================================================================
+
+// Alterna entre o formulário de Compensa ('COMPENSA') e Esquecimento de Ponto ('PONTO')
 function alternarModoFormulario(modo) {
   const tabCompensa = document.getElementById('tabCompensa');
   const tabPonto = document.getElementById('tabPonto');
@@ -118,10 +142,10 @@ function alternarModoFormulario(modo) {
   }
 }
 
-// MOSTRAR / OCULTAR SENHA
 const SVG_OLHO_ABERTO = '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>';
 const SVG_OLHO_FECHADO = '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" x2="22" y1="2" y2="22"></line>';
 
+// Alterna o campo de senha entre 'password' (oculto) e 'text' (visível)
 function alternarVisibilidadeSenha() {
   const input = document.getElementById('loginMatricula');
   const icone = document.getElementById('iconeOlhoSenha');
@@ -133,10 +157,11 @@ function alternarVisibilidadeSenha() {
   btn.setAttribute('aria-label', mostrando ? 'Mostrar senha' : 'Ocultar senha');
 }
 
-// SALVAR SENHA & BIOMETRIA DO DISPOSITIVO (WEBAUTHN / CREDENTIAL API)
+// Chaves usadas no localStorage para lembrar credenciais e biometria (WebAuthn)
 const STORAGE_CREDENCIAIS = 'ellca_compensas_saved_auth';
 const STORAGE_BIO_ID = 'ellca_compensas_bio_cred_id';
 
+// Preenche e-mail e senha salvos anteriormente neste dispositivo
 function carregarCredenciaisSalvas() {
   try {
     const raw = localStorage.getItem(STORAGE_CREDENCIAIS);
@@ -150,6 +175,7 @@ function carregarCredenciaisSalvas() {
   }
 }
 
+// Salva ou remove credenciais e tenta cadastrar biometria local no dispositivo
 async function salvarCredenciaisNoDispositivo(email, senha) {
   const salvar = document.getElementById('chkSalvarSenha').checked;
   if (!salvar) {
@@ -159,6 +185,7 @@ async function salvarCredenciaisNoDispositivo(email, senha) {
     return;
   }
 
+  // Nota: btoa() é apenas codificação Base64 simples no navegador, não criptografia forte
   localStorage.setItem(STORAGE_CREDENCIAIS, JSON.stringify({
     email,
     senha: btoa(senha)
@@ -179,6 +206,7 @@ async function salvarCredenciaisNoDispositivo(email, senha) {
   await atualizarBotaoBiometria();
 }
 
+// Verifica se o aparelho possui autenticador biométrico (impressão digital, Face ID, Windows Hello)
 async function verificarSuporteBiometria() {
   if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
     return false;
@@ -190,9 +218,10 @@ async function verificarSuporteBiometria() {
   }
 }
 
+// Cria uma credencial WebAuthn vinculada ao dispositivo atual
 async function registrarBiometriaDispositivo(email) {
   if (localStorage.getItem(STORAGE_BIO_ID)) return;
-  if (!window.isSecureContext) return;
+  if (!window.isSecureContext) return; // WebAuthn exige HTTPS ou localhost
   const suporta = await verificarSuporteBiometria();
   if (!suporta) return;
 
@@ -231,6 +260,7 @@ async function registrarBiometriaDispositivo(email) {
   } catch (e) {}
 }
 
+// Exibe o botão de biometria apenas se houver credencial salva e suporte no aparelho
 async function atualizarBotaoBiometria() {
   const btnBio = document.getElementById('btnEntrarBiometria');
   const salvo = localStorage.getItem(STORAGE_CREDENCIAIS);
@@ -244,6 +274,7 @@ async function atualizarBotaoBiometria() {
   }
 }
 
+// Solicita validação biométrica e, se aprovada, submete o formulário de login
 async function entrarComBiometria() {
   const erroBox = document.getElementById('loginErro');
   const btnBio = document.getElementById('btnEntrarBiometria');
@@ -289,7 +320,7 @@ async function entrarComBiometria() {
 carregarCredenciaisSalvas();
 atualizarBotaoBiometria();
 
-// LOGIN
+// Envio do login
 document.getElementById('formLogin').addEventListener('submit', async (e) => {
   e.preventDefault();
   const erroBox = document.getElementById('loginErro');
@@ -320,6 +351,7 @@ document.getElementById('formLogin').addEventListener('submit', async (e) => {
   }
 });
 
+// Troca da tela de login para o painel principal e ajusta título conforme o perfil
 function iniciarPainel() {
   document.getElementById('telaLogin').classList.add('hidden');
   document.getElementById('telaPainel').classList.remove('hidden');
@@ -339,6 +371,7 @@ function iniciarPainel() {
   renderizarTudo();
 }
 
+// Encerra a sessão local e volta para a tela de login
 document.getElementById('btnSair').addEventListener('click', () => {
   localStorage.removeItem('ellca_compensas_user');
   USUARIO_ATUAL = null;
@@ -346,6 +379,7 @@ document.getElementById('btnSair').addEventListener('click', () => {
   document.getElementById('telaLogin').classList.remove('hidden');
 });
 
+// Recarrega efetivo e solicitações diretamente da planilha
 document.getElementById('btnAtualizar').addEventListener('click', async () => {
   const btn = document.getElementById('btnAtualizar');
   btn.disabled = true;
@@ -364,12 +398,18 @@ document.getElementById('btnAtualizar').addEventListener('click', async () => {
   }
 });
 
-// AUTOCOMPLETE REUTILIZÁVEL PARA OS DOIS FORMULÁRIOS
+
+// ============================================================================
+// 4. AUTOCOMPLETE DO EFETIVO E LANÇAMENTO DE REGISTROS
+// ============================================================================
+
+// Configura busca dinâmica por nome ou matrícula em um campo de colaborador
 function configurarAutocomplete(inputId, matId, nomeId, listaId) {
   const inputBusca = document.getElementById(inputId);
   const listaEl = document.getElementById(listaId);
 
   inputBusca.addEventListener('input', () => {
+    // Limpa matrícula/nome ocultos até o usuário clicar em uma opção válida
     document.getElementById(matId).value = '';
     document.getElementById(nomeId).value = '';
     const termo = normalizarTexto(inputBusca.value.trim());
@@ -396,6 +436,7 @@ function configurarAutocomplete(inputId, matId, nomeId, listaId) {
     listaEl.classList.remove('hidden');
   });
 
+  // Preenche os campos ao clicar em um colaborador da lista
   listaEl.addEventListener('click', (e) => {
     const item = e.target.closest('.autocomplete-item');
     if (!item || !item.dataset.mat) return;
@@ -405,6 +446,7 @@ function configurarAutocomplete(inputId, matId, nomeId, listaId) {
     listaEl.classList.add('hidden');
   });
 
+  // Fecha a lista suspensa ao clicar fora dela
   document.addEventListener('click', (e) => {
     if (!inputBusca.contains(e.target) && !listaEl.contains(e.target)) {
       listaEl.classList.add('hidden');
@@ -415,7 +457,7 @@ function configurarAutocomplete(inputId, matId, nomeId, listaId) {
 configurarAutocomplete('buscaColab', 'colabMatricula', 'colabNome', 'listaAutocomplete');
 configurarAutocomplete('buscaColabPonto', 'colabMatriculaPonto', 'colabNomePonto', 'listaAutocompletePonto');
 
-// CÁLCULO AUTOMÁTICO DE DIAS NA COMPENSA
+// Calcula automaticamente a quantidade de dias corridos entre Data Início e Data Fim
 function atualizarQtdDias() {
   const ini = document.getElementById('dataInicio').value;
   const fim = document.getElementById('dataFim').value;
@@ -428,6 +470,7 @@ function atualizarQtdDias() {
     }
   }
 }
+
 document.getElementById('dataInicio').addEventListener('change', () => {
   if (!document.getElementById('dataFim').value) {
     document.getElementById('dataFim').value = document.getElementById('dataInicio').value;
@@ -436,7 +479,7 @@ document.getElementById('dataInicio').addEventListener('change', () => {
 });
 document.getElementById('dataFim').addEventListener('change', atualizarQtdDias);
 
-// ENVIAR NOVA SOLICITAÇÃO DE COMPENSA
+// Envio do formulário de Compensa
 document.getElementById('formSolicitacao').addEventListener('submit', async (e) => {
   e.preventDefault();
   const mat = document.getElementById('colabMatricula').value;
@@ -480,7 +523,7 @@ document.getElementById('formSolicitacao').addEventListener('submit', async (e) 
   }
 });
 
-// ENVIAR NOVO ESQUECIMENTO DE PONTO
+// Envio do formulário de Esquecimento de Ponto
 document.getElementById('formPonto').addEventListener('submit', async (e) => {
   e.preventDefault();
   const mat = document.getElementById('colabMatriculaPonto').value;
@@ -523,13 +566,20 @@ document.getElementById('formPonto').addEventListener('submit', async (e) => {
   }
 });
 
-// REGRAS DE FLUXO E PERMISSÃO
+
+// ============================================================================
+// 5. KPIS, FILTROS, TABELA E AÇÕES DE AVAL / E-MAIL
+// ============================================================================
+
+// Esquecimento de ponto dispensa aval e já vai direto para envio de e-mail;
+// Compensa precisa estar 'Autorizado' antes de ir para e-mail.
 function prontosParaEnvioEmail(s) {
   if (s.statusEmail === 'E-mail Enviado' || s.statusEmail === 'Encerrado') return false;
   if (s.tipoRegistro === 'PONTO') return true;
   return s.statusAval === 'Autorizado';
 }
 
+// Indica se o registro exige alguma decisão/ação do perfil atual
 function exigeAcaoDoPerfil(s, perfil) {
   if (!podeGerirAvalEEmail(perfil)) return false;
   if (s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente') return true;
@@ -537,6 +587,7 @@ function exigeAcaoDoPerfil(s, perfil) {
   return false;
 }
 
+// Escapa caracteres especiais para evitar HTML injection ao montar templates
 function escapeHtml(txt) {
   return String(txt || '')
     .replace(/&/g, '&amp;')
@@ -545,6 +596,7 @@ function escapeHtml(txt) {
     .replace(/"/g, '&quot;');
 }
 
+// Atualiza KPIs superiores, contadores dos pills rápidos e redesenha a tabela
 function renderizarTudo() {
   const baseRegistros = obterRegistrosVisiveisAoUsuario();
   const total = baseRegistros.length;
@@ -594,6 +646,7 @@ function limparFiltrosTabela() {
   renderizarTabela();
 }
 
+// Renderiza as linhas da tabela de acompanhamento com base nos filtros ativos
 function renderizarTabela() {
   const tbody = document.getElementById('tabelaCorpo');
   const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
@@ -663,6 +716,7 @@ function renderizarTabela() {
     const idSafe = escapeHtml(s.id);
     let botoes = '';
 
+    // Botões de Autorizar / Recusar apenas para Compensas pendentes e perfis gestores
     if (podeGerirAvalEEmail(perfil) && !ehPonto && s.statusAval === 'Pendente') {
       botoes += `
         <button type="button" class="btn btn-success btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Autorizado')">${emAndamento ? 'Salvando...' : 'Autorizar'}</button>
@@ -670,6 +724,7 @@ function renderizarTabela() {
       `;
     }
 
+    // Botões de E-mail apenas quando o registro está pronto para envio ao RH
     if (podeGerirAvalEEmail(perfil) && prontosParaEnvioEmail(s)) {
       botoes += `
         <button type="button" class="btn btn-ghost btn-sm" ${disabledAttr} onclick="abrirModalEmail('${idSafe}')">Gerar Texto E-mail</button>
@@ -677,13 +732,10 @@ function renderizarTabela() {
       `;
     }
 
+    // Comprovante individual em formato de documento
     botoes += `
       <button type="button" class="btn btn-report btn-sm" ${disabledAttr} onclick="abrirRelatorioLinha('${idSafe}')">Relatório (Doc)</button>
     `;
-
-    if (!botoes) {
-      botoes = '<span class="meta-sub">Sem ação pendente</span>';
-    }
 
     return `
       <tr>
@@ -723,7 +775,7 @@ document.getElementById('filtroStatus').addEventListener('change', () => {
   renderizarTabela();
 });
 
-// MODAL COM TEXTO PRONTO DO E-MAIL
+// Monta assunto e corpo padronizados para envio de e-mail ao RH
 function abrirModalEmail(id) {
   if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
     alert('Apenas Gerência, Coordenação ou Administrador podem gerenciar o envio de e-mail.');
@@ -805,7 +857,7 @@ document.getElementById('btnConfirmarEnvioModal').addEventListener('click', asyn
   await confirmarEmailEnviado(id, true);
 });
 
-// AÇÕES DE AVAL E E-MAIL
+// Registra autorização ou recusa da compensa na planilha
 async function decidirAval(id, decisao) {
   if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
     alert('Apenas Gerência, Coordenação ou Administrador podem autorizar ou recusar solicitações.');
@@ -837,6 +889,7 @@ async function decidirAval(id, decisao) {
   }
 }
 
+// Marca o registro como 'E-mail Enviado' na planilha
 async function confirmarEmailEnviado(id, pularConfirmacao = false) {
   if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
     alert('Apenas Gerência, Coordenação ou Administrador podem marcar o e-mail como enviado.');
@@ -865,9 +918,12 @@ async function confirmarEmailEnviado(id, pularConfirmacao = false) {
   }
 }
 
-// =========================================================
-// MOTOR DE RELATÓRIO EXECUTIVO PDF & COMPARTILHAMENTO
-// =========================================================
+
+// ============================================================================
+// 6. RELATÓRIO PDF, COMPARTILHAMENTO E CORREÇÃO DA ASSINATURA
+// ============================================================================
+
+// Converte datas em formato DD/MM/YYYY ou YYYY-MM-DD para objeto Date
 function parseDataBrOuIso(str) {
   if (!str) return null;
   const s = String(str).trim();
@@ -881,6 +937,7 @@ function parseDataBrOuIso(str) {
   return null;
 }
 
+// Preenche o seletor de solicitantes no modal de relatório sem duplicar nomes
 function popularFiltroSolicitantesRelatorio() {
   const sel = document.getElementById('relSolicitante');
   if (!sel) return;
@@ -900,6 +957,7 @@ function popularFiltroSolicitantesRelatorio() {
   }
 }
 
+// Ajusta filtros sugeridos ao trocar o modelo do relatório
 function aoMudarModeloRelatorio() {
   const modelo = document.getElementById('relModelo').value;
   const selStatus = document.getElementById('relStatus');
@@ -917,6 +975,7 @@ function aoMudarModeloRelatorio() {
   atualizarPreviewRelatorio();
 }
 
+// Filtra os registros que entram no relatório atual
 function obterRegistrosRelatorio() {
   const baseRegistros = obterRegistrosVisiveisAoUsuario();
 
@@ -962,6 +1021,7 @@ function obterRegistrosRelatorio() {
   });
 }
 
+// Abre o modal de relatório geral sincronizado com os filtros da tabela
 function abrirModalRelatorio() {
   RELATORIO_UNICO_ID = null;
   document.querySelector('.report-config-bar').classList.remove('hidden');
@@ -974,6 +1034,7 @@ function abrirModalRelatorio() {
   document.getElementById('modalRelatorio').classList.remove('hidden');
 }
 
+// Abre o relatório em formato de ficha/comprovante para um único registro
 function abrirRelatorioLinha(id) {
   const reg = LISTA_SOLICITACOES.find(s => s.id === id);
   if (!reg) return;
@@ -989,6 +1050,7 @@ function fecharModalRelatorio() {
   document.getElementById('modalRelatorio').classList.add('hidden');
 }
 
+// Monta o HTML da folha de relatório (tanto documento individual quanto tabela consolidada)
 function atualizarPreviewRelatorio() {
   const lista = obterRegistrosRelatorio();
   const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
@@ -1202,6 +1264,7 @@ function gerarNomeArquivoPdf() {
   return `Relatorio_Compensas_Ponto_Ellca_${hoje}.pdf`;
 }
 
+// Garante que o preview esteja atualizado e as imagens (como o logo) tenham terminado de carregar
 async function aguardarRenderizacaoRelatorio() {
   atualizarPreviewRelatorio();
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -1216,6 +1279,7 @@ async function aguardarRenderizacaoRelatorio() {
   }));
 }
 
+// Gera o Blob do PDF sem cortar a parte inferior (rodapé + campo de assinatura)
 async function gerarBlobPdfRelatorio() {
   await aguardarRenderizacaoRelatorio();
   const elemento = document.getElementById('reportPaperArea');
@@ -1225,18 +1289,17 @@ async function gerarBlobPdfRelatorio() {
 
   const larguraPdfPx = 700;
 
-  const host = document.createElement('div');
-  host.style.cssText = [
-    'position:fixed',
-    'left:-10000px',
+  // Usamos position:absolute fora da tela (em vez de fixed) para o html2canvas
+  // não limitar a captura à altura visível da janela do navegador/celular.
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = [
+    'position:absolute',
+    'left:-9999px',
     'top:0',
     `width:${larguraPdfPx}px`,
-    `min-width:${larguraPdfPx}px`,
-    `max-width:${larguraPdfPx}px`,
-    'background:#ffffff',
-    'z-index:2147483647',
-    'pointer-events:none',
-    'overflow:visible'
+    'overflow:visible',
+    'z-index:-1',
+    'pointer-events:none'
   ].join(';');
 
   const clone = elemento.cloneNode(true);
@@ -1246,9 +1309,9 @@ async function gerarBlobPdfRelatorio() {
   clone.style.maxWidth = `${larguraPdfPx}px`;
   clone.style.boxShadow = 'none';
   clone.style.border = 'none';
-  clone.style.borderRadius = '8px';
+  clone.style.borderRadius = '0';
   clone.style.margin = '0';
-  clone.style.padding = '16px 18px 16px 18px';
+  clone.style.padding = '16px 20px 28px 20px';
   clone.style.background = '#ffffff';
   clone.style.color = '#0f172a';
   clone.style.overflow = 'visible';
@@ -1275,7 +1338,7 @@ async function gerarBlobPdfRelatorio() {
   const docSingle = clone.querySelector('.report-doc-single');
   if (docSingle) {
     docSingle.style.padding = '14px 16px';
-    docSingle.style.marginBottom = '14px';
+    docSingle.style.marginBottom = '16px';
   }
 
   const docGrid = clone.querySelector('.report-doc-grid');
@@ -1290,40 +1353,46 @@ async function gerarBlobPdfRelatorio() {
 
   const footer = clone.querySelector('.rp-footer');
   if (footer) {
-    footer.style.marginTop = '14px';
-    footer.style.paddingTop = '10px';
+    footer.style.marginTop = '18px';
+    footer.style.paddingTop = '12px';
+    footer.style.paddingBottom = '8px';
   }
 
   const sig = clone.querySelector('.rp-signature');
   if (sig) {
-    sig.style.marginTop = '8px';
+    sig.style.marginTop = '10px';
   }
 
   const sigLine = clone.querySelector('.rp-signature-line');
   if (sigLine) {
-    sigLine.style.marginTop = '16px';
-    sigLine.style.paddingTop = '5px';
+    sigLine.style.marginTop = '22px';
+    sigLine.style.paddingTop = '6px';
   }
 
+  // Evita que assinatura, rodapé ou linhas de tabela sejam divididos ao meio entre páginas
   clone.querySelectorAll('.rp-footer, .rp-signature, .report-doc-field, tr').forEach(bloco => {
     bloco.style.breakInside = 'avoid';
     bloco.style.pageBreakInside = 'avoid';
   });
 
-  host.appendChild(clone);
-  document.body.appendChild(host);
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
 
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const alturaPdfPx = Math.max(
-    Math.ceil(clone.getBoundingClientRect().height || 0),
-    Math.ceil(clone.scrollHeight || 0),
-    Math.ceil(clone.offsetHeight || 0),
-    200
-  );
+
+  // Mede a parte mais baixa de todos os elementos filhos para garantir altura total exata
+  const cloneRect = clone.getBoundingClientRect();
+  let maxBottom = cloneRect.height;
+  clone.querySelectorAll('*').forEach(el => {
+    const r = el.getBoundingClientRect();
+    const relBottom = r.bottom - cloneRect.top;
+    if (relBottom > maxBottom) maxBottom = relBottom;
+  });
+  const alturaPdfPx = Math.ceil(maxBottom) + 24;
 
   try {
     const opt = {
-      margin: [8, 10, 8, 10],
+      margin: [8, 10, 10, 10],
       filename: gerarNomeArquivoPdf(),
       image: { type: 'jpeg', quality: 0.98 },
       html2canvas: {
@@ -1347,13 +1416,14 @@ async function gerarBlobPdfRelatorio() {
     const worker = html2pdf().set(opt).from(clone).toPdf();
     const pdf = await worker.get('pdf');
 
+    // Remove apenas páginas finais realmente vazias (sem imagem Do nem operadores de texto Tj/TJ)
     const totalPaginas = pdf.internal.getNumberOfPages();
     if (totalPaginas > 1) {
       for (let p = totalPaginas; p >= 2; p--) {
         pdf.setPage(p);
         const ops = pdf.internal.pages[p] || [];
         const temConteudoVisual = ops.some(cmd =>
-          typeof cmd === 'string' && (cmd.includes(' Do') || cmd.includes(' Tj') || cmd.includes(' TJ'))
+          typeof cmd === 'string' && (/\bDo\b/.test(cmd) || /\bTj\b/.test(cmd) || /\bTJ\b/.test(cmd))
         );
         if (!temConteudoVisual) {
           pdf.deletePage(p);
@@ -1363,7 +1433,7 @@ async function gerarBlobPdfRelatorio() {
 
     return pdf.output('blob');
   } finally {
-    host.remove();
+    wrapper.remove(); // Sempre remove o elemento temporário do DOM
   }
 }
 
@@ -1372,6 +1442,7 @@ function imprimirOuSalvarPdfNativo() {
   setTimeout(() => window.print(), 120);
 }
 
+// Dispara o download do arquivo PDF gerado
 async function baixarRelatorioPdf() {
   const btn = document.getElementById('btnBaixarPdf');
   const htmlOrig = btn.innerHTML;
@@ -1401,6 +1472,7 @@ async function baixarRelatorioPdf() {
   }
 }
 
+// Monta texto resumido para WhatsApp ou área de transferência
 function montarTextoResumoRelatorio() {
   const lista = obterRegistrosRelatorio();
   const hoje = new Date().toLocaleDateString('pt-BR');
@@ -1436,6 +1508,7 @@ function compartilharViaWhatsApp() {
   window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener');
 }
 
+// Usa Web Share API com arquivo PDF quando suportado; caso contrário, baixa o PDF
 async function compartilharPdfNativo() {
   const btn = document.getElementById('btnCompartilharPdf');
   const htmlOrig = btn ? btn.innerHTML : '';
@@ -1497,7 +1570,10 @@ async function compartilharRelatorioRapido() {
   await compartilharPdfNativo();
 }
 
-// RESTAURAR SESSÃO SALVA
+
+// ============================================================================
+// 7. RESTAURAÇÃO AUTOMÁTICA DE SESSÃO AO RECARREGAR A PÁGINA
+// ============================================================================
 (async function restaurarSessao() {
   const salvo = localStorage.getItem('ellca_compensas_user');
   if (!salvo) return;
