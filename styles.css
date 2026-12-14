@@ -1,5 +1,5 @@
 /* =========================================================
-   SISTEMA DE TEMAS PREMIUM (DARK EXECUTIVO & LIGHT CLEAN)
+   1. SISTEMA DE TEMAS PREMIUM (DARK EXECUTIVO & LIGHT CLEAN)
    ========================================================= */
 :root,
 [data-theme="dark"] {
@@ -42,6 +42,10 @@
   --orange-text: #fdba74;
   --orange-soft: rgba(249, 115, 22, 0.15);
   --orange-border: rgba(249, 115, 22, 0.35);
+
+  --purple-text: #c084fc;
+  --purple-soft: rgba(168, 85, 247, 0.16);
+  --purple-border: rgba(168, 85, 247, 0.36);
 
   --neutral-text: #cbd5e1;
   --neutral-soft: rgba(148, 163, 184, 0.12);
@@ -96,6 +100,10 @@
   --orange-soft: #fff7ed;
   --orange-border: #fed7aa;
 
+  --purple-text: #7e22ce;
+  --purple-soft: #faf5ff;
+  --purple-border: #e9d5ff;
+
   --neutral-text: #475569;
   --neutral-soft: #f1f5f9;
   --neutral-border: #cbd5e1;
@@ -107,6 +115,9 @@
   --logo-badge-bg: #f8fafc;
 }
 
+/* =========================================================
+   2. RESET E ESTRUTURA BASE
+   ========================================================= */
 html, body {
   max-width: 100%;
   overflow-x: hidden;
@@ -130,7 +141,7 @@ body {
 .hidden { display: none !important; }
 
 /* =========================================================
-   BARRAS DE ROLAGEM MODERNAS (ADAPTADAS AOS 2 TEMAS)
+   3. BARRAS DE ROLAGEM MODERNAS (ADAPTADAS AOS 2 TEMAS)
    ========================================================= */
 * {
   scrollbar-width: thin;
@@ -170,7 +181,7 @@ body {
 }
 
 /* =========================================================
-   LOGO DA EMPRESA (ellca_logo.png + FALLBACK INTELIGENTE)
+   4. LOGO DA EMPRESA (ellca_logo.png + FALLBACK INTELIGENTE)
    ========================================================= */
 .brand-logo-wrap {
   display: flex;
@@ -206,7 +217,7 @@ body {
 }
 
 /* =========================================================
-   BOTÃO DE ALTERNÂNCIA DE TEMA
+   5. BOTÃO DE ALTERNÂNCIA DE TEMA
    ========================================================= */
 .theme-toggle-btn {
   display: inline-flex;
@@ -240,7 +251,7 @@ body {
 }
 
 /* =========================================================
-   LOGIN
+   6. TELA DE LOGIN
    ========================================================= */
 .login-wrapper {
   min-height: 100vh;
@@ -341,7 +352,7 @@ textarea {
 }
 
 /* =========================================================
-   BOTÕES
+   7. BOTÕES E ELEMENTOS DE FORMULÁRIO DE LOGIN
    ========================================================= */
 .btn {
   display: inline-flex;
@@ -540,7 +551,7 @@ textarea {
 }
 
 /* =========================================================
-   TOPBAR EXECUTIVA
+   8. TOPBAR EXECUTIVA
    ========================================================= */
 .topbar {
   background: var(--bg-glass);
@@ -588,7 +599,7 @@ textarea {
 }
 
 /* =========================================================
-   CONTAINER & KPIS
+   9. CONTAINER, KPIS E PÍLULAS DE FILTRO RÁPIDO
    ========================================================= */
 .container {
   max-width: 1380px;
@@ -695,7 +706,7 @@ textarea {
 }
 
 /* =========================================================
-   MAIN GRID & CARDS
+   10. MAIN GRID, CARDS E RESPONSIVIDADE
    ========================================================= */
 .main-grid {
   display: grid;
@@ -779,6 +790,10 @@ textarea {
     max-width: 100%;
     flex-wrap: wrap;
   }
+  .colab-saldo-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
 }
 
 .card {
@@ -809,7 +824,7 @@ textarea {
 }
 
 /* =========================================================
-   ABAS DO FORMULÁRIO
+   11. ABAS DO FORMULÁRIO
    ========================================================= */
 .mode-tabs {
   display: grid;
@@ -849,7 +864,7 @@ textarea {
 }
 
 /* =========================================================
-   AUTOCOMPLETE
+   12. AUTOCOMPLETE, SALDO DO COLABORADOR & ALERTA RETROATIVO
    ========================================================= */
 .autocomplete-list {
   position: absolute;
@@ -882,6 +897,115 @@ textarea {
   background: var(--primary-soft);
 }
 
+/* Card de saldo / histórico acumulado do colaborador selecionado */
+.colab-saldo-card {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--primary-border);
+  border-left: 3px solid var(--primary);
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 16px;
+  transition: all 0.2s ease;
+}
+
+.colab-saldo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.colab-saldo-header strong {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+
+.colab-saldo-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.saldo-metric-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.saldo-metric-item span {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.saldo-metric-item strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--primary);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.colab-saldo-foot {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* Caixa de alerta e justificativa de solicitação retroativa */
+.retro-alert-box {
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  border-left: 3px solid var(--warning);
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 16px;
+}
+
+.retro-alert-box.retro-alert-info {
+  background: var(--sky-soft);
+  border-color: var(--sky-border);
+  border-left-color: var(--sky);
+  padding: 9px 12px;
+}
+
+.retro-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--warning-text);
+}
+
+.retro-alert-info .retro-alert-title {
+  color: var(--sky-text);
+}
+
+.retro-alert-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin: 5px 0 9px;
+  line-height: 1.4;
+}
+
+.retro-alert-box input {
+  background: var(--bg-surface);
+  border-color: var(--warning-border);
+  font-size: 13px;
+  padding: 8px 11px;
+}
+
 .row-2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -893,7 +1017,7 @@ textarea {
 }
 
 /* =========================================================
-   FILTROS & TABELA
+   13. FILTROS & TABELA DE ACOMPANHAMENTO
    ========================================================= */
 .filters-bar {
   display: flex;
@@ -902,10 +1026,18 @@ textarea {
   margin-bottom: 16px;
 }
 
-.filters-bar input {
-  flex: 1 1 200px;
+.filters-bar input[type="text"] {
+  flex: 1 1 190px;
   min-width: 0;
-  max-width: 260px;
+  max-width: 250px;
+}
+
+.filters-bar input[type="month"] {
+  flex: 0 1 155px;
+  width: auto;
+  min-width: 140px;
+  padding: 9px 11px;
+  font-size: 13px;
 }
 
 .filters-bar select {
@@ -959,7 +1091,7 @@ tbody tr:hover td {
 }
 
 /* =========================================================
-   BADGES SEMÂNTICOS (ADAPTÁVEIS AOS 2 TEMAS)
+   14. BADGES SEMÂNTICOS (ADAPTÁVEIS AOS 2 TEMAS)
    ========================================================= */
 .badge {
   display: inline-flex;
@@ -1013,6 +1145,23 @@ tbody tr:hover td {
   border: 1px solid var(--orange-border);
 }
 
+/* Selo de identificação para solicitações retroativas */
+.badge-retroativo {
+  background: var(--purple-soft);
+  color: var(--purple-text);
+  border: 1px solid var(--purple-border);
+  font-size: 10px;
+  padding: 2px 7px;
+  margin-top: 4px;
+}
+
+.badges-col-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
 .actions-stack {
   display: flex;
   flex-direction: column;
@@ -1028,7 +1177,7 @@ tbody tr:hover td {
 }
 
 /* =========================================================
-   MODAL E-MAIL PRONTO
+   15. MODAL E-MAIL PRONTO
    ========================================================= */
 .modal-backdrop {
   position: fixed;
@@ -1075,7 +1224,7 @@ tbody tr:hover td {
 }
 
 /* =========================================================
-   TOAST
+   16. TOAST
    ========================================================= */
 .toast {
   position: fixed;
@@ -1094,7 +1243,7 @@ tbody tr:hover td {
 }
 
 /* =========================================================
-   BOTÕES & MODAL PREMIUM DE RELATÓRIO PDF + COMPARTILHAMENTO
+   17. BOTÕES & MODAL EXECUTIVO DE RELATÓRIO PDF + COMPARTILHAMENTO
    ========================================================= */
 .header-actions-group {
   display: flex;
@@ -1447,6 +1596,7 @@ tbody tr:hover td {
 .rp-pill-amber { background: #fef3c7; color: #92400e; }
 .rp-pill-green { background: #dcfce7; color: #166534; }
 .rp-pill-red { background: #fee2e2; color: #991b1b; }
+.rp-pill-purple { background: #f3e8ff; color: #6b21a8; }
 .rp-pill-slate { background: #f1f5f9; color: #475569; }
 
 .rp-footer {
