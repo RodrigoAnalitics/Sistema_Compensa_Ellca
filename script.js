@@ -1254,15 +1254,33 @@ function gerarNomeArquivoPdf() {
   return `Relatorio_Compensas_Ponto_Ellca_${hoje}.pdf`;
 }
 
-// Localiza o construtor jsPDF exposto pelo bundle (window.jspdf.jsPDF ou window.jsPDF)
-function obterConstrutorJsPdf() {
+// Garante que a biblioteca jsPDF esteja disponível (carrega via CDN se ainda não existir)
+function garantirJsPdfCarregado() {
   if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
-    return window.jspdf.jsPDF;
+    return Promise.resolve(window.jspdf.jsPDF);
   }
   if (typeof window.jsPDF === 'function') {
-    return window.jsPDF;
+    return Promise.resolve(window.jsPDF);
   }
-  return null;
+
+  return new Promise((resolve) => {
+    const existente = document.querySelector('script[data-jspdf-auto="1"]');
+    if (existente) {
+      existente.addEventListener('load', () => {
+        resolve((window.jspdf && window.jspdf.jsPDF) || window.jsPDF || null);
+      }, { once: true });
+      existente.addEventListener('error', () => resolve(null), { once: true });
+      return;
+    }
+
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.async = true;
+    s.dataset.jspdfAuto = '1';
+    s.onload = () => resolve((window.jspdf && window.jspdf.jsPDF) || window.jsPDF || null);
+    s.onerror = () => resolve(null);
+    document.head.appendChild(s);
+  });
 }
 
 // Carrega o logotipo em um <canvas> para embutir no PDF como PNG base64
@@ -1291,11 +1309,11 @@ async function carregarLogoParaPdf(url) {
   });
 }
 
-// Gera o Blob do PDF desenhando diretamente no jsPDF (A4 com rodapé e assinatura fixos)
-async function gerarBlobPdfRelatorio() {
-  const JsPdfCtor = obterConstrutorJsPdf();
+// Constrói e retorna a instância pronta do documento jsPDF (A4 com rodapé e assinatura fixos)
+async function construirDocumentoJsPdf() {
+  const JsPdfCtor = await garantirJsPdfCarregado();
   if (!JsPdfCtor) {
-    return null;
+    throw new Error('Biblioteca jsPDF não pôde ser carregada. Verifique sua conexão com a internet.');
   }
 
   atualizarPreviewRelatorio();
@@ -1691,7 +1709,13 @@ async function gerarBlobPdfRelatorio() {
     desenharRodapeEAssinatura(p, totalPaginas);
   }
 
-  return doc.output('blob');
+  return doc;
+}
+
+// Mantém compatibilidade com o botão de compartilhar arquivo PDF
+async function gerarBlobPdfRelatorio() {
+  const doc = await construirDocumentoJsPdf();
+  return doc ? doc.output('blob') : null;
 }
 
 function imprimirOuSalvarPdfNativo() {
@@ -1699,7 +1723,7 @@ function imprimirOuSalvarPdfNativo() {
   setTimeout(() => window.print(), 120);
 }
 
-// Gera e baixa o arquivo PDF no navegador
+// Faz o download direto do arquivo .pdf sem abrir a janela de impressão
 async function baixarRelatorioPdf() {
   const btn = document.getElementById('btnBaixarPdf');
   const htmlOrig = btn.innerHTML;
@@ -1707,22 +1731,13 @@ async function baixarRelatorioPdf() {
   btn.innerHTML = '<span>Gerando PDF...</span>';
 
   try {
-    const blob = await gerarBlobPdfRelatorio();
-    if (!blob || blob.size < 200) {
-      imprimirOuSalvarPdfNativo();
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = gerarNomeArquivoPdf();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    mostrarToast('Relatório PDF baixado com sucesso!');
+    const doc = await construirDocumentoJsPdf();
+    const nomeArquivo = gerarNomeArquivoPdf();
+    doc.save(nomeArquivo);
+    mostrarToast('PDF baixado com sucesso!');
   } catch (err) {
-    imprimirOuSalvarPdfNativo();
+    console.error('Erro ao gerar PDF direto:', err);
+    alert(err.message || 'Não foi possível gerar o PDF direto.');
   } finally {
     btn.disabled = false;
     btn.innerHTML = htmlOrig;
