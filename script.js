@@ -1,7 +1,7 @@
 // =========================================================================
 // 1. CONFIGURAÇÕES GERAIS E ESTADO GLOBAL DA APLICAÇÃO
 // =========================================================================
-const API_URL = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec'; // <-- Mantenha a sua URL do Apps Script publicada
+const API_URL = 'https://script.google.com/macros/s/AKfycbxT44F3vC7eT1yH6X4l0E4e5x_j1t2I9xR32m856rW7B5y4A3b8D9E2f1G0H9J/exec'; // <-- Mantenha a sua URL do Apps Script publicada
 const STORAGE_KEY = 'portal_compensa_sessao_v2';
 const THEME_KEY = 'portal_compensa_tema_v1';
 const SAVED_CRED_KEY = 'portal_compensa_credenciais_v1';
@@ -11,7 +11,7 @@ let usuarioLogado = null;
 let efetivoCache = [];
 let registrosCache = [];
 let modoAtual = 'COMPENSA';
-let logoBase64Cache = null; // Cache em memória para não recarregar o logo a cada PDF gerado
+let logoBase64Cache = null; // Cache em memória para acelerar a geração de PDFs
 
 const PERFIS_APROVADORES = ['Gerente', 'Coordenador', 'Administrador'];
 
@@ -995,7 +995,7 @@ function renderizarTabela() {
 }
 
 // =========================================================================
-// 10. RELATÓRIOS EXECUTIVOS PDF E COMPARTILHAMENTO (COM CACHE DE LOGO)
+// 10. RELATÓRIOS EXECUTIVOS PDF E COMPARTILHAMENTO (SEM CORTES DE TEXTO)
 // =========================================================================
 let registroIndividualSelecionado = null;
 
@@ -1086,6 +1086,29 @@ function obterRegistrosFiltradosRelatorio() {
   });
 }
 
+function obterDescricaoFiltrosRelatorio() {
+  if (registroIndividualSelecionado) {
+    return `Comprovante Individual • Protocolo ${registroIndividualSelecionado.id}`;
+  }
+  const sol = document.getElementById('relSolicitante').value;
+  const tipo = document.getElementById('relTipo').value;
+  const status = document.getElementById('relStatus').value;
+  const dataDe = document.getElementById('relDataDe').value;
+  const dataAte = document.getElementById('relDataAte').value;
+
+  const partes = [
+    `Solicitante: ${sol === 'TODOS' ? 'Todos' : sol}`,
+    `Tipo: ${tipo === 'TODOS' ? 'Todos' : (tipo === 'PONTO' ? 'Esquecimento Ponto' : 'Compensas')}`,
+    `Status: ${status === 'TODOS' ? 'Todos' : status}`
+  ];
+
+  if (dataDe || dataAte) {
+    partes.push(`Período: ${dataDe ? formatarDataBR(dataDe) : 'Início'} até ${dataAte ? formatarDataBR(dataAte) : 'Hoje'}`);
+  }
+
+  return partes.join('  |  ');
+}
+
 function atualizarPreviewRelatorio() {
   const lista = obterRegistrosFiltradosRelatorio();
   const modelo = document.getElementById('relModelo').value;
@@ -1127,7 +1150,7 @@ function atualizarPreviewRelatorio() {
       <div class="report-doc-single">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <strong style="font-size:14px; color:#0f172a;">Dados do Lançamento</strong>
-          <div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
             ${ehRetro ? `<span class="rp-pill rp-pill-purple">SOLICITAÇÃO RETROATIVA</span>` : ''}
             <span class="rp-pill rp-pill-blue">${(item.tipoRegistro || 'COMPENSA') === 'PONTO' ? 'ESQUECIMENTO DE PONTO' : 'COMPENSA / FOLGA'}</span>
           </div>
@@ -1157,7 +1180,7 @@ function atualizarPreviewRelatorio() {
     return;
   }
 
-  // Modo tabular consolidado
+  // Modo tabular consolidado (inclui observação completa sem cortes)
   const totalComp = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'COMPENSA').length;
   const totalPonto = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'PONTO').length;
   const totalRetro = lista.filter(r => ehRegistroRetroativo(r)).length;
@@ -1166,10 +1189,22 @@ function atualizarPreviewRelatorio() {
     const ehRetro = ehRegistroRetroativo(r);
     return `
       <tr>
-        <td><strong>${escapeHtml(r.id)}</strong>${ehRetro ? '<br><span class="rp-pill rp-pill-purple">Retroativa</span>' : ''}</td>
-        <td>${escapeHtml(r.colabNome)}<br><small>Mat. ${escapeHtml(r.colabMatricula)}</small></td>
-        <td>${escapeHtml(r.dataInicio)}<br><small>${escapeHtml(r.qtdDias)} • ${escapeHtml(r.periodo || '-')}</small></td>
-        <td>${escapeHtml(r.solicitanteNome)}</td>
+        <td>
+          <strong>${escapeHtml(r.id)}</strong>
+          ${ehRetro ? '<br><span class="rp-pill rp-pill-purple">Retroativa</span>' : ''}
+        </td>
+        <td>
+          <strong>${escapeHtml(r.colabNome)}</strong><br>
+          <small>Mat. ${escapeHtml(r.colabMatricula)}</small>
+        </td>
+        <td>
+          <strong>${escapeHtml(r.dataInicio)}</strong><br>
+          <small>${escapeHtml(r.qtdDias)} • ${escapeHtml(r.periodo || '-')}</small>
+        </td>
+        <td>
+          <strong>${escapeHtml(r.solicitanteNome)}</strong><br>
+          <small style="color:#475569;">${escapeHtml(r.observacao)}</small>
+        </td>
         <td>${escapeHtml(r.statusAval)}</td>
         <td>${escapeHtml(r.statusEmail)}</td>
       </tr>
@@ -1192,6 +1227,10 @@ function atualizarPreviewRelatorio() {
       </div>
     </div>
 
+    <div class="rp-filter-summary">
+      <span><strong>Filtros:</strong> ${escapeHtml(obterDescricaoFiltrosRelatorio())}</span>
+    </div>
+
     <div class="rp-kpis">
       <div class="rp-kpi-item"><span>Total Listado</span><strong>${lista.length}</strong></div>
       <div class="rp-kpi-item"><span>Compensas</span><strong>${totalComp}</strong></div>
@@ -1203,12 +1242,12 @@ function atualizarPreviewRelatorio() {
       <table class="rp-table">
         <thead>
           <tr>
-            <th>Protocolo</th>
-            <th>Colaborador</th>
-            <th>Período / Detalhes</th>
-            <th>Solicitante</th>
-            <th>Status Aval</th>
-            <th>Status E-mail</th>
+            <th style="width:15%;">Protocolo</th>
+            <th style="width:21%;">Colaborador</th>
+            <th style="width:18%;">Período / Detalhes</th>
+            <th style="width:26%;">Solicitante / Justificativa</th>
+            <th style="width:10%;">Aval</th>
+            <th style="width:10%;">E-mail</th>
           </tr>
         </thead>
         <tbody>${linhas}</tbody>
@@ -1261,55 +1300,184 @@ async function gerarDocumentoJsPDF() {
     return null;
   }
 
+  const modelo = document.getElementById('relModelo').value;
+  const titulosModelo = {
+    STATUS: 'Relatório Executivo de Status',
+    SOLICITACAO: 'Comprovante de Solicitação / Registro',
+    ENVIO_EMAIL: 'Relatório Consolidado para Envio ao RH'
+  };
+
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const logoBase64 = await obterLogoBase64ComCache();
+  const margemEsq = 14;
+  const larguraUtil = 182; // 210mm A4 - 28mm margens
 
-  // Cabeçalho executivo
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, 210, 28, 'F');
+  // Função auxiliar para desenhar cabeçalho nas páginas
+  const desenharCabecalho = (primeiraPagina = true) => {
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, primeiraPagina ? 28 : 16, 'F');
 
-  if (logoBase64) {
-    try {
-      doc.addImage(logoBase64, 'PNG', 14, 5, 18, 18);
-    } catch (_) {}
-  }
+    if (primeiraPagina) {
+      if (logoBase64) {
+        try {
+          doc.addImage(logoBase64, 'PNG', 14, 5, 18, 18);
+        } catch (_) {}
+      }
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13.5);
+      doc.text(`${titulosModelo[modelo]} • Ellca`, logoBase64 ? 36 : 14, 12.5);
 
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text('Portal de Compensas & Ponto • Ellca', logoBase64 ? 36 : 14, 13);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.text(`Emitido em ${new Date().toLocaleString('pt-BR')} por ${usuarioLogado.nome}`, logoBase64 ? 36 : 14, 20);
-
-  let y = 36;
-  doc.setTextColor(15, 23, 42);
-
-  lista.forEach((item, idx) => {
-    if (y > 262) {
-      doc.addPage();
-      y = 18;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(`Emitido em ${new Date().toLocaleString('pt-BR')} por ${usuarioLogado.nome} (${usuarioLogado.funcao})`, logoBase64 ? 36 : 14, 19.5);
+    } else {
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text(`${titulosModelo[modelo]} • Ellca (Continuação)`, 14, 10.5);
     }
+  };
 
-    const ehRetro = ehRegistroRetroativo(item);
+  desenharCabecalho(true);
+  let y = 33;
+
+  // Faixa de filtros ativos
+  doc.setFillColor(241, 245, 249);
+  doc.setDrawColor(203, 213, 225);
+  const textoFiltros = doc.splitTextToSize(`Filtros: ${obterDescricaoFiltrosRelatorio()}`, larguraUtil - 6);
+  const alturaFiltros = Math.max(8, textoFiltros.length * 4 + 4);
+  doc.roundedRect(margemEsq, y, larguraUtil, alturaFiltros, 1.5, 1.5, 'FD');
+  doc.setTextColor(51, 65, 85);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.text(textoFiltros, margemEsq + 3, y + 5);
+  y += alturaFiltros + 4;
+
+  // Bloco de KPIs resumidos
+  const totalComp = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'COMPENSA').length;
+  const totalPonto = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'PONTO').length;
+  const totalRetro = lista.filter(r => ehRegistroRetroativo(r)).length;
+  const kpis = [
+    { label: 'TOTAL LISTADO', valor: String(lista.length) },
+    { label: 'COMPENSAS', valor: String(totalComp) },
+    { label: 'ESQUEC. PONTO', valor: String(totalPonto) },
+    { label: 'RETROATIVOS', valor: String(totalRetro) }
+  ];
+
+  const larguraKpi = (larguraUtil - 9) / 4;
+  kpis.forEach((k, i) => {
+    const xKpi = margemEsq + i * (larguraKpi + 3);
+    doc.setFillColor(248, 250, 252);
     doc.setDrawColor(203, 213, 225);
-    doc.setFillColor(idx % 2 === 0 ? 248 : 255, 250, 252);
-    doc.roundedRect(14, y, 182, 24, 2, 2, 'FD');
+    doc.roundedRect(xKpi, y, larguraKpi, 13, 1.5, 1.5, 'FD');
+
+    doc.setTextColor(100, 116, 139);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.text(k.label, xKpi + 2.5, y + 4.5);
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(11);
+    doc.text(k.valor, xKpi + 2.5, y + 10.5);
+  });
+
+  y += 18;
+
+  // Renderização de cada registro com altura 100% dinâmica (nunca corta texto longo)
+  lista.forEach((item, idx) => {
+    const ehRetro = ehRegistroRetroativo(item);
+    const tipoLabel = (item.tipoRegistro || 'COMPENSA') === 'PONTO' ? 'Esquec. Ponto' : 'Compensa';
+
+    const tituloLinha = `${item.id}  |  ${tipoLabel}${ehRetro ? '  [RETROATIVA]' : ''}  |  ${item.colabNome} (Mat. ${item.colabMatricula})`;
+    const subLinha = `Período/Data: ${item.dataInicio} (${item.qtdDias} • ${item.periodo || '-'})   •   Aval: ${item.statusAval}   •   E-mail: ${item.statusEmail}`;
+    const solLinha = `Solicitante: ${item.solicitanteNome} (${item.solicitanteFuncao})${item.avaliadoPor ? '  |  Avaliado por: ' + item.avaliadoPor : ''}`;
+    const obsTextoCompleto = `Justificativa / Obs.: ${item.observacao || '-'}${item.obsAval ? '  |  Motivo Recusa: ' + item.obsAval : ''}`;
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.text(`${item.id}${ehRetro ? ' [RETROATIVA]' : ''} • ${item.colabNome} (Mat. ${item.colabMatricula})`, 17, y + 6);
+    doc.setFontSize(8.8);
+    const linhasTitulo = doc.splitTextToSize(tituloLinha, larguraUtil - 6);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.text(`Data/Período: ${item.dataInicio} (${item.qtdDias} • ${item.periodo || '-'}) | Aval: ${item.statusAval} | E-mail: ${item.statusEmail}`, 17, y + 12);
+    doc.setFontSize(8);
+    const linhasSub = doc.splitTextToSize(subLinha, larguraUtil - 6);
+    const linhasSol = doc.splitTextToSize(solLinha, larguraUtil - 6);
+    const linhasObs = doc.splitTextToSize(obsTextoCompleto, larguraUtil - 6);
 
-    const obsLimpa = doc.splitTextToSize(`Solicitante: ${item.solicitanteNome} — Obs: ${item.observacao}`, 175);
-    doc.text(obsLimpa[0] || '', 17, y + 18);
+    const alturaCard =
+      4 + // padding superior
+      linhasTitulo.length * 4.1 +
+      linhasSub.length * 3.8 +
+      linhasSol.length * 3.8 +
+      linhasObs.length * 3.8 +
+      3; // padding inferior
 
-    y += 28;
+    // Quebra de página automática antes do card se não couber inteiro na página atual
+    if (y + alturaCard > 278) {
+      doc.addPage();
+      desenharCabecalho(false);
+      y = 22;
+    }
+
+    doc.setDrawColor(203, 213, 225);
+    doc.setFillColor(idx % 2 === 0 ? 248 : 255, 250, 252);
+    doc.roundedRect(margemEsq, y, larguraUtil, alturaCard, 1.8, 1.8, 'FD');
+
+    let cursorY = y + 5;
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.8);
+    doc.text(linhasTitulo, margemEsq + 3, cursorY);
+    cursorY += linhasTitulo.length * 4.1;
+
+    doc.setTextColor(30, 41, 59);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text(linhasSub, margemEsq + 3, cursorY);
+    cursorY += linhasSub.length * 3.8;
+
+    doc.setTextColor(71, 85, 105);
+    doc.text(linhasSol, margemEsq + 3, cursorY);
+    cursorY += linhasSol.length * 3.8;
+
+    doc.setTextColor(15, 23, 42);
+    doc.text(linhasObs, margemEsq + 3, cursorY);
+
+    y += alturaCard + 3.5;
   });
+
+  // Bloco final de assinatura e rodapé institucional
+  if (y + 24 > 282) {
+    doc.addPage();
+    desenharCabecalho(false);
+    y = 26;
+  } else {
+    y += 6;
+  }
+
+  doc.setDrawColor(203, 213, 225);
+  doc.line(margemEsq, y, margemEsq + larguraUtil, y);
+  y += 6;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(100, 116, 139);
+  doc.text('Documento gerado eletronicamente pelo Portal de Compensas & Ponto • Ellca.', margemEsq, y + 6);
+
+  // Linha de assinatura à direita
+  const xAssinaturaIni = 132;
+  const xAssinaturaFim = 196;
+  doc.setDrawColor(71, 85, 105);
+  doc.line(xAssinaturaIni, y + 8, xAssinaturaFim, y + 8);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(15, 23, 42);
+  doc.text(usuarioLogado.nome, (xAssinaturaIni + xAssinaturaFim) / 2, y + 12.5, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(usuarioLogado.funcao, (xAssinaturaIni + xAssinaturaFim) / 2, y + 16.5, { align: 'center' });
 
   return doc;
 }
