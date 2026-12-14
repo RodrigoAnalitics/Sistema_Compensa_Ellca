@@ -117,6 +117,11 @@
       --logo-badge-bg: #f8fafc;
     }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -282,6 +287,8 @@
 
     input, select, textarea {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       background: var(--bg-surface-2);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -518,14 +525,15 @@
        ========================================================= */
     .main-grid {
       display: grid;
-      grid-template-columns: 395px 1fr;
+      grid-template-columns: minmax(0, 395px) minmax(0, 1fr);
       gap: 24px;
       align-items: start;
+      width: 100%;
     }
 
     @media (max-width: 1060px) {
       .main-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       .container {
         padding: 18px 16px;
@@ -535,12 +543,43 @@
       }
     }
 
+    @media (max-width: 560px) {
+      .row-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .filters-bar input,
+      .filters-bar select {
+        max-width: 100%;
+        flex: 1 1 100%;
+      }
+      .card {
+        padding: 16px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpi-card strong {
+        font-size: 22px;
+      }
+      .topbar-right {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .user-pill {
+        max-width: 100%;
+        flex-wrap: wrap;
+      }
+    }
+
     .card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 22px;
       box-shadow: var(--shadow-sm);
+      min-width: 0;
+      max-width: 100%;
     }
 
     .card-header {
@@ -636,8 +675,12 @@
 
     .row-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 12px;
+    }
+
+    .row-2 > * {
+      min-width: 0;
     }
 
     /* =========================================================
@@ -651,15 +694,22 @@
     }
 
     .filters-bar input {
+      flex: 1 1 200px;
+      min-width: 0;
       max-width: 260px;
     }
 
     .filters-bar select {
+      flex: 1 1 160px;
+      min-width: 0;
       max-width: 205px;
     }
 
     .table-wrap {
+      width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       border: 1px solid var(--border);
       border-radius: 11px;
     }
