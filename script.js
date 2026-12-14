@@ -1,7 +1,7 @@
 // =========================================================================
 // 1. CONFIGURAÇÕES GERAIS E ESTADO GLOBAL DA APLICAÇÃO
 // =========================================================================
-const API_URL = 'https://script.google.com/macros/s/AKfycbxT44F3vC7eT1yH6X4l0E4e5x_j1t2I9xR32m856rW7B5y4A3b8D9E2f1G0H9J/exec'; // <-- Mantenha a sua URL do Apps Script publicada
+const API_URL = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec'; // <-- Mantenha a sua URL do Apps Script publicada
 const STORAGE_KEY = 'portal_compensa_sessao_v2';
 const THEME_KEY = 'portal_compensa_tema_v1';
 const SAVED_CRED_KEY = 'portal_compensa_credenciais_v1';
