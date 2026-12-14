@@ -3269,14 +3269,14 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
 
       const host = document.createElement('div');
       host.style.cssText = [
-        'position:absolute',
-        'left:0',
+        'position:fixed',
+        'left:-10000px',
         'top:0',
         `width:${larguraPdfPx}px`,
         `min-width:${larguraPdfPx}px`,
         `max-width:${larguraPdfPx}px`,
         'background:#ffffff',
-        'z-index:-1',
+        'z-index:2147483647',
         'pointer-events:none',
         'overflow:visible'
       ].join(';');
@@ -3290,26 +3290,40 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       clone.style.border = 'none';
       clone.style.borderRadius = '10px';
       clone.style.margin = '0';
-      clone.style.padding = '28px 26px';
+      clone.style.padding = '28px 26px 40px 26px';
       clone.style.background = '#ffffff';
       clone.style.color = '#0f172a';
+      clone.style.overflow = 'visible';
 
-      // Garante que todos os elementos internos respeitem a largura exata sem estourar
+      // Garante que todos os elementos internos respeitem a largura exata e nunca fiquem cortados
       clone.querySelectorAll('*').forEach(node => {
         node.style.boxSizing = 'border-box';
         node.style.maxWidth = '100%';
+        node.style.overflow = 'visible';
+      });
+
+      // Evita que o rodapé e o bloco de assinatura sejam divididos entre páginas ou cortados na base
+      clone.querySelectorAll('.rp-footer, .rp-signature, .report-doc-field, tr').forEach(bloco => {
+        bloco.style.breakInside = 'avoid';
+        bloco.style.pageBreakInside = 'avoid';
       });
 
       host.appendChild(clone);
       document.body.appendChild(host);
 
-      // Aguarda layout estabilizar e mede a altura real completa do documento
+      // Aguarda layout estabilizar e mede a altura real completa (incluindo rodapé e assinatura)
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const alturaPdfPx = Math.ceil(clone.scrollHeight || clone.offsetHeight || 960);
+      const rect = clone.getBoundingClientRect();
+      const alturaPdfPx = Math.max(
+        Math.ceil(rect.height || 0),
+        Math.ceil(clone.scrollHeight || 0),
+        Math.ceil(clone.offsetHeight || 0),
+        960
+      ) + 32;
 
       try {
         const opt = {
-          margin: [12, 10, 14, 10],
+          margin: [12, 10, 16, 10],
           filename: gerarNomeArquivoPdf(),
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: {
