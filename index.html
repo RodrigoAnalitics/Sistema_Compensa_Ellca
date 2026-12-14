@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     /* =========================================================
        SISTEMA DE TEMAS PREMIUM (DARK EXECUTIVO & LIGHT CLEAN)
@@ -974,6 +975,391 @@
       font-weight: 600;
       box-shadow: var(--shadow-md);
       z-index: 60;
+      max-width: calc(100vw - 32px);
+    }
+
+    /* =========================================================
+       BOTÕES & MODAL PREMIUM DE RELATÓRIO PDF + COMPARTILHAMENTO
+       ========================================================= */
+    .header-actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-report {
+      background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 14px var(--primary-soft);
+    }
+
+    .btn-report:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+    }
+
+    .btn-whatsapp {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .btn-whatsapp:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .modal-report-box {
+      width: 100%;
+      max-width: 940px;
+      max-height: 92vh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-report-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-surface);
+      flex-shrink: 0;
+    }
+
+    .modal-report-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-report-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-report-title-wrap h3 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .modal-report-title-wrap p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .report-config-bar {
+      padding: 14px 22px;
+      background: var(--bg-surface-2);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .report-config-bar .form-group {
+      margin-bottom: 0;
+    }
+
+    .report-config-bar label {
+      font-size: 10px;
+      margin-bottom: 4px;
+    }
+
+    .report-config-bar input,
+    .report-config-bar select {
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+
+    .report-preview-viewport {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 22px;
+      background: var(--bg-body);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Folha A4 executiva sempre nítida e de alto contraste para PDF e impressão */
+    .report-paper-sheet {
+      width: 100%;
+      max-width: 794px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.28);
+      padding: 32px 34px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .rp-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid #0f172a;
+      margin-bottom: 18px;
+    }
+
+    .rp-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .rp-logo-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+
+    .rp-logo-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .rp-brand-text h4 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .rp-brand-text span {
+      font-size: 12px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .rp-doc-meta {
+      text-align: right;
+      font-size: 11px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .rp-doc-badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .rp-filter-summary {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #1d4ed8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 11.5px;
+      color: #334155;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rp-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .rp-kpi-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 11px 12px;
+      border-top: 3px solid #1d4ed8;
+    }
+
+    .rp-kpi-item span {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .rp-kpi-item strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 3px;
+    }
+
+    .rp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      margin-bottom: 22px;
+    }
+
+    .rp-table th {
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 9px;
+      text-align: left;
+      border: 1px solid #0f172a;
+    }
+
+    .rp-table td {
+      padding: 8px 9px;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      vertical-align: top;
+      line-height: 1.38;
+    }
+
+    .rp-table tbody tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .rp-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .rp-pill-blue { background: #dbeafe; color: #1e40af; }
+    .rp-pill-amber { background: #fef3c7; color: #92400e; }
+    .rp-pill-green { background: #dcfce7; color: #166534; }
+    .rp-pill-red { background: #fee2e2; color: #991b1b; }
+    .rp-pill-slate { background: #f1f5f9; color: #475569; }
+
+    .rp-footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    .rp-signature {
+      text-align: center;
+      min-width: 220px;
+    }
+
+    .rp-signature-line {
+      border-top: 1px solid #475569;
+      padding-top: 5px;
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 10.5px;
+    }
+
+    .modal-report-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .report-share-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .report-config-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .rp-kpis {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .rp-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .rp-doc-meta {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .modal-backdrop {
+        padding: 10px;
+      }
+      .modal-report-box {
+        max-height: 95vh;
+        border-radius: 14px;
+      }
+      .modal-report-header,
+      .report-config-bar,
+      .modal-report-footer {
+        padding: 12px 14px;
+      }
+      .report-config-bar {
+        grid-template-columns: 1fr;
+      }
+      .report-preview-viewport {
+        padding: 12px;
+      }
+      .report-paper-sheet {
+        padding: 18px 16px;
+      }
+      .report-share-actions {
+        width: 100%;
+      }
+      .report-share-actions .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
     }
   </style>
 </head>
@@ -1075,6 +1461,15 @@
           <span class="theme-label">Tema Claro</span>
         </button>
 
+        <button type="button" class="btn btn-report btn-sm" onclick="abrirModalRelatorio()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Relatório PDF</span>
+        </button>
         <button type="button" id="btnAtualizar" class="btn btn-ghost btn-sm">Atualizar</button>
         <button type="button" id="btnSair" class="btn btn-ghost btn-sm">Sair</button>
       </div>
@@ -1208,6 +1603,26 @@
         <div class="card">
           <div class="card-header">
             <h2 id="painelTitulo">Acompanhamento de Registros</h2>
+            <div class="header-actions-group">
+              <button type="button" class="btn btn-report btn-sm" onclick="abrirModalRelatorio()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Gerar PDF</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="compartilharRelatorioRapido()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span>Compartilhar</span>
+              </button>
+            </div>
           </div>
 
           <div class="filters-bar">
@@ -1271,6 +1686,99 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" onclick="copiarTextoEmail()">Copiar Texto</button>
         <button type="button" id="btnConfirmarEnvioModal" class="btn btn-sky">Copiar e Marcar E-mail Enviado</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PREMIUM DE RELATÓRIO PDF & COMPARTILHAMENTO -->
+  <div id="modalRelatorio" class="modal-backdrop hidden">
+    <div class="modal-report-box">
+      <div class="modal-report-header">
+        <div class="modal-report-title-wrap">
+          <div class="modal-report-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <h3>Relatório Executivo PDF</h3>
+            <p>Pré-visualização oficial, exportação em PDF e compartilhamento direto</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="fecharModalRelatorio()">Fechar</button>
+      </div>
+
+      <div class="report-config-bar">
+        <div class="form-group">
+          <label for="relTipo">Tipo de Registro</label>
+          <select id="relTipo" onchange="atualizarPreviewRelatorio()">
+            <option value="TODOS">Todos os Registros</option>
+            <option value="COMPENSA">Somente Compensas</option>
+            <option value="PONTO">Somente Esquec. Ponto</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="relStatus">Situação / Status</label>
+          <select id="relStatus" onchange="atualizarPreviewRelatorio()">
+            <option value="TODOS">Todos os Status</option>
+            <option value="PENDENTE_AVAL">Pendente de Aval</option>
+            <option value="AGUARDANDO_EMAIL">Aguardando E-mail</option>
+            <option value="CONCLUIDO">E-mail Enviado</option>
+            <option value="RECUSADO">Não Autorizado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="relDataDe">Período De</label>
+          <input type="date" id="relDataDe" onchange="atualizarPreviewRelatorio()" />
+        </div>
+        <div class="form-group">
+          <label for="relDataAte">Período Até</label>
+          <input type="date" id="relDataAte" onchange="atualizarPreviewRelatorio()" />
+        </div>
+      </div>
+
+      <div class="report-preview-viewport">
+        <div id="reportPaperArea" class="report-paper-sheet"></div>
+      </div>
+
+      <div class="modal-report-footer">
+        <span id="relContadorResumo" class="meta-sub" style="margin-top:0; font-weight:600;">0 registro(s) selecionado(s)</span>
+        <div class="report-share-actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="copiarResumoRelatorio()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copiar Resumo</span>
+          </button>
+          <button type="button" class="btn btn-whatsapp btn-sm" onclick="compartilharViaWhatsApp()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+            <span>WhatsApp</span>
+          </button>
+          <button type="button" id="btnCompartilharPdf" class="btn btn-sky btn-sm" onclick="compartilharPdfNativo()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span>Compartilhar PDF</span>
+          </button>
+          <button type="button" id="btnBaixarPdf" class="btn btn-report btn-sm" onclick="baixarRelatorioPdf()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Baixar PDF</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2073,6 +2581,328 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         ACOES_EM_ANDAMENTO.delete(id);
         renderizarTabela();
       }
+    }
+
+    // =========================================================
+    // MOTOR DE RELATÓRIO EXECUTIVO PDF & COMPARTILHAMENTO
+    // =========================================================
+    function parseDataBrOuIso(str) {
+      if (!str) return null;
+      const s = String(str).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        return new Date(s.slice(0, 10) + 'T00:00:00');
+      }
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) {
+        return new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00`);
+      }
+      return null;
+    }
+
+    function obterRegistrosRelatorio() {
+      const tipo = document.getElementById('relTipo').value;
+      const status = document.getElementById('relStatus').value;
+      const deVal = document.getElementById('relDataDe').value;
+      const ateVal = document.getElementById('relDataAte').value;
+      const termo = normalizarTexto(document.getElementById('filtroBusca').value.trim());
+
+      const dtDe = deVal ? new Date(deVal + 'T00:00:00') : null;
+      const dtAte = ateVal ? new Date(ateVal + 'T23:59:59') : null;
+
+      return LISTA_SOLICITACOES.filter(s => {
+        if (tipo !== 'TODOS' && s.tipoRegistro !== tipo) return false;
+
+        if (status === 'PENDENTE_AVAL' && !(s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente')) return false;
+        if (status === 'AGUARDANDO_EMAIL' && !prontosParaEnvioEmail(s)) return false;
+        if (status === 'CONCLUIDO' && s.statusEmail !== 'E-mail Enviado') return false;
+        if (status === 'RECUSADO' && s.statusAval !== 'Não Autorizado') return false;
+
+        if (termo) {
+          const alvo = normalizarTexto(`${s.id} ${s.colabMatricula} ${s.colabNome} ${s.solicitanteNome} ${s.observacao} ${s.tipoMarcacao}`);
+          if (!alvo.includes(termo)) return false;
+        }
+
+        if (dtDe || dtAte) {
+          const dtRef = parseDataBrOuIso(s.dataInicio) || parseDataBrOuIso(s.dataRegistro);
+          if (dtRef) {
+            if (dtDe && dtRef < dtDe) return false;
+            if (dtAte && dtRef > dtAte) return false;
+          }
+        }
+
+        return true;
+      });
+    }
+
+    function abrirModalRelatorio() {
+      document.getElementById('relTipo').value = document.getElementById('filtroTipo').value || 'TODOS';
+      const stAtual = document.getElementById('filtroStatus').value;
+      document.getElementById('relStatus').value = (stAtual === 'MINHA_FILA') ? 'TODOS' : (stAtual || 'TODOS');
+
+      atualizarPreviewRelatorio();
+      document.getElementById('modalRelatorio').classList.remove('hidden');
+    }
+
+    function fecharModalRelatorio() {
+      document.getElementById('modalRelatorio').classList.add('hidden');
+    }
+
+    function atualizarPreviewRelatorio() {
+      const lista = obterRegistrosRelatorio();
+      const agora = new Date();
+      const dataEmissao = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const totReg = lista.length;
+      const totComp = lista.filter(s => s.tipoRegistro === 'COMPENSA').length;
+      const totPonto = lista.filter(s => s.tipoRegistro === 'PONTO').length;
+      const totDias = lista
+        .filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval !== 'Não Autorizado')
+        .reduce((acc, s) => acc + (parseFloat(String(s.qtdDias).replace(',', '.')) || 0), 0);
+
+      const tipoLabel = document.getElementById('relTipo').selectedOptions[0].textContent;
+      const statusLabel = document.getElementById('relStatus').selectedOptions[0].textContent;
+      const deVal = document.getElementById('relDataDe').value;
+      const ateVal = document.getElementById('relDataAte').value;
+      const periodoTexto = (deVal || ateVal)
+        ? `${deVal ? deVal.split('-').reverse().join('/') : 'Início'} até ${ateVal ? ateVal.split('-').reverse().join('/') : 'Hoje'}`
+        : 'Todo o período registrado';
+
+      document.getElementById('relContadorResumo').textContent = `${totReg} registro(s) incluído(s) no relatório`;
+
+      const linhasHtml = lista.length === 0
+        ? `<tr><td colspan="6" style="text-align:center; padding:22px; color:#64748b;">Nenhum registro encontrado para os critérios selecionados.</td></tr>`
+        : lista.map(s => {
+            const ehPonto = s.tipoRegistro === 'PONTO';
+            const tipoPill = ehPonto
+              ? '<span class="rp-pill rp-pill-amber">Esquec. Ponto</span>'
+              : '<span class="rp-pill rp-pill-blue">Compensa</span>';
+
+            const detalhe = ehPonto
+              ? `<strong>${escapeHtml(s.dataInicio)}</strong><br><span style="color:#475569;">${escapeHtml(s.tipoMarcacao)}${s.horarioInformado ? ' • ' + escapeHtml(s.horarioInformado) : ''}</span>`
+              : `<strong>${s.dataInicio === s.dataFim ? escapeHtml(s.dataInicio) : escapeHtml(s.dataInicio) + ' a ' + escapeHtml(s.dataFim)}</strong><br><span style="color:#475569;">${escapeHtml(s.qtdDias)} dia(s) • ${escapeHtml(s.periodo)}</span>`;
+
+            let avalPill = '<span class="rp-pill rp-pill-amber">Pendente</span>';
+            if (ehPonto || s.statusAval === 'Dispensado') avalPill = '<span class="rp-pill rp-pill-slate">Dispensado</span>';
+            else if (s.statusAval === 'Autorizado') avalPill = '<span class="rp-pill rp-pill-green">Autorizado</span>';
+            else if (s.statusAval === 'Não Autorizado') avalPill = '<span class="rp-pill rp-pill-red">Não Autorizado</span>';
+
+            let emailPill = '<span class="rp-pill rp-pill-slate">Pendente</span>';
+            if (s.statusEmail === 'E-mail Enviado') emailPill = '<span class="rp-pill rp-pill-green">Enviado</span>';
+            else if (s.statusEmail === 'Encerrado' || s.statusAval === 'Não Autorizado') emailPill = '<span class="rp-pill rp-pill-slate">Encerrado</span>';
+
+            return `
+              <tr>
+                <td>${tipoPill}<br><strong style="font-size:10px;">${escapeHtml(s.id)}</strong></td>
+                <td><strong>${escapeHtml(s.colabNome)}</strong><br><span style="color:#475569;">Mat: ${escapeHtml(s.colabMatricula)}</span></td>
+                <td>${detalhe}</td>
+                <td>${escapeHtml(s.observacao)}<br><span style="color:#64748b;">Solic.: ${escapeHtml(s.solicitanteNome)}</span></td>
+                <td>${avalPill}${s.avaliadoPor ? `<br><span style="color:#64748b; font-size:9px;">${escapeHtml(s.avaliadoPor)}</span>` : ''}</td>
+                <td>${emailPill}${s.enviadoPor ? `<br><span style="color:#64748b; font-size:9px;">${escapeHtml(s.enviadoPor)}</span>` : ''}</td>
+              </tr>
+            `;
+          }).join('');
+
+      document.getElementById('reportPaperArea').innerHTML = `
+        <div class="rp-banner">
+          <div class="rp-brand">
+            <div class="rp-logo-box">
+              <img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=&quot;color:#fff;font-weight:800;font-size:20px;&quot;>E</span>';" />
+            </div>
+            <div class="rp-brand-text">
+              <h4>Relatório Operacional — Compensas & Ponto</h4>
+              <span>Ellca • Controle de Frequência e Folgas Compensatórias</span>
+            </div>
+          </div>
+          <div class="rp-doc-meta">
+            <div class="rp-doc-badge">Documento Oficial</div><br>
+            <strong>Emissão:</strong> ${escapeHtml(dataEmissao)}<br>
+            <strong>Emitido por:</strong> ${escapeHtml(USUARIO_ATUAL ? USUARIO_ATUAL.nome : '-')}
+          </div>
+        </div>
+
+        <div class="rp-filter-summary">
+          <div><strong>Escopo:</strong> ${escapeHtml(tipoLabel)} • ${escapeHtml(statusLabel)}</div>
+          <div><strong>Período:</strong> ${escapeHtml(periodoTexto)}</div>
+        </div>
+
+        <div class="rp-kpis">
+          <div class="rp-kpi-item" style="border-top-color:#1d4ed8;">
+            <span>Total Listado</span>
+            <strong>${totReg}</strong>
+          </div>
+          <div class="rp-kpi-item" style="border-top-color:#0ea5e9;">
+            <span>Compensas</span>
+            <strong>${totComp}</strong>
+          </div>
+          <div class="rp-kpi-item" style="border-top-color:#f59e0b;">
+            <span>Esquec. Ponto</span>
+            <strong>${totPonto}</strong>
+          </div>
+          <div class="rp-kpi-item" style="border-top-color:#10b981;">
+            <span>Dias Compensa</span>
+            <strong>${totDias}</strong>
+          </div>
+        </div>
+
+        <table class="rp-table">
+          <thead>
+            <tr>
+              <th style="width:13%;">Tipo / ID</th>
+              <th style="width:20%;">Colaborador</th>
+              <th style="width:19%;">Data / Detalhes</th>
+              <th style="width:24%;">Justificativa / Solicitante</th>
+              <th style="width:12%;">Aval</th>
+              <th style="width:12%;">E-mail RH</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhasHtml}
+          </tbody>
+        </table>
+
+        <div class="rp-footer">
+          <div>
+            <strong>Portal de Compensas & Ponto • Ellca</strong><br>
+            Relatório gerado eletronicamente para conferência operacional e envio ao RH.
+          </div>
+          <div class="rp-signature">
+            <div class="rp-signature-line">${escapeHtml(USUARIO_ATUAL ? USUARIO_ATUAL.nome : 'Responsável')}</div>
+            <span>${escapeHtml(USUARIO_ATUAL ? USUARIO_ATUAL.funcao : '')}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function gerarNomeArquivoPdf() {
+      const hoje = new Date().toISOString().slice(0, 10);
+      return `Relatorio_Compensas_Ponto_Ellca_${hoje}.pdf`;
+    }
+
+    async function gerarBlobPdfRelatorio() {
+      const elemento = document.getElementById('reportPaperArea');
+      if (typeof html2pdf === 'undefined') {
+        throw new Error('Biblioteca de PDF indisponível no momento. Verifique a conexão com a internet.');
+      }
+      const opt = {
+        margin: [8, 8, 8, 8],
+        filename: gerarNomeArquivoPdf(),
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+      return await html2pdf().set(opt).from(elemento).outputPdf('blob');
+    }
+
+    async function baixarRelatorioPdf() {
+      const btn = document.getElementById('btnBaixarPdf');
+      const htmlOrig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Gerando PDF...</span>';
+
+      try {
+        const blob = await gerarBlobPdfRelatorio();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = gerarNomeArquivoPdf();
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        mostrarToast('Relatório PDF baixado com sucesso!');
+      } catch (err) {
+        alert(err.message || 'Erro ao gerar o PDF.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = htmlOrig;
+      }
+    }
+
+    function montarTextoResumoRelatorio() {
+      const lista = obterRegistrosRelatorio();
+      const hoje = new Date().toLocaleDateString('pt-BR');
+      const totComp = lista.filter(s => s.tipoRegistro === 'COMPENSA').length;
+      const totPonto = lista.filter(s => s.tipoRegistro === 'PONTO').length;
+
+      const linhas = lista.slice(0, 25).map(s => {
+        const tipo = s.tipoRegistro === 'PONTO' ? 'Ponto' : 'Compensa';
+        const data = s.dataInicio === s.dataFim ? s.dataInicio : `${s.dataInicio} a ${s.dataFim}`;
+        const status = s.tipoRegistro === 'PONTO' ? s.statusEmail : `${s.statusAval} / ${s.statusEmail}`;
+        return `• [${tipo}] ${s.colabNome} (${s.colabMatricula}) — ${data} | ${status}`;
+      }).join('
+');
+
+      const extra = lista.length > 25 ? `
+... e mais ${lista.length - 25} registro(s).` : '';
+
+      return `*RELATÓRIO COMPENSAS & PONTO — ELLCA*
+` +
+             `Emissão: ${hoje} | Por: ${USUARIO_ATUAL ? USUARIO_ATUAL.nome : '-'}
+` +
+             `Total: ${lista.length} (${totComp} Compensas | ${totPonto} Esquec. Ponto)
+
+` +
+             `${linhas || 'Nenhum registro no filtro.'}${extra}`;
+    }
+
+    async function copiarResumoRelatorio() {
+      try {
+        await navigator.clipboard.writeText(montarTextoResumoRelatorio());
+        mostrarToast('Resumo executivo copiado para a área de transferência!');
+      } catch (err) {
+        alert('Não foi possível copiar automaticamente.');
+      }
+    }
+
+    function compartilharViaWhatsApp() {
+      const texto = encodeURIComponent(montarTextoResumoRelatorio());
+      window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener');
+    }
+
+    async function compartilharPdfNativo() {
+      const btn = document.getElementById('btnCompartilharPdf');
+      const htmlOrig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Preparando PDF...</span>';
+
+      try {
+        const blob = await gerarBlobPdfRelatorio();
+        const nomeArquivo = gerarNomeArquivoPdf();
+        const arquivo = new File([blob], nomeArquivo, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+          await navigator.share({
+            title: 'Relatório Compensas & Ponto — Ellca',
+            text: 'Segue em anexo o relatório executivo de Compensas e Esquecimento de Ponto (Ellca).',
+            files: [arquivo]
+          });
+          mostrarToast('Relatório PDF compartilhado!');
+        } else if (navigator.share) {
+          await baixarRelatorioPdf();
+          await navigator.share({
+            title: 'Relatório Compensas & Ponto — Ellca',
+            text: montarTextoResumoRelatorio()
+          });
+        } else {
+          await baixarRelatorioPdf();
+          mostrarToast('PDF baixado! Anexe o arquivo no WhatsApp ou E-mail.');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          alert(err.message || 'Não foi possível compartilhar o PDF.');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = htmlOrig;
+      }
+    }
+
+    async function compartilharRelatorioRapido() {
+      abrirModalRelatorio();
+      setTimeout(() => {
+        compartilharPdfNativo();
+      }, 250);
     }
 
     // RESTAURAR SESSÃO SALVA
