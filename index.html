@@ -880,9 +880,11 @@
     }
 
     .filters-bar select {
-      flex: 1 1 160px;
-      min-width: 0;
-      max-width: 205px;
+      flex: 0 1 auto;
+      width: auto;
+      min-width: max-content;
+      max-width: 100%;
+      padding-right: 28px;
     }
 
     .table-wrap {
@@ -1152,10 +1154,15 @@
       padding: 14px 22px;
       background: var(--bg-surface-2);
       border-bottom: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       flex-shrink: 0;
+    }
+
+    .report-config-bar .form-group {
+      flex: 1 1 auto;
+      min-width: max-content;
     }
 
     .report-config-bar .form-group {
@@ -1816,11 +1823,25 @@
 
       <div class="report-config-bar">
         <div class="form-group">
+          <label for="relModelo">Modelo de Relatório</label>
+          <select id="relModelo" onchange="aoMudarModeloRelatorio()">
+            <option value="STATUS">Relatório de Status</option>
+            <option value="SOLICITACAO">Relatório de Solicitação (Comprovante)</option>
+            <option value="ENVIO_EMAIL">Relatório para Envio de E-mail</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="relSolicitante">Solicitante</label>
+          <select id="relSolicitante" onchange="atualizarPreviewRelatorio()">
+            <option value="TODOS">Todos os Solicitantes</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label for="relTipo">Tipo de Registro</label>
           <select id="relTipo" onchange="atualizarPreviewRelatorio()">
             <option value="TODOS">Todos os Registros</option>
             <option value="COMPENSA">Somente Compensas</option>
-            <option value="PONTO">Somente Esquec. Ponto</option>
+            <option value="PONTO">Somente Esquecimento de Ponto</option>
           </select>
         </div>
         <div class="form-group">
@@ -1828,7 +1849,7 @@
           <select id="relStatus" onchange="atualizarPreviewRelatorio()">
             <option value="TODOS">Todos os Status</option>
             <option value="PENDENTE_AVAL">Pendente de Aval</option>
-            <option value="AGUARDANDO_EMAIL">Aguardando E-mail</option>
+            <option value="AGUARDANDO_EMAIL">Aguardando Envio de E-mail</option>
             <option value="CONCLUIDO">E-mail Enviado</option>
             <option value="RECUSADO">Não Autorizado</option>
           </select>
@@ -2745,7 +2766,45 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       return null;
     }
 
+    function popularFiltroSolicitantesRelatorio() {
+      const sel = document.getElementById('relSolicitante');
+      if (!sel) return;
+      const valorAnterior = sel.value;
+      const nomes = Array.from(new Set(
+        LISTA_SOLICITACOES.map(s => (s.solicitanteNome || '').trim()).filter(Boolean)
+      )).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      sel.innerHTML = '<option value="TODOS">Todos os Solicitantes</option>' +
+        nomes.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+
+      if (valorAnterior && Array.from(sel.options).some(o => o.value === valorAnterior)) {
+        sel.value = valorAnterior;
+      } else if (USUARIO_ATUAL && nomes.includes(USUARIO_ATUAL.nome)) {
+        // Mantém TODOS por padrão, exceto quando o usuário escolhe Relatório de Solicitação e quiser filtrar
+        sel.value = 'TODOS';
+      }
+    }
+
+    function aoMudarModeloRelatorio() {
+      const modelo = document.getElementById('relModelo').value;
+      const selStatus = document.getElementById('relStatus');
+      const selTipo = document.getElementById('relTipo');
+      const selSolic = document.getElementById('relSolicitante');
+
+      if (modelo === 'SOLICITACAO') {
+        selTipo.value = 'COMPENSA';
+        if (USUARIO_ATUAL && Array.from(selSolic.options).some(o => o.value === USUARIO_ATUAL.nome)) {
+          selSolic.value = USUARIO_ATUAL.nome;
+        }
+      } else if (modelo === 'ENVIO_EMAIL') {
+        selStatus.value = 'AGUARDANDO_EMAIL';
+      }
+      atualizarPreviewRelatorio();
+    }
+
     function obterRegistrosRelatorio() {
+      const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
+      const solicitanteFiltro = document.getElementById('relSolicitante') ? document.getElementById('relSolicitante').value : 'TODOS';
       const tipo = document.getElementById('relTipo').value;
       const status = document.getElementById('relStatus').value;
       const deVal = document.getElementById('relDataDe').value;
@@ -2756,6 +2815,8 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       const dtAte = ateVal ? new Date(ateVal + 'T23:59:59') : null;
 
       return LISTA_SOLICITACOES.filter(s => {
+        if (modelo === 'ENVIO_EMAIL' && status === 'TODOS' && !prontosParaEnvioEmail(s)) return false;
+        if (solicitanteFiltro !== 'TODOS' && (s.solicitanteNome || '').trim() !== solicitanteFiltro) return false;
         if (tipo !== 'TODOS' && s.tipoRegistro !== tipo) return false;
 
         if (status === 'PENDENTE_AVAL' && !(s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente')) return false;
@@ -2781,6 +2842,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
     }
 
     function abrirModalRelatorio() {
+      popularFiltroSolicitantesRelatorio();
       document.getElementById('relTipo').value = document.getElementById('filtroTipo').value || 'TODOS';
       const stAtual = document.getElementById('filtroStatus').value;
       document.getElementById('relStatus').value = (stAtual === 'MINHA_FILA') ? 'TODOS' : (stAtual || 'TODOS');
@@ -2795,6 +2857,8 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
 
     function atualizarPreviewRelatorio() {
       const lista = obterRegistrosRelatorio();
+      const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
+      const solicitanteLabel = document.getElementById('relSolicitante') ? document.getElementById('relSolicitante').selectedOptions[0].textContent : 'Todos';
       const agora = new Date();
       const dataEmissao = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
@@ -2804,6 +2868,16 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       const totDias = lista
         .filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval !== 'Não Autorizado')
         .reduce((acc, s) => acc + (parseFloat(String(s.qtdDias).replace(',', '.')) || 0), 0);
+
+      const tituloModelo = modelo === 'SOLICITACAO'
+        ? 'Comprovante de Solicitação de Compensa / Registro'
+        : (modelo === 'ENVIO_EMAIL'
+          ? 'Relatório para Envio de E-mail ao RH / Ponto'
+          : 'Relatório de Status — Compensas & Ponto');
+
+      const badgeModelo = modelo === 'SOLICITACAO'
+        ? 'Comprovante do Solicitante'
+        : (modelo === 'ENVIO_EMAIL' ? 'Fila de Envio de E-mail' : 'Status Operacional');
 
       const tipoLabel = document.getElementById('relTipo').selectedOptions[0].textContent;
       const statusLabel = document.getElementById('relStatus').selectedOptions[0].textContent;
@@ -2855,19 +2929,19 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
               <img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=&quot;color:#fff;font-weight:800;font-size:20px;&quot;>E</span>';" />
             </div>
             <div class="rp-brand-text">
-              <h4>Relatório Operacional — Compensas & Ponto</h4>
+              <h4>${escapeHtml(tituloModelo)}</h4>
               <span>Ellca • Controle de Frequência e Folgas Compensatórias</span>
             </div>
           </div>
           <div class="rp-doc-meta">
-            <div class="rp-doc-badge">Documento Oficial</div><br>
+            <div class="rp-doc-badge">${escapeHtml(badgeModelo)}</div><br>
             <strong>Emissão:</strong> ${escapeHtml(dataEmissao)}<br>
             <strong>Emitido por:</strong> ${escapeHtml(USUARIO_ATUAL ? USUARIO_ATUAL.nome : '-')}
           </div>
         </div>
 
         <div class="rp-filter-summary">
-          <div><strong>Escopo:</strong> ${escapeHtml(tipoLabel)} • ${escapeHtml(statusLabel)}</div>
+          <div><strong>Solicitante:</strong> ${escapeHtml(solicitanteLabel)} • <strong>Escopo:</strong> ${escapeHtml(tipoLabel)} • ${escapeHtml(statusLabel)}</div>
           <div><strong>Período:</strong> ${escapeHtml(periodoTexto)}</div>
         </div>
 
