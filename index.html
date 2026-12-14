@@ -4,16 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal de Compensas & Ponto | Ellca</title>
+
+  <!-- Tipografia principal -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <!-- Biblioteca auxiliar de PDF (o script.js também garante o carregamento direto do jsPDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <!-- Folha de estilos do portal -->
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-  <!-- TELA DE LOGIN -->
+  <!-- =========================================================================
+       1. TELA DE LOGIN (AUTENTICAÇÃO + SALVAR CREDENCIAIS + BIOMETRIA LOCAL)
+       ========================================================================= -->
   <section id="telaLogin" class="login-wrapper">
+    <!-- Botão rápido de tema no canto superior direito -->
     <div class="login-theme-corner">
       <button type="button" class="theme-toggle-btn" onclick="alternarTema()" title="Alternar tema claro/escuro">
         <span class="theme-icon"></span>
@@ -22,6 +31,7 @@
     </div>
 
     <div class="login-card">
+      <!-- Identidade visual Ellca -->
       <div class="brand-header">
         <div class="brand-logo-wrap">
           <img src="ellca_logo.png" alt="Logo Ellca" class="brand-logo-img"
@@ -34,8 +44,10 @@
         </div>
       </div>
 
+      <!-- Caixa de erro de login -->
       <div id="loginErro" class="alert-error hidden"></div>
 
+      <!-- Formulário de acesso -->
       <form id="formLogin">
         <div class="form-group">
           <label for="loginEmail">E-mail Corporativo</label>
@@ -55,6 +67,7 @@
           </div>
         </div>
 
+        <!-- Opção para memorizar credenciais e ativar biometria do aparelho -->
         <div class="login-options-row">
           <label class="remember-label" for="chkSalvarSenha">
             <input type="checkbox" id="chkSalvarSenha" />
@@ -64,6 +77,7 @@
 
         <button type="submit" id="btnEntrar" class="btn btn-primary w-full">Entrar no Sistema</button>
 
+        <!-- Botão de biometria (exibido automaticamente quando cadastrado no dispositivo) -->
         <button type="button" id="btnEntrarBiometria" class="btn btn-biometric w-full hidden" onclick="entrarComBiometria()">
           <svg viewBox="0 0 24 24">
             <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
@@ -82,8 +96,11 @@
     </div>
   </section>
 
-  <!-- PAINEL PRINCIPAL -->
+  <!-- =========================================================================
+       2. PAINEL PRINCIPAL (KPIS, FORMULÁRIOS DE LANÇAMENTO E FILA DE ACOMPANHAMENTO)
+       ========================================================================= -->
   <section id="telaPainel" class="hidden">
+    <!-- Cabeçalho fixo superior -->
     <header class="topbar">
       <div class="brand-header" style="margin-bottom:0;">
         <div class="brand-logo-wrap">
@@ -98,16 +115,19 @@
       </div>
 
       <div class="topbar-right">
+        <!-- Usuário logado e perfil -->
         <div class="user-pill">
           <strong id="usuarioNomeTop">-</strong>
           <span id="usuarioFuncaoTop" class="role-tag">-</span>
         </div>
 
+        <!-- Botão de tema -->
         <button type="button" class="theme-toggle-btn" onclick="alternarTema()" title="Alternar tema claro/escuro">
           <span class="theme-icon"></span>
           <span class="theme-label">Tema Claro</span>
         </button>
 
+        <!-- Abertura do modal executivo de relatório PDF -->
         <button type="button" class="btn btn-report btn-sm" onclick="abrirModalRelatorio()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -117,13 +137,14 @@
           </svg>
           <span>Relatório PDF</span>
         </button>
+
         <button type="button" id="btnAtualizar" class="btn btn-ghost btn-sm">Atualizar</button>
         <button type="button" id="btnSair" class="btn btn-ghost btn-sm">Sair</button>
       </div>
     </header>
 
     <main class="container">
-      <!-- KPIS -->
+      <!-- 2.1 INDICADORES (KPIS) -->
       <div class="kpi-grid">
         <div class="kpi-card" style="--kpi-accent: var(--primary);">
           <span>Total de Registros</span>
@@ -143,13 +164,16 @@
         </div>
       </div>
 
+      <!-- 2.2 GRADE PRINCIPAL: COLUNA ESQUERDA (FORMULÁRIOS) + COLUNA DIREITA (TABELA) -->
       <div class="main-grid">
-        <!-- FORMULÁRIO DE LANÇAMENTO COM ABAS -->
+
+        <!-- COLUNA ESQUERDA: NOVO REGISTRO -->
         <div class="card">
           <div class="card-header">
             <h2>Novo Registro</h2>
           </div>
 
+          <!-- Abas de alternância entre Compensa e Esquecimento de Ponto -->
           <div class="mode-tabs">
             <button type="button" id="tabCompensa" class="mode-tab tab-compensa active" onclick="alternarModoFormulario('COMPENSA')">
               Compensa / Folga
@@ -159,7 +183,7 @@
             </button>
           </div>
 
-          <!-- FORMULÁRIO 1: COMPENSA -->
+          <!-- FORMULÁRIO 1: SOLICITAÇÃO DE COMPENSA -->
           <form id="formSolicitacao">
             <div class="form-group">
               <label for="buscaColab">Colaborador (Nome ou Matrícula)</label>
@@ -167,6 +191,29 @@
               <input type="hidden" id="colabMatricula" />
               <input type="hidden" id="colabNome" />
               <div id="listaAutocomplete" class="autocomplete-list hidden"></div>
+            </div>
+
+            <!-- NOVO: Card dinâmico de saldo e histórico do colaborador selecionado -->
+            <div id="cardSaldoColab" class="colab-saldo-card hidden" aria-live="polite">
+              <div class="colab-saldo-header">
+                <strong id="saldoColabTitulo">Histórico do Colaborador</strong>
+                <span id="saldoColabBadge" class="badge badge-neutral">0 reg.</span>
+              </div>
+              <div class="colab-saldo-metrics">
+                <div class="saldo-metric-item">
+                  <span>Dias no Mês</span>
+                  <strong id="saldoDiasMes">0</strong>
+                </div>
+                <div class="saldo-metric-item">
+                  <span>Dias no Ano</span>
+                  <strong id="saldoDiasAno">0</strong>
+                </div>
+                <div class="saldo-metric-item">
+                  <span>Pendências / Ponto</span>
+                  <strong id="saldoPendencias">0</strong>
+                </div>
+              </div>
+              <div id="saldoUltimoRegistro" class="colab-saldo-foot">Nenhum registro anterior encontrado.</div>
             </div>
 
             <div class="row-2">
@@ -177,6 +224,25 @@
               <div class="form-group">
                 <label for="dataFim">Data Fim</label>
                 <input type="date" id="dataFim" required />
+              </div>
+            </div>
+
+            <!-- NOVO: Alerta e justificativa obrigatória quando Data Início < Hoje (Solicitação Retroativa) -->
+            <div id="boxRetroativoCompensa" class="retro-alert-box hidden" role="alert">
+              <div class="retro-alert-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span id="textoRetroativoCompensa">Solicitação retroativa detectada</span>
+              </div>
+              <p class="retro-alert-desc">
+                A data informada já passou. Informe o motivo do lançamento fora do prazo para ciência da Gerência e do RH:
+              </p>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="motivoRetroativoCompensa">Motivo do Lançamento Retroativo *</label>
+                <input type="text" id="motivoRetroativoCompensa" placeholder="Ex: Escala emergencial em campo, esquecimento no dia da folga..." />
               </div>
             </div>
 
@@ -213,6 +279,29 @@
               <div id="listaAutocompletePonto" class="autocomplete-list hidden"></div>
             </div>
 
+            <!-- Card de histórico também disponível ao selecionar colaborador no Ponto -->
+            <div id="cardSaldoColabPonto" class="colab-saldo-card hidden" aria-live="polite">
+              <div class="colab-saldo-header">
+                <strong id="saldoColabTituloPonto">Histórico do Colaborador</strong>
+                <span id="saldoColabBadgePonto" class="badge badge-neutral">0 reg.</span>
+              </div>
+              <div class="colab-saldo-metrics">
+                <div class="saldo-metric-item">
+                  <span>Dias no Mês</span>
+                  <strong id="saldoDiasMesPonto">0</strong>
+                </div>
+                <div class="saldo-metric-item">
+                  <span>Dias no Ano</span>
+                  <strong id="saldoDiasAnoPonto">0</strong>
+                </div>
+                <div class="saldo-metric-item">
+                  <span>Pendências / Ponto</span>
+                  <strong id="saldoPendenciasPonto">0</strong>
+                </div>
+              </div>
+              <div id="saldoUltimoRegistroPonto" class="colab-saldo-foot">Nenhum registro anterior encontrado.</div>
+            </div>
+
             <div class="row-2">
               <div class="form-group">
                 <label for="dataOcorrencia">Data da Ocorrência</label>
@@ -221,6 +310,17 @@
               <div class="form-group">
                 <label for="horarioInformado">Horário Real (Opcional)</label>
                 <input type="time" id="horarioInformado" />
+              </div>
+            </div>
+
+            <!-- Aviso discreto quando o esquecimento de ponto for de dias anteriores -->
+            <div id="boxRetroativoPonto" class="retro-alert-box retro-alert-info hidden" role="status">
+              <div class="retro-alert-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span id="textoRetroativoPonto">Ocorrência de data anterior</span>
               </div>
             </div>
 
@@ -246,7 +346,7 @@
           </form>
         </div>
 
-        <!-- TABELA / FILA -->
+        <!-- COLUNA DIREITA: TABELA E FILA DE ACOMPANHAMENTO -->
         <div class="card">
           <div class="card-header">
             <h2 id="painelTitulo">Acompanhamento de Registros</h2>
@@ -272,6 +372,7 @@
             </div>
           </div>
 
+          <!-- Pílulas de atalho rápido por status -->
           <div id="quickFilterPills" class="quick-filter-pills" role="group" aria-label="Atalhos rápidos de filtro">
             <button type="button" class="quick-pill active" data-status="TODOS" onclick="aplicarFiltroRapido('TODOS')">
               <span>Todos</span>
@@ -291,6 +392,7 @@
             </button>
           </div>
 
+          <!-- Barra de filtros: Busca textual, Tipo, Status e Mês/Ano -->
           <div class="filters-bar">
             <input type="text" id="filtroBusca" placeholder="Buscar colaborador, ID ou solicitante..." />
             <select id="filtroTipo">
@@ -306,8 +408,11 @@
               <option value="CONCLUIDO">E-mail Enviado</option>
               <option value="RECUSADO">Não Autorizado</option>
             </select>
+            <!-- NOVO: Filtro rápido por Mês/Ano -->
+            <input type="month" id="filtroMes" title="Filtrar registros por mês/ano" aria-label="Filtrar por mês e ano" />
           </div>
 
+          <!-- Tabela responsiva -->
           <div class="table-wrap">
             <table>
               <thead>
@@ -331,7 +436,9 @@
     </main>
   </section>
 
-  <!-- MODAL DE TEXTO PRONTO PARA E-MAIL -->
+  <!-- =========================================================================
+       3. MODAL DE TEXTO PRONTO PARA ENVIO DE E-MAIL AO RH
+       ========================================================================= -->
   <div id="modalEmail" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-header">
@@ -356,7 +463,9 @@
     </div>
   </div>
 
-  <!-- MODAL PREMIUM DE RELATÓRIO PDF & COMPARTILHAMENTO -->
+  <!-- =========================================================================
+       4. MODAL EXECUTIVO DE RELATÓRIO PDF & COMPARTILHAMENTO
+       ========================================================================= -->
   <div id="modalRelatorio" class="modal-backdrop hidden">
     <div class="modal-report-box">
       <div class="modal-report-header">
@@ -377,6 +486,7 @@
         <button type="button" class="btn btn-ghost btn-sm" onclick="fecharModalRelatorio()">Fechar</button>
       </div>
 
+      <!-- Barra de filtros do relatório -->
       <div class="report-config-bar">
         <div class="form-group">
           <label for="relModelo">Modelo de Relatório</label>
@@ -420,10 +530,12 @@
         </div>
       </div>
 
+      <!-- Área de pré-visualização do documento -->
       <div class="report-preview-viewport">
         <div id="reportPaperArea" class="report-paper-sheet"></div>
       </div>
 
+      <!-- Rodapé com ações de cópia, WhatsApp, compartilhamento nativo e download direto do PDF -->
       <div class="modal-report-footer">
         <span id="relContadorResumo" class="meta-sub" style="margin-top:0; font-weight:600;">0 registro(s) selecionado(s)</span>
         <div class="report-share-actions">
@@ -463,8 +575,10 @@
     </div>
   </div>
 
+  <!-- Notificação flutuante -->
   <div id="toast" class="toast hidden"></div>
 
+  <!-- Lógica principal da aplicação -->
   <script src="script.js"></script>
 </body>
 </html>
