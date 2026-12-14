@@ -639,6 +639,41 @@
       }
     }
 
+    @media print {
+      body > section:not(#modalRelatorio),
+      .topbar,
+      .modal-report-header,
+      .report-config-bar,
+      .modal-report-footer,
+      .toast {
+        display: none !important;
+      }
+      #modalRelatorio {
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .modal-report-box {
+        max-width: 100% !important;
+        max-height: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
+      .report-preview-viewport {
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      .report-paper-sheet {
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 12px !important;
+      }
+    }
+
     @media (max-width: 560px) {
       .row-2 {
         grid-template-columns: minmax(0, 1fr);
@@ -2781,7 +2816,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
     async function gerarBlobPdfRelatorio() {
       const elemento = document.getElementById('reportPaperArea');
       if (typeof html2pdf === 'undefined') {
-        throw new Error('Biblioteca de PDF indisponível no momento. Verifique a conexão com a internet.');
+        return null;
       }
       const opt = {
         margin: [8, 8, 8, 8],
@@ -2794,6 +2829,11 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       return await html2pdf().set(opt).from(elemento).outputPdf('blob');
     }
 
+    function imprimirOuSalvarPdfNativo() {
+      mostrarToast('Abrindo janela de impressão / Salvar como PDF...');
+      setTimeout(() => window.print(), 120);
+    }
+
     async function baixarRelatorioPdf() {
       const btn = document.getElementById('btnBaixarPdf');
       const htmlOrig = btn.innerHTML;
@@ -2802,6 +2842,10 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
 
       try {
         const blob = await gerarBlobPdfRelatorio();
+        if (!blob) {
+          imprimirOuSalvarPdfNativo();
+          return;
+        }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -2812,7 +2856,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         setTimeout(() => URL.revokeObjectURL(url), 4000);
         mostrarToast('Relatório PDF baixado com sucesso!');
       } catch (err) {
-        alert(err.message || 'Erro ao gerar o PDF.');
+        imprimirOuSalvarPdfNativo();
       } finally {
         btn.disabled = false;
         btn.innerHTML = htmlOrig;
@@ -2830,19 +2874,13 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         const data = s.dataInicio === s.dataFim ? s.dataInicio : `${s.dataInicio} a ${s.dataFim}`;
         const status = s.tipoRegistro === 'PONTO' ? s.statusEmail : `${s.statusAval} / ${s.statusEmail}`;
         return `• [${tipo}] ${s.colabNome} (${s.colabMatricula}) — ${data} | ${status}`;
-      }).join('
-');
+      }).join('\n');
 
-      const extra = lista.length > 25 ? `
-... e mais ${lista.length - 25} registro(s).` : '';
+      const extra = lista.length > 25 ? `\n... e mais ${lista.length - 25} registro(s).` : '';
 
-      return `*RELATÓRIO COMPENSAS & PONTO — ELLCA*
-` +
-             `Emissão: ${hoje} | Por: ${USUARIO_ATUAL ? USUARIO_ATUAL.nome : '-'}
-` +
-             `Total: ${lista.length} (${totComp} Compensas | ${totPonto} Esquec. Ponto)
-
-` +
+      return `*RELATÓRIO COMPENSAS & PONTO — ELLCA*\n` +
+             `Emissão: ${hoje} | Por: ${USUARIO_ATUAL ? USUARIO_ATUAL.nome : '-'}\n` +
+             `Total: ${lista.length} (${totComp} Compensas | ${totPonto} Esquec. Ponto)\n\n` +
              `${linhas || 'Nenhum registro no filtro.'}${extra}`;
     }
 
