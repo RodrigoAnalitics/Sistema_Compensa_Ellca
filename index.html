@@ -3192,41 +3192,47 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         return null;
       }
 
-      // Contêiner invisível mas com coordenada X >= 0 (dentro do viewport) para que o html2canvas
-      // nunca corte a margem esquerda nem estoure horizontalmente no PDF.
+      // 680px = ~180mm (cabe com folga nos 190mm úteis da folha A4 com margens de 10mm)
+      const larguraPdfPx = 680;
+
       const host = document.createElement('div');
       host.style.cssText = [
-        'position:fixed',
+        'position:absolute',
         'left:0',
         'top:0',
-        'width:794px',
-        'opacity:0',
+        `width:${larguraPdfPx}px`,
+        `min-width:${larguraPdfPx}px`,
+        `max-width:${larguraPdfPx}px`,
         'background:#ffffff',
-        'z-index:9999',
+        'z-index:-1',
         'pointer-events:none',
-        'overflow:hidden'
+        'overflow:visible'
       ].join(';');
 
       const clone = elemento.cloneNode(true);
       clone.style.boxSizing = 'border-box';
-      clone.style.width = '740px';
-      clone.style.maxWidth = '740px';
+      clone.style.width = `${larguraPdfPx}px`;
+      clone.style.minWidth = `${larguraPdfPx}px`;
+      clone.style.maxWidth = `${larguraPdfPx}px`;
       clone.style.boxShadow = 'none';
-      clone.style.border = '1px solid #e2e8f0';
-      clone.style.margin = '0 auto';
-      clone.style.padding = '34px 32px';
+      clone.style.border = '1px solid #cbd5e1';
+      clone.style.margin = '0';
+      clone.style.padding = '34px 28px';
       clone.style.background = '#ffffff';
       clone.style.color = '#0f172a';
 
-      // Garante que todos os elementos internos respeitem box-sizing e não sejam cortados
+      // Garante que todos os elementos internos respeitem a largura exata sem estourar
       clone.querySelectorAll('*').forEach(node => {
         node.style.boxSizing = 'border-box';
         node.style.maxWidth = '100%';
       });
 
-      host.style.width = '760px';
       host.appendChild(clone);
       document.body.appendChild(host);
+
+      // Aguarda layout estabilizar e mede a altura real completa do documento
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const alturaPdfPx = Math.ceil(clone.scrollHeight || clone.offsetHeight || 960);
 
       try {
         const opt = {
@@ -3238,8 +3244,10 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
-            width: 760,
-            windowWidth: 1024,
+            width: larguraPdfPx,
+            height: alturaPdfPx,
+            windowWidth: larguraPdfPx,
+            windowHeight: alturaPdfPx,
             x: 0,
             y: 0,
             scrollX: 0,
