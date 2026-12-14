@@ -1213,22 +1213,23 @@
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       background: #f8fafc;
-      padding: 16px 18px;
-      margin-bottom: 18px;
+      padding: 20px 20px;
+      margin-bottom: 26px;
+      width: 100%;
     }
 
     .report-doc-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px 18px;
-      margin-top: 12px;
+      gap: 16px 18px;
+      margin-top: 16px;
     }
 
     .report-doc-field {
       background: #ffffff;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       min-width: 0;
     }
 
@@ -1258,9 +1259,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding-bottom: 18px;
+      padding-bottom: 20px;
       border-bottom: 2px solid #0f172a;
-      margin-bottom: 18px;
+      margin-bottom: 24px;
+      width: 100%;
     }
 
     .rp-brand {
@@ -1422,8 +1424,8 @@
     .rp-pill-slate { background: #f1f5f9; color: #475569; }
 
     .rp-footer {
-      margin-top: 24px;
-      padding-top: 14px;
+      margin-top: 38px;
+      padding-top: 18px;
       border-top: 1px solid #cbd5e1;
       display: flex;
       justify-content: space-between;
@@ -1431,16 +1433,26 @@
       gap: 20px;
       font-size: 10px;
       color: #64748b;
+      width: 100%;
+    }
+
+    .rp-footer > div:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .rp-signature {
       text-align: center;
-      min-width: 220px;
+      flex: 0 0 auto;
+      min-width: 190px;
+      max-width: 240px;
+      margin-top: 26px;
     }
 
     .rp-signature-line {
       border-top: 1px solid #475569;
-      padding-top: 5px;
+      padding-top: 7px;
+      margin-top: 22px;
       font-weight: 700;
       color: #0f172a;
       font-size: 10.5px;
@@ -3197,26 +3209,28 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
 
       const clone = elemento.cloneNode(true);
       clone.style.boxSizing = 'border-box';
-      clone.style.width = '794px';
-      clone.style.maxWidth = '794px';
+      clone.style.width = '740px';
+      clone.style.maxWidth = '740px';
       clone.style.boxShadow = 'none';
       clone.style.border = '1px solid #e2e8f0';
-      clone.style.margin = '0';
-      clone.style.padding = '24px 28px';
+      clone.style.margin = '0 auto';
+      clone.style.padding = '34px 32px';
       clone.style.background = '#ffffff';
       clone.style.color = '#0f172a';
 
       // Garante que todos os elementos internos respeitem box-sizing e não sejam cortados
       clone.querySelectorAll('*').forEach(node => {
         node.style.boxSizing = 'border-box';
+        node.style.maxWidth = '100%';
       });
 
+      host.style.width = '760px';
       host.appendChild(clone);
       document.body.appendChild(host);
 
       try {
         const opt = {
-          margin: [8, 8, 8, 8],
+          margin: [12, 10, 14, 10],
           filename: gerarNomeArquivoPdf(),
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: {
@@ -3224,8 +3238,8 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
-            width: 794,
-            windowWidth: 794,
+            width: 760,
+            windowWidth: 1024,
             x: 0,
             y: 0,
             scrollX: 0,
