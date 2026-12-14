@@ -614,6 +614,55 @@
       margin-top: 6px;
       font-weight: 800;
       letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quick-filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .quick-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .quick-pill:hover {
+      border-color: var(--primary);
+      color: var(--text-main);
+    }
+
+    .quick-pill.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    .quick-pill .pill-count {
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .quick-pill.active .pill-count {
+      color: var(--primary);
+      border-color: var(--primary-border);
     }
 
     /* =========================================================
@@ -1660,6 +1709,25 @@
             </div>
           </div>
 
+          <div id="quickFilterPills" class="quick-filter-pills" role="group" aria-label="Atalhos rápidos de filtro">
+            <button type="button" class="quick-pill active" data-status="TODOS" onclick="aplicarFiltroRapido('TODOS')">
+              <span>Todos</span>
+              <span id="pillCountTodos" class="pill-count">0</span>
+            </button>
+            <button type="button" class="quick-pill" data-status="MINHA_FILA" onclick="aplicarFiltroRapido('MINHA_FILA')">
+              <span>Minha Fila</span>
+              <span id="pillCountFila" class="pill-count">0</span>
+            </button>
+            <button type="button" class="quick-pill" data-status="PENDENTE_AVAL" onclick="aplicarFiltroRapido('PENDENTE_AVAL')">
+              <span>Pendente Aval</span>
+              <span id="pillCountAval" class="pill-count">0</span>
+            </button>
+            <button type="button" class="quick-pill" data-status="AGUARDANDO_EMAIL" onclick="aplicarFiltroRapido('AGUARDANDO_EMAIL')">
+              <span>Aguardando E-mail</span>
+              <span id="pillCountEmail" class="pill-count">0</span>
+            </button>
+          </div>
+
           <div class="filters-bar">
             <input type="text" id="filtroBusca" placeholder="Buscar colaborador, ID ou solicitante..." />
             <select id="filtroTipo">
@@ -2351,11 +2419,45 @@
       const aguardandoEmail = LISTA_SOLICITACOES.filter(s => prontosParaEnvioEmail(s)).length;
       const concluidos = LISTA_SOLICITACOES.filter(s => s.statusEmail === 'E-mail Enviado').length;
 
+      const perfil = USUARIO_ATUAL ? normalizarPerfil(USUARIO_ATUAL.funcao) : 'SOLICITANTE';
+      const minhaFilaCount = LISTA_SOLICITACOES.filter(s => exigeAcaoDoPerfil(s, perfil)).length;
+
       document.getElementById('kpiTotal').textContent = total;
       document.getElementById('kpiPendenteAval').textContent = pendenteAval;
       document.getElementById('kpiAguardandoEmail').textContent = aguardandoEmail;
       document.getElementById('kpiConcluidos').textContent = concluidos;
 
+      const cTodos = document.getElementById('pillCountTodos');
+      const cFila = document.getElementById('pillCountFila');
+      const cAval = document.getElementById('pillCountAval');
+      const cEmail = document.getElementById('pillCountEmail');
+      if (cTodos) cTodos.textContent = total;
+      if (cFila) cFila.textContent = minhaFilaCount;
+      if (cAval) cAval.textContent = pendenteAval;
+      if (cEmail) cEmail.textContent = aguardandoEmail;
+
+      sincronizarPillsFiltro();
+      renderizarTabela();
+    }
+
+    function sincronizarPillsFiltro() {
+      const atual = document.getElementById('filtroStatus').value;
+      document.querySelectorAll('#quickFilterPills .quick-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.status === atual);
+      });
+    }
+
+    function aplicarFiltroRapido(status) {
+      document.getElementById('filtroStatus').value = status;
+      sincronizarPillsFiltro();
+      renderizarTabela();
+    }
+
+    function limparFiltrosTabela() {
+      document.getElementById('filtroBusca').value = '';
+      document.getElementById('filtroTipo').value = 'TODOS';
+      document.getElementById('filtroStatus').value = 'TODOS';
+      sincronizarPillsFiltro();
       renderizarTabela();
     }
 
@@ -2383,7 +2485,13 @@
       });
 
       if (filtrados.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px 16px;">
+              <div style="font-weight:700; color:var(--text-secondary); margin-bottom:6px;">Nenhum registro encontrado para os filtros atuais</div>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="limparFiltrosTabela()">Limpar filtros</button>
+            </td>
+          </tr>`;
         return;
       }
 
@@ -2474,7 +2582,10 @@
 
     document.getElementById('filtroBusca').addEventListener('input', renderizarTabela);
     document.getElementById('filtroTipo').addEventListener('change', renderizarTabela);
-    document.getElementById('filtroStatus').addEventListener('change', renderizarTabela);
+    document.getElementById('filtroStatus').addEventListener('change', () => {
+      sincronizarPillsFiltro();
+      renderizarTabela();
+    });
 
     // MODAL COM TEXTO PRONTO DO E-MAIL
     function abrirModalEmail(id) {
@@ -2813,20 +2924,72 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       return `Relatorio_Compensas_Ponto_Ellca_${hoje}.pdf`;
     }
 
+    async function aguardarRenderizacaoRelatorio() {
+      atualizarPreviewRelatorio();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const imgs = Array.from(document.querySelectorAll('#reportPaperArea img'));
+      await Promise.all(imgs.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(res => {
+          img.addEventListener('load', res, { once: true });
+          img.addEventListener('error', res, { once: true });
+          setTimeout(res, 800);
+        });
+      }));
+    }
+
     async function gerarBlobPdfRelatorio() {
+      await aguardarRenderizacaoRelatorio();
       const elemento = document.getElementById('reportPaperArea');
-      if (typeof html2pdf === 'undefined') {
+      if (!elemento || typeof html2pdf === 'undefined') {
         return null;
       }
-      const opt = {
-        margin: [8, 8, 8, 8],
-        filename: gerarNomeArquivoPdf(),
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-      };
-      return await html2pdf().set(opt).from(elemento).outputPdf('blob');
+
+      // Clona o documento em um contêiner limpo fora de overlays com backdrop-filter
+      // para evitar páginas em branco no html2canvas em celulares e desktops.
+      const host = document.createElement('div');
+      host.style.cssText = [
+        'position:fixed',
+        'left:-10000px',
+        'top:0',
+        'width:794px',
+        'background:#ffffff',
+        'z-index:-1',
+        'pointer-events:none'
+      ].join(';');
+
+      const clone = elemento.cloneNode(true);
+      clone.style.width = '794px';
+      clone.style.maxWidth = '794px';
+      clone.style.boxShadow = 'none';
+      clone.style.border = 'none';
+      clone.style.margin = '0';
+      clone.style.background = '#ffffff';
+      clone.style.color = '#0f172a';
+      host.appendChild(clone);
+      document.body.appendChild(host);
+
+      try {
+        const opt = {
+          margin: [8, 8, 8, 8],
+          filename: gerarNomeArquivoPdf(),
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff',
+            windowWidth: 820,
+            scrollX: 0,
+            scrollY: 0
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        };
+        return await html2pdf().set(opt).from(clone).outputPdf('blob');
+      } finally {
+        host.remove();
+      }
     }
 
     function imprimirOuSalvarPdfNativo() {
@@ -2842,7 +3005,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
 
       try {
         const blob = await gerarBlobPdfRelatorio();
-        if (!blob) {
+        if (!blob || blob.size < 200) {
           imprimirOuSalvarPdfNativo();
           return;
         }
@@ -2900,12 +3063,26 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
 
     async function compartilharPdfNativo() {
       const btn = document.getElementById('btnCompartilharPdf');
-      const htmlOrig = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>Preparando PDF...</span>';
+      const htmlOrig = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Preparando PDF...</span>';
+      }
 
       try {
         const blob = await gerarBlobPdfRelatorio();
+        if (!blob || blob.size < 200) {
+          if (navigator.share) {
+            await navigator.share({
+              title: 'Relatório Compensas & Ponto — Ellca',
+              text: montarTextoResumoRelatorio()
+            });
+          } else {
+            imprimirOuSalvarPdfNativo();
+          }
+          return;
+        }
+
         const nomeArquivo = gerarNomeArquivoPdf();
         const arquivo = new File([blob], nomeArquivo, { type: 'application/pdf' });
 
@@ -2916,31 +3093,34 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
             files: [arquivo]
           });
           mostrarToast('Relatório PDF compartilhado!');
-        } else if (navigator.share) {
-          await baixarRelatorioPdf();
-          await navigator.share({
-            title: 'Relatório Compensas & Ponto — Ellca',
-            text: montarTextoResumoRelatorio()
-          });
         } else {
-          await baixarRelatorioPdf();
-          mostrarToast('PDF baixado! Anexe o arquivo no WhatsApp ou E-mail.');
+          // Baixa o PDF válido e oferece compartilhar o resumo/aviso
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = nomeArquivo;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          mostrarToast('PDF gerado e baixado! Anexe no WhatsApp ou E-mail.');
         }
       } catch (err) {
         if (err && err.name !== 'AbortError') {
-          alert(err.message || 'Não foi possível compartilhar o PDF.');
+          await baixarRelatorioPdf();
         }
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = htmlOrig;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = htmlOrig;
+        }
       }
     }
 
     async function compartilharRelatorioRapido() {
       abrirModalRelatorio();
-      setTimeout(() => {
-        compartilharPdfNativo();
-      }, 250);
+      await new Promise(r => setTimeout(r, 180));
+      await compartilharPdfNativo();
     }
 
     // RESTAURAR SESSÃO SALVA
