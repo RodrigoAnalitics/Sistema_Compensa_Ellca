@@ -1,2125 +1,1428 @@
-
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Portal de Compensas | Ellca</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal de Compensas & Ponto | Ellca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root, [data-theme="dark"] {
-      --bg-gradient: radial-gradient(circle at 15% 15%, #0c2442 0%, #070b14 55%, #04070d 100%);
-      --bg-card: rgba(15, 23, 42, 0.82);
-      --bg-input: rgba(2, 6, 23, 0.86);
-      --bg-readonly: rgba(15, 23, 42, 0.65);
-      --bg-tab: rgba(15, 23, 42, 0.72);
-      --bg-combo: #0b1222;
-      --bg-mcard: rgba(2, 6, 23, 0.75);
-      --bg-toast: #0f172a;
-      --border: rgba(148, 163, 184, 0.18);
-      --border-input: rgba(148, 163, 184, 0.28);
-      --primary: #0ea5e9;
-      --accent-text: #38bdf8;
-      --emerald: #10b981;
-      --rose: #f43f5e;
-      --amber: #f59e0b;
-      --text-main: #f1f5f9;
-      --text-strong: #ffffff;
-      --text-label: #cbd5e1;
-      --text-muted: #94a3b8;
-      --shadow-card: 0 12px 35px rgba(0, 0, 0, 0.45);
-      --row-hover: rgba(255, 255, 255, 0.02);
-    }
-
-    [data-theme="light"] {
-      --bg-gradient: radial-gradient(circle at 15% 15%, #dbeafe 0%, #f1f5f9 58%, #e2e8f0 100%);
-      --bg-card: rgba(255, 255, 255, 0.92);
-      --bg-input: #ffffff;
-      --bg-readonly: #f1f5f9;
-      --bg-tab: rgba(255, 255, 255, 0.82);
-      --bg-combo: #ffffff;
-      --bg-mcard: #f8fafc;
-      --bg-toast: #0f172a;
-      --border: rgba(15, 23, 42, 0.14);
-      --border-input: rgba(15, 23, 42, 0.24);
-      --primary: #0284c7;
-      --accent-text: #0369a1;
-      --emerald: #059669;
-      --rose: #e11d48;
-      --amber: #d97706;
-      --text-main: #0f172a;
-      --text-strong: #0f172a;
-      --text-label: #334155;
-      --text-muted: #64748b;
-      --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.09);
-      --row-hover: rgba(2, 132, 199, 0.04);
+    :root {
+      --bg-body: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-2: #1a2333;
+      --border: #263248;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --sky: #0ea5e9;
+      --radius: 12px;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      min-height: 100%;
-      min-height: 100dvh;
-      width: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     body {
-      background: var(--bg-gradient);
+      background-color: var(--bg-body);
       color: var(--text-main);
-      transition: background 0.25s ease, color 0.25s ease;
-    }
-
-    .glass {
-      background: var(--bg-card);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-card);
-    }
-
-    .logo-transparent {
-      width: auto;
-      object-fit: contain;
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      padding: 0 !important;
-      border-radius: 0 !important;
-    }
-
-    #loginScreen {
-      width: 100%;
       min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 16px;
-      gap: 14px;
+      line-height: 1.5;
     }
 
-    .login-top-bar {
-      width: 100%;
-      max-width: 440px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .hidden { display: none !important; }
 
-    .login-center-wrap {
-      flex: 1;
-      width: 100%;
-      max-width: 440px;
-      margin: 0 auto;
+    /* LOGIN */
+    .login-wrapper {
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #172554 0%, #090d16 65%);
     }
 
-    .login-box {
+    .login-card {
       width: 100%;
-      padding: 26px 20px;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
     }
 
-    .login-footer-note {
-      width: 100%;
-      max-width: 440px;
-      margin: 0 auto;
-      text-align: center;
-      font-size: 11px;
-      color: var(--text-muted);
-      padding-bottom: 4px;
-    }
-
-    .login-logo-wrap {
+    .brand-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 24px;
     }
 
-    .login-logo-wrap img {
-      height: 44px;
-    }
-
-    .brand-badge {
-      display: inline-flex;
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(14, 165, 233, 0.14);
-      border: 1px solid rgba(14, 165, 233, 0.35);
-      color: var(--accent-text);
-      font-size: 11px;
+      justify-content: center;
       font-weight: 700;
-      letter-spacing: 0.4px;
-      white-space: nowrap;
+      font-size: 20px;
+      color: #fff;
     }
 
-    .login-box h1 {
-      font-size: 22px;
-      font-weight: 800;
-      margin-bottom: 6px;
-      color: var(--text-strong);
+    .brand-header h1 {
+      font-size: 18px;
+      font-weight: 700;
     }
 
-    .login-box p {
-      font-size: 13px;
+    .brand-header p {
+      font-size: 12px;
       color: var(--text-muted);
-      margin-bottom: 18px;
-      line-height: 1.4;
     }
 
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       position: relative;
     }
 
-    .form-group label {
+    label {
       display: block;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-label);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
       margin-bottom: 6px;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.03em;
     }
 
     input, select, textarea {
       width: 100%;
-      padding: 12px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border-input);
-      background: var(--bg-input);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
       color: var(--text-main);
-      font-size: 15px;
+      font-size: 14px;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.2s;
     }
 
     input:focus, select:focus, textarea:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
     }
 
-    input[readonly] {
-      background: var(--bg-readonly);
-      color: var(--accent-text);
-      font-weight: 600;
+    textarea {
+      resize: vertical;
+      min-height: 76px;
     }
-
-    .field-hint {
-      display: block;
-      margin-top: 5px;
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .conflict-alert {
-      display: none;
-      margin-bottom: 14px;
-      padding: 12px 14px;
-      border-radius: 11px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: var(--text-main);
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-    .conflict-alert strong { color: var(--amber); }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 12px 16px;
-      min-height: 44px;
-      border-radius: 11px;
       border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.2s;
-      user-select: none;
-      text-decoration: none;
+      transition: all 0.15s ease;
     }
 
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; width: 100%; }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-emerald { background: rgba(16, 185, 129, 0.16); color: #059669; border: 1px solid rgba(16, 185, 129, 0.38); }
-    [data-theme="dark"] .btn-emerald { color: #34d399; }
-    .btn-emerald:hover:not(:disabled) { background: rgba(16, 185, 129, 0.28); }
-    .btn-rose { background: rgba(244, 63, 94, 0.16); color: #e11d48; border: 1px solid rgba(244, 63, 94, 0.38); }
-    [data-theme="dark"] .btn-rose { color: #fb7185; }
-    .btn-rose:hover:not(:disabled) { background: rgba(244, 63, 94, 0.28); }
-    .btn-sky { background: rgba(14, 165, 233, 0.16); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.38); }
-    [data-theme="dark"] .btn-sky { color: #38bdf8; }
-    .btn-sky:hover:not(:disabled) { background: rgba(14, 165, 233, 0.28); }
-    .btn-whatsapp { background: #16a34a; color: #ffffff; border: 1px solid #15803d; }
-    .btn-whatsapp:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-email { background: #2563eb; color: #ffffff; border: 1px solid #1d4ed8; }
-    .btn-email:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-share-native { background: #0f172a; color: #ffffff; border: 1px solid #334155; }
-    .btn-share-native:hover:not(:disabled) { filter: brightness(1.15); }
-    .btn-ghost { background: rgba(148, 163, 184, 0.15); color: var(--text-label); border: 1px solid var(--border); }
-    .btn-ghost:hover:not(:disabled) { background: rgba(148, 163, 184, 0.25); }
-    .btn-ghost.active-filter {
-      background: rgba(14, 165, 233, 0.2);
-      border-color: var(--primary);
-      color: var(--text-strong);
-    }
-    .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; border-radius: 9px; }
-
-    #appScreen {
-      display: none;
-      width: 100%;
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 14px;
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .btn-sky {
+      background: rgba(14, 165, 233, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(14, 165, 233, 0.35);
+    }
+
+    .btn-sky:hover:not(:disabled) {
+      background: rgba(14, 165, 233, 0.28);
+    }
+
+    .btn-ghost {
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      border-color: #4b5563;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .w-full { width: 100%; }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
       margin-bottom: 14px;
     }
 
-    .topbar-brand {
+    /* TOPBAR */
+    .topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
-    }
-
-    .topbar-brand img {
-      height: 38px;
-    }
-
-    .sync-meta {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 2px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
 
     .user-pill {
       display: flex;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
     }
 
     .role-tag {
-      padding: 5px 11px;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      background: rgba(16, 185, 129, 0.15);
-      color: #059669;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-    [data-theme="dark"] .role-tag { color: #34d399; }
-
-    .tabs {
-      display: flex;
-      flex-direction: row;
-      gap: 10px;
-      margin-bottom: 16px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding-bottom: 6px;
-      scrollbar-width: thin;
-      scrollbar-color: var(--primary) transparent;
-      -webkit-overflow-scrolling: touch;
+      font-weight: 600;
     }
 
-    .tabs::-webkit-scrollbar {
-      height: 6px;
-    }
-    .tabs::-webkit-scrollbar-thumb {
-      background: rgba(14, 165, 233, 0.45);
-      border-radius: 999px;
+    /* CONTAINER */
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 24px;
     }
 
-    .tab-btn {
-      flex: 0 0 auto;
-      min-width: 175px;
-      padding: 12px 16px;
-      min-height: 44px;
-      border-radius: 11px;
-      background: var(--bg-tab);
+    /* KPIS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .kpi-card span {
+      font-size: 12px;
       color: var(--text-muted);
       font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .kpi-card strong {
+      display: block;
+      font-size: 28px;
+      margin-top: 6px;
+      font-weight: 700;
+    }
+
+    /* MAIN GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* TABS DO FORMULÁRIO */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-body);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--bg-surface-2);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .mode-tab.active.tab-ponto {
+      border-bottom: 2px solid var(--warning);
+    }
+
+    .mode-tab.active.tab-compensa {
+      border-bottom: 2px solid var(--primary);
+    }
+
+    /* AUTOCOMPLETE */
+    .autocomplete-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 30;
+      margin-top: 4px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .autocomplete-item {
+      padding: 9px 12px;
       font-size: 13px;
       cursor: pointer;
-      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .autocomplete-item:hover {
+      background: rgba(59, 130, 246, 0.22);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* FILTROS */
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .filters-bar input {
+      max-width: 240px;
+    }
+
+    .filters-bar select {
+      max-width: 195px;
+    }
+
+    /* TABELA */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
 
-    .tab-btn.active {
-      background: rgba(14, 165, 233, 0.2);
-      border-color: var(--primary);
-      color: var(--text-strong);
+    td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(38, 50, 72, 0.65);
+      vertical-align: top;
     }
 
-    .panel {
-      padding: 20px;
-      margin-bottom: 20px;
-      max-height: calc(100vh - 205px);
-      max-height: calc(100dvh - 205px);
-      overflow-y: auto;
-      overflow-x: hidden;
-      scrollbar-width: thin;
-      scrollbar-color: var(--primary) transparent;
-    }
-
-    .panel::-webkit-scrollbar {
-      width: 7px;
-    }
-    .panel::-webkit-scrollbar-thumb {
-      background: rgba(14, 165, 233, 0.45);
-      border-radius: 999px;
-    }
-
-    .panel h2 { font-size: 18px; margin-bottom: 4px; color: var(--text-strong); }
-    .panel p.sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .filters { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; align-items: center; }
-    .filters input, .filters select { flex: 1 1 200px; }
-
-    .grid-form {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-    }
-    .full-col { grid-column: 1 / -1; }
-
-    .combo-wrapper { position: relative; }
-    .combo-list {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      max-height: 240px;
-      overflow-y: auto;
-      background: var(--bg-combo);
-      border: 1px solid rgba(14, 165, 233, 0.45);
-      border-radius: 11px;
-      z-index: 60;
-      display: none;
-      box-shadow: 0 14px 30px rgba(0,0,0,0.35);
-    }
-    .combo-item {
-      padding: 12px 13px;
-      font-size: 13px;
-      cursor: pointer;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .combo-item:hover, .combo-item:active { background: rgba(14, 165, 233, 0.16); }
-    .combo-item mark {
-      background: rgba(14, 165, 233, 0.25);
-      color: var(--accent-text);
-      font-weight: 700;
-      padding: 0 2px;
-      border-radius: 3px;
-    }
-    .combo-item span.mat { color: var(--accent-text); font-weight: 700; font-size: 12px; white-space: nowrap; }
-
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .kpi { padding: 14px 16px; }
-    .kpi span { font-size: 12px; color: var(--text-muted); }
-    .kpi strong { display: block; font-size: 22px; margin-top: 4px; color: var(--text-strong); }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
-    tr:hover td { background: var(--row-hover); }
-
-    .mobile-cards { display: none; flex-direction: column; gap: 12px; }
-    .m-card {
-      background: var(--bg-mcard);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .m-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 9px;
-    }
-    .m-card-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .m-card-row { font-size: 13px; color: var(--text-label); line-height: 1.45; }
-    .m-card-row strong { color: var(--text-strong); }
-    .m-card-actions {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-      gap: 8px;
-      padding-top: 6px;
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.015);
     }
 
     .badge {
-      display: inline-block;
-      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       white-space: nowrap;
     }
-    .b-pend { background: rgba(245, 158, 11, 0.16); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); }
-    [data-theme="dark"] .b-pend { color: #fbbf24; }
-    .b-auth { background: rgba(16, 185, 129, 0.16); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); }
-    [data-theme="dark"] .b-auth { color: #34d399; }
-    .b-deny { background: rgba(244, 63, 94, 0.16); color: #e11d48; border: 1px solid rgba(244, 63, 94, 0.35); }
-    [data-theme="dark"] .b-deny { color: #fb7185; }
-    .b-mail { background: rgba(14, 165, 233, 0.16); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.35); }
-    [data-theme="dark"] .b-mail { color: #38bdf8; }
 
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .badge-sky {
+      background: rgba(14, 165, 233, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(14, 165, 233, 0.35);
+    }
+
+    .badge-neutral {
+      background: rgba(156, 163, 175, 0.14);
+      color: #d1d5db;
+      border: 1px solid rgba(156, 163, 175, 0.28);
+    }
+
+    .badge-tipo-compensa {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .badge-tipo-ponto {
+      background: rgba(249, 115, 22, 0.16);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.38);
+    }
+
+    .actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 148px;
+    }
+
+    .meta-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* MODAL E-MAIL PRONTO */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.85);
-      backdrop-filter: blur(8px);
-      display: none;
+      background: rgba(3, 7, 18, 0.78);
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
-      z-index: 100;
-    }
-    .report-sheet {
-      background: #ffffff;
-      color: #0f172a;
-      width: 100%;
-      max-width: 780px;
-      border-radius: 14px;
-      padding: 0;
-      max-height: 92vh;
-      overflow-y: auto;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
-      border: 1px solid #cbd5e1;
-    }
-    .doc-top-bar {
-      height: 8px;
-      background: linear-gradient(90deg, #0c2442 0%, #0284c7 55%, #10b981 100%);
-    }
-    .doc-body { padding: 28px 30px; }
-    .doc-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 16px;
-      margin-bottom: 20px;
-    }
-    .doc-brand { display: flex; align-items: center; gap: 14px; }
-    .doc-brand img { height: 54px; }
-    .doc-title-area h2 {
-      font-size: 18px;
-      font-weight: 800;
-      color: #0f172a;
-      letter-spacing: -0.3px;
-      text-transform: uppercase;
-    }
-    .doc-title-area p { font-size: 12px; color: #475569; margin-top: 2px; }
-    .doc-protocol-box {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 14px;
-      text-align: right;
-    }
-    .doc-protocol-box small {
-      display: block;
-      font-size: 10px;
-      font-weight: 700;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .doc-protocol-box strong {
-      display: block;
-      font-size: 16px;
-      font-weight: 800;
-      color: #0284c7;
-      margin-top: 2px;
-    }
-    .doc-protocol-box span {
-      display: block;
-      font-size: 11px;
-      color: #475569;
-      margin-top: 2px;
+      padding: 20px;
+      z-index: 50;
     }
 
-    .doc-section { margin-bottom: 18px; }
-    .doc-section-title {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #0c2442;
-      background: #e2e8f0;
-      padding: 6px 12px;
-      border-radius: 6px;
-      margin-bottom: 10px;
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
     }
-    .doc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .doc-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    .doc-field {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      padding: 10px 12px;
-      border-radius: 8px;
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
     }
-    .doc-field small {
-      display: block;
-      font-size: 10px;
-      color: #64748b;
-      text-transform: uppercase;
+
+    .modal-header h3 {
+      font-size: 16px;
       font-weight: 700;
-      letter-spacing: 0.3px;
     }
-    .doc-field div {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-top: 3px;
-      word-break: break-word;
-    }
-    .doc-obs-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid #0284c7;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      color: #1e293b;
-      line-height: 1.55;
-      white-space: pre-wrap;
-    }
-    .doc-status-banner {
-      padding: 14px 16px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 13px;
-      text-align: center;
-      letter-spacing: 0.4px;
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-top: 16px;
     }
-    .banner-success { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
-    .banner-req { background: #e0f2fe; color: #075985; border: 1px solid #38bdf8; }
-    .banner-deny { background: #ffe4e6; color: #9f1239; border: 1px solid #fb7185; }
 
-    .doc-signatures {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 24px;
-      margin-top: 28px;
-      padding-top: 10px;
-    }
-    .sig-box {
-      border-top: 1px solid #64748b;
-      padding-top: 6px;
-      text-align: center;
-      font-size: 11px;
-      color: #475569;
-    }
-    .sig-box strong { display: block; color: #0f172a; font-size: 12px; }
-    .doc-footer {
-      margin-top: 22px;
-      padding-top: 12px;
-      border-top: 1px dashed #cbd5e1;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 10.5px;
-      color: #64748b;
-    }
-
-    .share-bar {
-      background: #f1f5f9;
-      border-top: 1px solid #cbd5e1;
-      padding: 16px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .share-bar-title {
-      font-size: 11px;
-      font-weight: 800;
-      color: #334155;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-    .share-actions-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 8px;
-    }
-
+    /* TOAST */
     .toast {
       position: fixed;
-      bottom: 16px;
-      left: 16px;
-      right: 16px;
-      max-width: 420px;
-      margin: 0 auto;
-      background: var(--bg-toast);
+      bottom: 22px;
+      right: 22px;
+      background: #1e293b;
       border: 1px solid var(--primary);
       color: #fff;
-      padding: 12px 16px;
-      border-radius: 11px;
+      padding: 12px 18px;
+      border-radius: 10px;
       font-size: 13px;
-      text-align: center;
-      z-index: 200;
-      display: none;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
-    }
-
-    @media (max-width: 768px) {
-      input, select, textarea { font-size: 16px; padding: 12px 14px; }
-      #loginScreen { padding: 14px; }
-      .login-box { padding: 22px 18px; }
-      #appScreen { padding: 12px; }
-      .panel {
-        padding: 16px;
-        border-radius: 14px;
-        max-height: calc(100vh - 235px);
-        max-height: calc(100dvh - 235px);
-      }
-      .topbar { padding: 12px 14px; }
-      .topbar .user-pill { width: 100%; justify-content: space-between; }
-      .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .kpi strong { font-size: 20px; }
-      .table-wrap { display: none; }
-      .mobile-cards { display: flex; }
-      .doc-body { padding: 18px 16px; }
-      .share-bar { padding: 14px 16px; }
-      .doc-grid, .doc-grid-4, .doc-signatures { grid-template-columns: 1fr; }
-      .doc-protocol-box { width: 100%; text-align: left; }
-    }
-
-    @media print {
-      body * { visibility: hidden; }
-      #reportModal, #reportModal * { visibility: visible; }
-      #reportModal { position: absolute; inset: 0; background: #fff; padding: 0; display: block !important; }
-      .no-print { display: none !important; }
-      .report-sheet { box-shadow: none; max-width: 100%; border: none; max-height: none; overflow: visible; }
-      .doc-top-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .doc-section-title, .doc-status-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      z-index: 60;
     }
   </style>
 </head>
 <body>
 
-  <!-- CAPA / TELA DE LOGIN -->
-  <div id="loginScreen">
-    <div class="login-top-bar">
-      <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" style="height:34px;" onerror="this.style.display='none'" />
-      <button type="button" class="btn btn-ghost btn-sm" id="btnTemaLogin">☀️ Tema Light</button>
-    </div>
-
-    <div class="login-center-wrap">
-      <div class="glass login-box">
-        <div class="login-logo-wrap">
-          <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
-          <div class="brand-badge">PORTAL DE COMPENSAS</div>
-        </div>
-        <h1>Acesso ao Sistema</h1>
-        <p>Entre com seu e-mail corporativo e matrícula cadastrados na base de acesso.</p>
-
-        <form id="loginForm" novalidate>
-          <div class="form-group">
-            <label for="loginEmail">E-mail (Login)</label>
-            <input type="email" id="loginEmail" placeholder="seu.nome@ellca2.com.br" autocomplete="email" required />
-          </div>
-          <div class="form-group">
-            <label for="loginMatricula">Matrícula (Senha)</label>
-            <div style="position:relative; display:flex; align-items:center;">
-              <input type="password" id="loginMatricula" placeholder="Digite sua matrícula" inputmode="numeric" required style="padding-right:46px;" />
-              <button type="button" id="btnToggleMatricula" aria-label="Mostrar ou ocultar matrícula" style="position:absolute; right:8px; background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:16px; padding:6px; min-height:36px;">👁️</button>
-            </div>
-          </div>
-          <button type="submit" class="btn btn-primary" id="btnLogin">Entrar</button>
-        </form>
-      </div>
-    </div>
-
-    <div class="login-footer-note">Ellca • Gestão de Compensas</div>
-  </div>
-
-  <!-- TELA PRINCIPAL -->
-  <div id="appScreen">
-    <div class="glass topbar">
-      <div class="topbar-brand">
-        <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
+  <!-- TELA DE LOGIN -->
+  <section id="telaLogin" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-icon">E</div>
         <div>
-          <div style="font-size:11px; color:var(--accent-text); font-weight:700; letter-spacing:0.4px;">PORTAL DE COMPENSAS</div>
-          <div style="font-size:15px; font-weight:700;" id="headerUserName">-</div>
-          <div class="sync-meta" id="syncStatusText">Sincronizado</div>
+          <h1>Portal de Compensas & Ponto</h1>
+          <p>Ellca • Controle Operacional</p>
         </div>
       </div>
-      <div class="user-pill">
-        <span class="role-tag" id="headerUserRole">-</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-ghost btn-sm" id="btnTemaApp">☀️ Tema Light</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="btnAtualizar" onclick="recarregarDados()">Atualizar</button>
-          <button type="button" class="btn btn-rose btn-sm" onclick="sair()">Sair</button>
-        </div>
-      </div>
-    </div>
 
-    <!-- ABAS COM BARRA DE ROLAGEM HORIZONTAL -->
-    <div class="tabs" id="navTabs"></div>
+      <div id="loginErro" class="alert-error hidden"></div>
 
-    <!-- ABA 1: NOVA SOLICITAÇÃO -->
-    <div id="tabSolicitar" class="glass panel" style="display:none;">
-      <h2>Nova Solicitação de Compensa</h2>
-      <p class="sub">Busque pela matrícula ou selecione/digite o nome do colaborador. Nenhum campo pode ficar em branco.</p>
-
-      <div id="alertaConflitoPeriodo" class="conflict-alert"></div>
-
-      <form id="formSolicitacao" class="grid-form">
+      <form id="formLogin">
         <div class="form-group">
-          <label>Solicitante</label>
-          <input type="text" id="solNome" readonly />
-        </div>
-        <div class="form-group">
-          <label>Função do Solicitante</label>
-          <input type="text" id="solFuncao" readonly />
+          <label for="loginEmail">E-mail Corporativo</label>
+          <input type="email" id="loginEmail" placeholder="seu.nome@ellca2.com.br" required />
         </div>
 
         <div class="form-group">
-          <label>Matrícula do Colaborador *</label>
-          <input type="text" id="colabMatricula" placeholder="Ex: 4666" inputmode="numeric" autocomplete="off" required />
+          <label for="loginMatricula">Matrícula</label>
+          <input type="text" id="loginMatricula" placeholder="Ex: 4688" required />
         </div>
 
-        <div class="form-group combo-wrapper">
-          <label>Nome do Colaborador (Lista ou Pesquisa) *</label>
-          <input type="text" id="colabNome" placeholder="Toque para escolher ou digite o nome..." autocomplete="off" required />
-          <div id="comboLista" class="combo-list"></div>
-          <small class="field-hint" id="hintColabFuncao">Selecione um colaborador para exibir a função cadastrada no Efetivo.</small>
-        </div>
-
-        <div class="form-group">
-          <label>Data Início *</label>
-          <input type="date" id="dataInicio" required />
-        </div>
-
-        <div class="form-group">
-          <label>Data Fim *</label>
-          <input type="date" id="dataFim" required />
-        </div>
-
-        <div class="form-group">
-          <label>Quantidade de Dias *</label>
-          <input type="number" id="qtdDias" min="1" max="60" step="1" placeholder="Ex: 1" inputmode="numeric" required />
-          <small class="field-hint" id="hintDias">Calculado automaticamente pelo intervalo; pode ser ajustado se necessário.</small>
-        </div>
-
-        <div class="form-group">
-          <label>Período *</label>
-          <select id="periodo" required>
-            <option value="">Selecione o período...</option>
-            <option value="Manhã">Manhã</option>
-            <option value="Tarde">Tarde</option>
-            <option value="Período Integral">Período Integral</option>
-          </select>
-        </div>
-
-        <div class="form-group full-col">
-          <label>Observação / Justificativa *</label>
-          <textarea id="observacao" rows="3" placeholder="Descreva o motivo ou serviço realizado para a compensa..." required></textarea>
-        </div>
-
-        <div class="full-col">
-          <button type="submit" class="btn btn-primary" id="btnEnviarSol">Registrar Solicitação de Compensa</button>
-        </div>
+        <button type="submit" id="btnEntrar" class="btn btn-primary w-full">Entrar no Sistema</button>
       </form>
     </div>
+  </section>
 
-    <!-- ABA 2: PAINEL DE ACOMPANHAMENTO / AVAL / ADMIN -->
-    <div id="tabPainel" class="glass panel" style="display:none;">
-      <div class="toolbar">
+  <!-- PAINEL PRINCIPAL -->
+  <section id="telaPainel" class="hidden">
+    <header class="topbar">
+      <div class="brand-header" style="margin-bottom:0;">
+        <div class="brand-icon">E</div>
         <div>
-          <h2 id="painelTitulo">Solicitações</h2>
-          <p class="sub" id="painelSub" style="margin-bottom:0;">Acompanhe o status, emita e compartilhe os relatórios.</p>
-        </div>
-        <div class="filters">
-          <input type="text" id="filtroBusca" placeholder="Buscar matrícula, nome ou ID..." oninput="renderizarTabela()" />
-          <select id="filtroStatus" onchange="renderizarTabela()">
-            <option value="TODOS">Todos os Status</option>
-            <option value="Pendente">Aguardando Aval</option>
-            <option value="Autorizado">Autorizado (Pendente E-mail)</option>
-            <option value="Não Autorizado">Não Autorizado</option>
-            <option value="E-mail Enviado">E-mail Enviado (Concluído)</option>
-          </select>
-          <button type="button" class="btn btn-ghost btn-sm" id="btnFiltroAcao" onclick="alternarFiltroAcao()">Aguardando minha ação</button>
+          <h1>Portal de Compensas & Ponto</h1>
+          <p>Gestão de Folgas Compensatórias e Esquecimento de Ponto</p>
         </div>
       </div>
 
-      <div class="kpis" id="kpiContainer"></div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="user-pill">
+          <strong id="usuarioNomeTop">-</strong>
+          <span id="usuarioFuncaoTop" class="role-tag">-</span>
+        </div>
+        <button type="button" id="btnAtualizar" class="btn btn-ghost btn-sm">Atualizar</button>
+        <button type="button" id="btnSair" class="btn btn-ghost btn-sm">Sair</button>
+      </div>
+    </header>
 
-      <div id="resumoGerencialBar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; padding:10px 14px; border-radius:12px; background:var(--bg-mcard); border:1px solid var(--border); font-size:12px;">
-        <div id="resumoGerencialTexto" style="color:var(--text-label);">Carregando indicadores gerenciais...</div>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="limparFiltrosPainel()">Limpar filtros</button>
+    <main class="container">
+      <!-- KPIS -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span>Total de Registros</span>
+          <strong id="kpiTotal">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Aguardando Aval (Compensa)</span>
+          <strong id="kpiPendenteAval" style="color:#fbbf24;">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Aguardando Envio de E-mail</span>
+          <strong id="kpiAguardandoEmail" style="color:#38bdf8;">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Concluídos (E-mail Enviado)</span>
+          <strong id="kpiConcluidos" style="color:#34d399;">0</strong>
+        </div>
       </div>
 
-      <!-- TABELA DESKTOP -->
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID / Registro</th>
-              <th>Colaborador</th>
-              <th>Período Compensa</th>
-              <th>Solicitante</th>
-              <th>Status Aval</th>
-              <th>Status E-mail</th>
-              <th>Ações &amp; Compartilhar</th>
-            </tr>
-          </thead>
-          <tbody id="tabelaCorpo"></tbody>
-        </table>
+      <div class="main-grid">
+        <!-- FORMULÁRIO DE LANÇAMENTO COM ABAS -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Novo Registro</h2>
+          </div>
+
+          <div class="mode-tabs">
+            <button type="button" id="tabCompensa" class="mode-tab tab-compensa active" onclick="alternarModoFormulario('COMPENSA')">
+              Compensa / Folga
+            </button>
+            <button type="button" id="tabPonto" class="mode-tab tab-ponto" onclick="alternarModoFormulario('PONTO')">
+              Esquecimento Ponto
+            </button>
+          </div>
+
+          <!-- FORMULÁRIO 1: COMPENSA -->
+          <form id="formSolicitacao">
+            <div class="form-group">
+              <label for="buscaColab">Colaborador (Nome ou Matrícula)</label>
+              <input type="text" id="buscaColab" placeholder="Digite para buscar no efetivo..." autocomplete="off" required />
+              <input type="hidden" id="colabMatricula" />
+              <input type="hidden" id="colabNome" />
+              <div id="listaAutocomplete" class="autocomplete-list hidden"></div>
+            </div>
+
+            <div class="row-2">
+              <div class="form-group">
+                <label for="dataInicio">Data Início</label>
+                <input type="date" id="dataInicio" required />
+              </div>
+              <div class="form-group">
+                <label for="dataFim">Data Fim</label>
+                <input type="date" id="dataFim" required />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="form-group">
+                <label for="qtdDias">Qtd. de Dias</label>
+                <input type="number" id="qtdDias" step="0.5" min="0.5" value="1" required />
+              </div>
+              <div class="form-group">
+                <label for="periodo">Período</label>
+                <select id="periodo" required>
+                  <option value="Integral">Integral</option>
+                  <option value="Manhã">Manhã</option>
+                  <option value="Tarde">Tarde</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="observacao">Justificativa / Observação</label>
+              <textarea id="observacao" placeholder="Informe o motivo ou referência da compensa..." required></textarea>
+            </div>
+
+            <button type="submit" id="btnSalvarSolicitacao" class="btn btn-primary w-full">Registrar Compensa</button>
+          </form>
+
+          <!-- FORMULÁRIO 2: ESQUECIMENTO DE PONTO -->
+          <form id="formPonto" class="hidden">
+            <div class="form-group">
+              <label for="buscaColabPonto">Colaborador (Nome ou Matrícula)</label>
+              <input type="text" id="buscaColabPonto" placeholder="Digite para buscar no efetivo..." autocomplete="off" required />
+              <input type="hidden" id="colabMatriculaPonto" />
+              <input type="hidden" id="colabNomePonto" />
+              <div id="listaAutocompletePonto" class="autocomplete-list hidden"></div>
+            </div>
+
+            <div class="row-2">
+              <div class="form-group">
+                <label for="dataOcorrencia">Data da Ocorrência</label>
+                <input type="date" id="dataOcorrencia" required />
+              </div>
+              <div class="form-group">
+                <label for="horarioInformado">Horário Real (Opcional)</label>
+                <input type="time" id="horarioInformado" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tipoMarcacao">Marcação Esquecida</label>
+              <select id="tipoMarcacao" required>
+                <option value="Entrada (Chegada na base)">Entrada (Chegada na base)</option>
+                <option value="Saída (Fim da jornada na base)">Saída (Fim da jornada na base)</option>
+                <option value="Saída para Intervalo">Saída para Intervalo</option>
+                <option value="Retorno do Intervalo">Retorno do Intervalo</option>
+                <option value="Entrada e Saída (Dia completo)">Entrada e Saída (Dia completo)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="observacaoPonto">Motivo / Justificativa</label>
+              <textarea id="observacaoPonto" placeholder="Ex: Retornou de atendimento emergencial após encerramento na base..." required></textarea>
+            </div>
+
+            <button type="submit" id="btnSalvarPonto" class="btn btn-primary w-full" style="background:#d97706;">
+              Registrar Esquecimento de Ponto
+            </button>
+          </form>
+        </div>
+
+        <!-- TABELA / FILA -->
+        <div class="card">
+          <div class="card-header">
+            <h2 id="painelTitulo">Acompanhamento de Registros</h2>
+          </div>
+
+          <div class="filters-bar">
+            <input type="text" id="filtroBusca" placeholder="Buscar colaborador, ID ou solicitante..." />
+            <select id="filtroTipo">
+              <option value="TODOS">Todos os Tipos</option>
+              <option value="COMPENSA">Somente Compensas</option>
+              <option value="PONTO">Somente Esquec. Ponto</option>
+            </select>
+            <select id="filtroStatus">
+              <option value="TODOS">Todos os Status</option>
+              <option value="MINHA_FILA">Pendentes da Minha Ação</option>
+              <option value="PENDENTE_AVAL">Pendente de Aval</option>
+              <option value="AGUARDANDO_EMAIL">Aguardando E-mail</option>
+              <option value="CONCLUIDO">E-mail Enviado</option>
+              <option value="RECUSADO">Não Autorizado</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo / ID</th>
+                  <th>Colaborador</th>
+                  <th>Detalhes (Data / Batida)</th>
+                  <th>Solicitante / Motivo</th>
+                  <th>Status Aval</th>
+                  <th>Status E-mail</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaCorpo">
+                <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Carregando registros...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- MODAL DE TEXTO PRONTO PARA E-MAIL -->
+  <div id="modalEmail" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalEmailTitulo">Texto Pronto para E-mail</h3>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="fecharModalEmail()">Fechar</button>
       </div>
 
-      <!-- CARTÕES MOBILE -->
-      <div class="mobile-cards" id="cardsMobile"></div>
+      <div class="form-group">
+        <label for="modalEmailAssunto">Assunto</label>
+        <input type="text" id="modalEmailAssunto" readonly />
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="modalEmailCorpo">Corpo do E-mail</label>
+        <textarea id="modalEmailCorpo" style="min-height:175px; font-size:13px;" readonly></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="copiarTextoEmail()">Copiar Texto</button>
+        <button type="button" id="btnConfirmarEnvioModal" class="btn btn-sky">Copiar e Marcar E-mail Enviado</button>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL DE RELATÓRIO / COMPROVANTE -->
-  <div id="reportModal" class="modal-backdrop">
-    <div class="report-sheet" id="reportContent"></div>
-  </div>
-
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast hidden"></div>
 
   <script>
-    const URL_API = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec';
-    const STORAGE_USER_KEY = 'portal_compensas_usuario_v1';
-    const STORAGE_EFETIVO_KEY = 'portal_compensas_efetivo_v1';
-    const STORAGE_SOLIC_KEY = 'portal_compensas_solic_v1';
-    const STORAGE_ABA_KEY = 'portal_compensas_aba_v1';
-    const STORAGE_SYNC_KEY = 'portal_compensas_sync_v1';
-    const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 12; // 12 horas
+    // SUBSTITUA PELA URL DO SEU WEB APP DO GOOGLE APPS SCRIPT
+    const API_URL = 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT';
 
     let USUARIO_ATUAL = null;
-    let BASE_EFETIVO = [];
+    let LISTA_EFETIVO = [];
     let LISTA_SOLICITACOES = [];
-    let APENAS_MINHA_ACAO = false;
-    let ACOES_EM_ANDAMENTO = new Set();
-    let QTD_ALTERADA_MANUALMENTE = false;
-
-    function escaparHtml(valor) {
-      return String(valor ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function escaparJsAttr(valor) {
-      return String(valor ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '&quot;');
-    }
-
-    function escaparRegex(valor) {
-      return String(valor ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
-
-    function destacarTrecho(texto, termo) {
-      const seguro = escaparHtml(texto);
-      const limpo = String(termo || '').trim();
-      if (!limpo) return seguro;
-      const regex = new RegExp(`(${escaparRegex(escaparHtml(limpo))})`, 'gi');
-      return seguro.replace(regex, '<mark>$1</mark>');
-    }
-
-    // TEMAS DARK & LIGHT
-    function aplicarTema(tema) {
-      const escolhido = tema === 'light' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', escolhido);
-      try { localStorage.setItem('portal_compensas_tema', escolhido); } catch (e) {}
-
-      const rotulo = escolhido === 'dark' ? '☀️ Tema Light' : '🌙 Tema Dark';
-      const bLogin = document.getElementById('btnTemaLogin');
-      const bApp = document.getElementById('btnTemaApp');
-      if (bLogin) bLogin.textContent = rotulo;
-      if (bApp) bApp.textContent = rotulo;
-    }
-
-    function alternarTema() {
-      const atual = document.documentElement.getAttribute('data-theme') || 'dark';
-      aplicarTema(atual === 'dark' ? 'light' : 'dark');
-    }
-
-    document.getElementById('btnTemaLogin').addEventListener('click', alternarTema);
-    document.getElementById('btnTemaApp').addEventListener('click', alternarTema);
-
-    (function inicializarTema() {
-      let salvo = 'dark';
-      try { salvo = localStorage.getItem('portal_compensas_tema') || 'dark'; } catch (e) {}
-      aplicarTema(salvo);
-    })();
-
-    function formatarHoraAtual() {
-      const agora = new Date();
-      return agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-
-    function atualizarIndicadorSync(texto) {
-      const el = document.getElementById('syncStatusText');
-      if (el) el.textContent = texto;
-    }
-
-    // PERSISTÊNCIA DA SESSÃO AO ATUALIZAR A PÁGINA
-    function salvarSessaoLocal(horaSync) {
-      try {
-        if (USUARIO_ATUAL) {
-          const registroSync = horaSync || formatarHoraAtual();
-          localStorage.setItem(STORAGE_USER_KEY, JSON.stringify({
-            usuario: USUARIO_ATUAL,
-            savedAt: Date.now()
-          }));
-          localStorage.setItem(STORAGE_EFETIVO_KEY, JSON.stringify(BASE_EFETIVO || []));
-          localStorage.setItem(STORAGE_SOLIC_KEY, JSON.stringify(LISTA_SOLICITACOES || []));
-          localStorage.setItem(STORAGE_SYNC_KEY, registroSync);
-          atualizarIndicadorSync(`Sincronizado às ${registroSync}`);
-        }
-      } catch (e) {}
-    }
-
-    function limparSessaoLocal() {
-      try {
-        localStorage.removeItem(STORAGE_USER_KEY);
-        localStorage.removeItem(STORAGE_EFETIVO_KEY);
-        localStorage.removeItem(STORAGE_SOLIC_KEY);
-        localStorage.removeItem(STORAGE_ABA_KEY);
-        localStorage.removeItem(STORAGE_SYNC_KEY);
-      } catch (e) {}
-    }
+    const ACOES_EM_ANDAMENTO = new Set();
+    let REGISTRO_MODAL_ATUAL = null;
 
     function mostrarToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.style.display = 'block';
-      clearTimeout(mostrarToast._timer);
-      mostrarToast._timer = setTimeout(() => { t.style.display = 'none'; }, 3800);
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3500);
     }
 
-    function formatarErroBackend(err) {
-      const msg = String((err && err.message) || err || 'Erro inesperado na comunicação.');
-      if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('networkerror')) {
-        return 'Falha de rede ao conectar com o servidor. Verifique sua conexão ou tente novamente.';
-      }
-      if (msg.toLowerCase().includes('qualquer pessoa') || msg.toLowerCase().includes('permissão')) {
-        return 'Erro de permissão no servidor Apps Script. Confirme se o Web App está publicado como "Qualquer pessoa".';
-      }
-      return msg;
+    function normalizarTexto(txt) {
+      return String(txt || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
     }
-
-    // COMUNICAÇÃO COM APPS SCRIPT OU WEB API
-    function chamarBackend(acao, dados) {
-      return new Promise((resolve, reject) => {
-        if (typeof google !== 'undefined' && google.script && google.script.run) {
-          const runner = google.script.run
-            .withSuccessHandler(res => {
-              if (res && res.error) reject(new Error(res.error));
-              else resolve(res);
-            })
-            .withFailureHandler(err => reject(new Error(formatarErroBackend(err))));
-
-          if (acao === 'autenticarUsuario') runner.autenticarUsuario(dados.email, dados.matricula);
-          else if (acao === 'atualizarDadosPainel') runner.atualizarDadosPainel();
-          else if (acao === 'criarSolicitacao') runner.criarSolicitacao(dados);
-          else if (acao === 'registrarAval') runner.registrarAval(dados);
-          else if (acao === 'marcarEmailEnviado') runner.marcarEmailEnviado(dados);
-          else reject(new Error('Ação desconhecida: ' + acao));
-        } else {
-          fetch(URL_API, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: acao, payload: dados || {} })
-          })
-            .then(async r => {
-              const txt = await r.text();
-              try {
-                return JSON.parse(txt);
-              } catch (parseErr) {
-                throw new Error('Resposta inválida do servidor. Verifique se o Web App do Apps Script está publicado como "Qualquer pessoa".');
-              }
-            })
-            .then(res => {
-              if (!res) reject(new Error('Resposta vazia do servidor.'));
-              else if (res.error) reject(new Error(res.error));
-              else resolve(res);
-            })
-            .catch(err => reject(new Error(formatarErroBackend(err))));
-        }
-      });
-    }
-
-    // CÁLCULO AUTOMÁTICO DE DIAS ENTRE DATA INÍCIO E DATA FIM
-    const inputDataInicio = document.getElementById('dataInicio');
-    const inputDataFim = document.getElementById('dataFim');
-    const inputQtdDias = document.getElementById('qtdDias');
-    const hintDias = document.getElementById('hintDias');
-
-    function atualizarCalculoDias(forcarRecalculo) {
-      const ini = inputDataInicio.value;
-      const fim = inputDataFim.value;
-      if (ini) inputDataFim.min = ini;
-      if (ini && fim) {
-        const d1 = new Date(ini + 'T00:00:00');
-        const d2 = new Date(fim + 'T00:00:00');
-        if (d2 >= d1 && (!QTD_ALTERADA_MANUALMENTE || forcarRecalculo)) {
-          inputQtdDias.value = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-          QTD_ALTERADA_MANUALMENTE = false;
-          hintDias.textContent = 'Calculado automaticamente pelo intervalo; pode ser ajustado se necessário.';
-        }
-      }
-      verificarConflitoPeriodo();
-    }
-
-    inputQtdDias.addEventListener('input', function() {
-      if (this.value !== '') {
-        QTD_ALTERADA_MANUALMENTE = true;
-        hintDias.textContent = 'Quantidade ajustada manualmente.';
-      } else {
-        QTD_ALTERADA_MANUALMENTE = false;
-      }
-    });
-
-    inputDataInicio.addEventListener('change', function() {
-      if (!inputDataFim.value || inputDataFim.value < this.value) {
-        inputDataFim.value = this.value;
-      }
-      atualizarCalculoDias(true);
-    });
-
-    inputDataFim.addEventListener('change', function() {
-      atualizarCalculoDias(true);
-    });
-
-    // VERIFICAÇÃO DE SOBREPOSIÇÃO DE DATAS PARA O MESMO COLABORADOR
-    function converterParaDataIso(valor) {
-      const str = String(valor || '').trim();
-      if (!str) return null;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-        return new Date(str + 'T00:00:00');
-      }
-      const matchBr = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-      if (matchBr) {
-        return new Date(`${matchBr[3]}-${matchBr[2]}-${matchBr[1]}T00:00:00`);
-      }
-      const d = new Date(str);
-      return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    }
-
-    function buscarConflitosPeriodo(mat, iniStr, fimStr) {
-      const m = String(mat || '').trim();
-      const dIni = converterParaDataIso(iniStr);
-      const dFim = converterParaDataIso(fimStr);
-      if (!m || !dIni || !dFim || dFim < dIni) return [];
-
-      return LISTA_SOLICITACOES.filter(s => {
-        if (String(s.colabMatricula || '').trim() !== m) return false;
-        if (s.statusAval === 'Não Autorizado') return false;
-        const sIni = converterParaDataIso(s.dataInicio || s.dataCompensa);
-        const sFim = converterParaDataIso(s.dataFim || s.dataInicio || s.dataCompensa);
-        if (!sIni || !sFim) return false;
-        return dIni <= sFim && dFim >= sIni;
-      });
-    }
-
-    function verificarConflitoPeriodo() {
-      const alerta = document.getElementById('alertaConflitoPeriodo');
-      if (!alerta) return [];
-      const mat = document.getElementById('colabMatricula').value.trim();
-      const ini = inputDataInicio.value;
-      const fim = inputDataFim.value;
-      const conflitos = buscarConflitosPeriodo(mat, ini, fim);
-
-      if (conflitos.length > 0) {
-        const resumo = conflitos
-          .slice(0, 3)
-          .map(c => `${escaparHtml(c.id)} (${escaparHtml(formatarIntervaloDatas(c))} • ${escaparHtml(c.statusAval)})`)
-          .join(', ');
-        alerta.innerHTML = `<strong>Atenção — Período já possui registro:</strong> ${resumo}. Você ainda pode enviar se for uma complementação válida.`;
-        alerta.style.display = 'block';
-      } else {
-        alerta.style.display = 'none';
-        alerta.innerHTML = '';
-      }
-      return conflitos;
-    }
-
-    // LOGIN
-    async function executarLogin(e) {
-      if (e) e.preventDefault();
-
-      const emailInput = document.getElementById('loginEmail');
-      const matInput = document.getElementById('loginMatricula');
-      const email = (emailInput.value || '').trim();
-      const mat = (matInput.value || '').trim();
-
-      if (!email) {
-        alert('Por favor, digite o seu e-mail.');
-        emailInput.focus();
-        return;
-      }
-      if (!mat) {
-        alert('Por favor, digite a sua matrícula.');
-        matInput.focus();
-        return;
-      }
-
-      const btn = document.getElementById('btnLogin');
-      btn.disabled = true;
-      const textoOriginal = btn.textContent;
-      btn.textContent = 'Entrando...';
-
-      try {
-        const res = await chamarBackend('autenticarUsuario', { email: email, matricula: mat });
-        if (!res || !res.usuario) {
-          throw new Error('Usuário não encontrado na base de acesso.');
-        }
-        USUARIO_ATUAL = res.usuario;
-        BASE_EFETIVO = res.efetivo || [];
-        LISTA_SOLICITACOES = res.solicitacoes || [];
-        salvarSessaoLocal();
-        iniciarSessao();
-      } catch (err) {
-        alert(formatarErroBackend(err) || 'Erro ao entrar. Verifique e-mail, matrícula e permissão do Apps Script.');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = textoOriginal;
-      }
-    }
-
-    document.getElementById('loginForm').addEventListener('submit', executarLogin);
-
-    function iniciarSessao(abaSalva, horaSalva) {
-      document.getElementById('loginScreen').style.display = 'none';
-      document.getElementById('appScreen').style.display = 'block';
-
-      document.getElementById('headerUserName').textContent = USUARIO_ATUAL.nome;
-      document.getElementById('headerUserRole').textContent = USUARIO_ATUAL.funcao;
-      document.getElementById('solNome').value = USUARIO_ATUAL.nome;
-      document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
-      if (horaSalva) {
-        atualizarIndicadorSync(`Sincronizado às ${horaSalva}`);
-      }
-
-      configurarAbasPorPerfil(abaSalva);
-      renderizarTabela();
-    }
-
-    function sair() {
-      USUARIO_ATUAL = null;
-      BASE_EFETIVO = [];
-      LISTA_SOLICITACOES = [];
-      APENAS_MINHA_ACAO = false;
-      QTD_ALTERADA_MANUALMENTE = false;
-      limparSessaoLocal();
-      document.getElementById('loginForm').reset();
-      document.getElementById('appScreen').style.display = 'none';
-      document.getElementById('loginScreen').style.display = 'flex';
-    }
-
-    async function recarregarDados(silencioso) {
-      const btnAtt = document.getElementById('btnAtualizar');
-      if (btnAtt) btnAtt.disabled = true;
-      if (!silencioso) {
-        atualizarIndicadorSync('Sincronizando...');
-        mostrarToast('Sincronizando com a planilha...');
-      }
-      try {
-        const res = await chamarBackend('atualizarDadosPainel');
-        BASE_EFETIVO = res.efetivo || [];
-        LISTA_SOLICITACOES = res.solicitacoes || [];
-        salvarSessaoLocal();
-        verificarConflitoPeriodo();
-        renderizarTabela();
-        if (!silencioso) mostrarToast('Dados atualizados!');
-      } catch (err) {
-        atualizarIndicadorSync('Falha na última sincronização');
-        if (!silencioso) alert(formatarErroBackend(err) || 'Erro ao atualizar dados.');
-      } finally {
-        if (btnAtt) btnAtt.disabled = false;
-      }
-    }
-
-    // RESTAURA AUTOMATICAMENTE O LOGIN AO RECARREGAR A PÁGINA (COM EXPIRAÇÃO DE 12H)
-    (function restaurarSessaoAoCarregar() {
-      try {
-        const uStr = localStorage.getItem(STORAGE_USER_KEY);
-        if (uStr) {
-          const parsed = JSON.parse(uStr);
-          const usuario = parsed && parsed.usuario ? parsed.usuario : parsed;
-          const savedAt = parsed && parsed.savedAt ? Number(parsed.savedAt) : Date.now();
-
-          if (Date.now() - savedAt > SESSION_MAX_AGE_MS) {
-            limparSessaoLocal();
-            return;
-          }
-
-          if (usuario && usuario.email) {
-            USUARIO_ATUAL = usuario;
-            BASE_EFETIVO = JSON.parse(localStorage.getItem(STORAGE_EFETIVO_KEY) || '[]');
-            LISTA_SOLICITACOES = JSON.parse(localStorage.getItem(STORAGE_SOLIC_KEY) || '[]');
-            const abaSalva = localStorage.getItem(STORAGE_ABA_KEY) || null;
-            const horaSalva = localStorage.getItem(STORAGE_SYNC_KEY) || null;
-            iniciarSessao(abaSalva, horaSalva);
-            recarregarDados(true);
-          }
-        }
-      } catch (e) {
-        limparSessaoLocal();
-      }
-    })();
 
     function normalizarPerfil(funcao) {
-      const f = String(funcao || '').toLowerCase();
+      const f = normalizarTexto(funcao);
       if (f.includes('admin')) return 'ADMIN';
-      if (f.includes('gerente') || f.includes('coordenador')) return 'APROVADOR';
+      if (f.includes('gerente') || f.includes('gerencia') || f.includes('coordenador') || f.includes('coordenacao')) return 'APROVADOR';
       return 'SOLICITANTE';
     }
 
-    function configurarAbasPorPerfil(abaPreferida) {
-      const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
-      const nav = document.getElementById('navTabs');
-      nav.innerHTML = '';
-
-      if (perfil === 'SOLICITANTE') {
-        nav.innerHTML = `
-          <button type="button" class="tab-btn" data-aba="solicitar" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
-          <button type="button" class="tab-btn" data-aba="painel" onclick="abrirAba('painel', this)">Minhas Solicitações</button>
-        `;
-        document.getElementById('painelTitulo').textContent = 'Minhas Solicitações';
-        document.getElementById('painelSub').textContent = 'Role para ver todas as solicitações e emitir ou compartilhar comprovantes.';
-        const alvo = abaPreferida === 'painel' ? 'painel' : 'solicitar';
-        const btnAlvo = nav.querySelector(`[data-aba="${alvo}"]`) || nav.children[0];
-        abrirAba(alvo, btnAlvo);
-      } else if (perfil === 'APROVADOR') {
-        nav.innerHTML = `
-          <button type="button" class="tab-btn" data-aba="painel" onclick="abrirAba('painel', this)">Avaliação &amp; Aval</button>
-          <button type="button" class="tab-btn" data-aba="solicitar" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
-        `;
-        document.getElementById('painelTitulo').textContent = 'Fila de Aval (Coordenação / Gerência)';
-        document.getElementById('painelSub').textContent = 'Role para ver os registros, autorizar/recusar e compartilhar.';
-        const alvo = abaPreferida === 'solicitar' ? 'solicitar' : 'painel';
-        const btnAlvo = nav.querySelector(`[data-aba="${alvo}"]`) || nav.children[0];
-        abrirAba(alvo, btnAlvo);
-      } else {
-        nav.innerHTML = `
-          <button type="button" class="tab-btn" data-aba="painel" onclick="abrirAba('painel', this)">Painel Geral (Admin)</button>
-          <button type="button" class="tab-btn" data-aba="solicitar" onclick="abrirAba('solicitar', this)">+ Nova Solicitação</button>
-        `;
-        document.getElementById('painelTitulo').textContent = 'Controle Geral &amp; E-mail';
-        document.getElementById('painelSub').textContent = 'Role para acompanhar todas as etapas, marcar e-mail enviado e compartilhar relatórios.';
-        const alvo = abaPreferida === 'solicitar' ? 'solicitar' : 'painel';
-        const btnAlvo = nav.querySelector(`[data-aba="${alvo}"]`) || nav.children[0];
-        abrirAba(alvo, btnAlvo);
-      }
+    function podeGerirAvalEEmail(perfil) {
+      return perfil === 'APROVADOR' || perfil === 'ADMIN';
     }
 
-    function abrirAba(qual, btn) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      if (btn) {
-        btn.classList.add('active');
-        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      }
-      try { localStorage.setItem(STORAGE_ABA_KEY, qual); } catch (e) {}
-      const painelSolicitar = document.getElementById('tabSolicitar');
-      const painelGeral = document.getElementById('tabPainel');
-      painelSolicitar.style.display = qual === 'solicitar' ? 'block' : 'none';
-      painelGeral.style.display = qual === 'painel' ? 'block' : 'none';
-      if (qual === 'solicitar') painelSolicitar.scrollTop = 0;
-      if (qual === 'painel') painelGeral.scrollTop = 0;
-    }
-
-    // MOSTRAR / OCULTAR MATRÍCULA NO LOGIN
-    (function configurarToggleMatricula() {
-      const btnToggle = document.getElementById('btnToggleMatricula');
-      const inputSenha = document.getElementById('loginMatricula');
-      if (!btnToggle || !inputSenha) return;
-      btnToggle.addEventListener('click', function() {
-        const oculto = inputSenha.type === 'password';
-        inputSenha.type = oculto ? 'text' : 'password';
-        btnToggle.textContent = oculto ? '🙈' : '👁️';
+    async function chamarApi(action, payload = {}) {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload })
       });
-    })();
+      const json = await resp.json();
+      if (json.error) throw new Error(json.error);
+      return json;
+    }
 
-    function atualizarInfoColaboradorSelecionado(mat, nome) {
-      const hint = document.getElementById('hintColabFuncao');
-      if (!hint) return;
-      const achado = BASE_EFETIVO.find(c =>
-        (mat && String(c.matricula).trim() === String(mat).trim()) ||
-        (nome && String(c.nome).trim().toUpperCase() === String(nome).trim().toUpperCase())
-      );
-      if (achado) {
-        hint.textContent = achado.funcao ? `Função no Efetivo: ${achado.funcao}` : 'Colaborador vinculado ao Efetivo.';
+    // ALTERNAR ABAS DO FORMULÁRIO
+    function alternarModoFormulario(modo) {
+      const tabCompensa = document.getElementById('tabCompensa');
+      const tabPonto = document.getElementById('tabPonto');
+      const formCompensa = document.getElementById('formSolicitacao');
+      const formPonto = document.getElementById('formPonto');
+
+      if (modo === 'PONTO') {
+        tabPonto.classList.add('active');
+        tabCompensa.classList.remove('active');
+        formPonto.classList.remove('hidden');
+        formCompensa.classList.add('hidden');
       } else {
-        hint.textContent = 'Selecione um colaborador para exibir a função cadastrada no Efetivo.';
+        tabCompensa.classList.add('active');
+        tabPonto.classList.remove('active');
+        formCompensa.classList.remove('hidden');
+        formPonto.classList.add('hidden');
       }
     }
 
-    function limparFiltrosPainel() {
-      const busca = document.getElementById('filtroBusca');
-      const status = document.getElementById('filtroStatus');
-      if (busca) busca.value = '';
-      if (status) status.value = 'TODOS';
-      APENAS_MINHA_ACAO = false;
-      const btnAcao = document.getElementById('btnFiltroAcao');
-      if (btnAcao) btnAcao.classList.remove('active-filter');
-      renderizarTabela();
-    }
-
-    // BUSCA BIDIRECIONAL MATRÍCULA <-> NOME (EFETIVO)
-    const inputMat = document.getElementById('colabMatricula');
-    const inputNome = document.getElementById('colabNome');
-    const comboLista = document.getElementById('comboLista');
-
-    inputMat.addEventListener('input', function() {
-      const val = this.value.trim();
-      if (!val) {
-        inputNome.value = '';
-        verificarConflitoPeriodo();
-        return;
-      }
-      const achado = BASE_EFETIVO.find(c => String(c.matricula).trim() === val);
-      inputNome.value = achado ? achado.nome : '';
-      atualizarInfoColaboradorSelecionado(val, achado ? achado.nome : '');
-      verificarConflitoPeriodo();
-    });
-
-    function renderizarDropdownNomes(filtro) {
-      const termo = String(filtro || '').trim().toUpperCase();
-      const filtrados = BASE_EFETIVO.filter(c =>
-        !termo || String(c.nome).toUpperCase().includes(termo) || String(c.matricula).includes(termo)
-      ).slice(0, 60);
-
-      if (filtrados.length === 0) {
-        comboLista.innerHTML = '<div class="combo-item"><span>Nenhum colaborador encontrado</span></div>';
-      } else {
-        comboLista.innerHTML = filtrados.map(c => `
-          <div class="combo-item" onclick="selecionarColaborador('${escaparJsAttr(c.matricula)}', '${escaparJsAttr(c.nome)}')">
-            <span>${destacarTrecho(c.nome, termo)}</span>
-            <span class="mat">Mat: ${destacarTrecho(c.matricula, termo)}</span>
-          </div>
-        `).join('');
-      }
-      comboLista.style.display = 'block';
-    }
-
-    inputNome.addEventListener('focus', () => renderizarDropdownNomes(inputNome.value));
-    inputNome.addEventListener('input', function() {
-      const termo = this.value.trim().toUpperCase();
-      renderizarDropdownNomes(termo);
-      const exato = BASE_EFETIVO.find(c => String(c.nome).toUpperCase() === termo);
-      if (exato) {
-        inputMat.value = exato.matricula;
-      } else if (!termo) {
-        inputMat.value = '';
-      }
-      verificarConflitoPeriodo();
-    });
-
-    function selecionarColaborador(mat, nome) {
-      inputMat.value = mat;
-      inputNome.value = nome;
-      comboLista.style.display = 'none';
-      atualizarInfoColaboradorSelecionado(mat, nome);
-      verificarConflitoPeriodo();
-    }
-
-    document.addEventListener('click', function(e) {
-      if (!e.target.closest('.combo-wrapper')) {
-        comboLista.style.display = 'none';
-      }
-    });
-
-    // NOVA SOLICITAÇÃO
-    document.getElementById('formSolicitacao').addEventListener('submit', async function(e) {
+    // LOGIN
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const erroBox = document.getElementById('loginErro');
+      const btn = document.getElementById('btnEntrar');
+      erroBox.classList.add('hidden');
 
-      const btn = document.getElementById('btnEnviarSol');
-      if (btn.disabled) return;
-
-      const mat = inputMat.value.trim();
-      const nome = inputNome.value.trim();
-      const dataIni = inputDataInicio.value;
-      const dataFim = inputDataFim.value;
-      const dias = inputQtdDias.value;
-      const periodo = document.getElementById('periodo').value;
-      const obs = document.getElementById('observacao').value.trim();
-
-      if (!mat || !nome || !dataIni || !dataFim || !dias || !periodo || !obs) {
-        alert('Preencha todos os campos obrigatórios. Nenhum campo pode ficar em branco.');
-        return;
-      }
-
-      if (dataFim < dataIni) {
-        alert('A Data Fim não pode ser anterior à Data Início.');
-        return;
-      }
-
-      const valido = BASE_EFETIVO.find(c => String(c.matricula).trim() === mat && String(c.nome).toUpperCase() === nome.toUpperCase());
-      if (!valido) {
-        alert('Selecione um colaborador válido da lista Efetivo para vincular matrícula e nome.');
-        return;
-      }
-
-      const conflitos = verificarConflitoPeriodo();
-      if (conflitos.length > 0) {
-        const prosseguir = confirm(
-          `Já existe ${conflitos.length === 1 ? 'uma solicitação' : 'solicitações'} no mesmo período para ${nome} (${conflitos[0].id}). Deseja registrar mesmo assim?`
-        );
-        if (!prosseguir) return;
-      }
+      const email = document.getElementById('loginEmail').value.trim();
+      const matricula = document.getElementById('loginMatricula').value.trim();
 
       btn.disabled = true;
-      btn.textContent = 'Salvando na planilha...';
-      atualizarIndicadorSync('Enviando solicitação...');
+      btn.textContent = 'Validando acesso...';
 
       try {
-        const res = await chamarBackend('criarSolicitacao', {
+        const res = await chamarApi('autenticarUsuario', { email, matricula });
+        USUARIO_ATUAL = res.usuario;
+        LISTA_EFETIVO = res.efetivo || [];
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+
+        localStorage.setItem('ellca_compensas_user', JSON.stringify(USUARIO_ATUAL));
+        iniciarPainel();
+      } catch (err) {
+        erroBox.textContent = err.message || 'Falha ao autenticar.';
+        erroBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Sistema';
+      }
+    });
+
+    function iniciarPainel() {
+      document.getElementById('telaLogin').classList.add('hidden');
+      document.getElementById('telaPainel').classList.remove('hidden');
+
+      document.getElementById('usuarioNomeTop').textContent = USUARIO_ATUAL.nome;
+      document.getElementById('usuarioFuncaoTop').textContent = USUARIO_ATUAL.funcao;
+
+      const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
+      if (podeGerirAvalEEmail(perfil)) {
+        document.getElementById('painelTitulo').textContent = 'Fila de Aval & Envio de E-mail';
+      } else {
+        document.getElementById('painelTitulo').textContent = 'Acompanhamento de Registros';
+      }
+
+      renderizarTudo();
+    }
+
+    document.getElementById('btnSair').addEventListener('click', () => {
+      localStorage.removeItem('ellca_compensas_user');
+      USUARIO_ATUAL = null;
+      document.getElementById('telaPainel').classList.add('hidden');
+      document.getElementById('telaLogin').classList.remove('hidden');
+    });
+
+    document.getElementById('btnAtualizar').addEventListener('click', async () => {
+      const btn = document.getElementById('btnAtualizar');
+      btn.disabled = true;
+      btn.textContent = 'Atualizando...';
+      try {
+        const res = await chamarApi('atualizarDadosPainel');
+        LISTA_EFETIVO = res.efetivo || LISTA_EFETIVO;
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        renderizarTudo();
+        mostrarToast('Dados atualizados com sucesso!');
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Atualizar';
+      }
+    });
+
+    // AUTOCOMPLETE REUTILIZÁVEL PARA OS DOIS FORMULÁRIOS
+    function configurarAutocomplete(inputId, matId, nomeId, listaId) {
+      const inputBusca = document.getElementById(inputId);
+      const listaEl = document.getElementById(listaId);
+
+      inputBusca.addEventListener('input', () => {
+        document.getElementById(matId).value = '';
+        document.getElementById(nomeId).value = '';
+        const termo = normalizarTexto(inputBusca.value.trim());
+
+        if (!termo) {
+          listaEl.classList.add('hidden');
+          return;
+        }
+
+        const filtrados = LISTA_EFETIVO.filter(c =>
+          normalizarTexto(c.nome).includes(termo) || String(c.matricula).includes(termo)
+        ).slice(0, 20);
+
+        if (filtrados.length === 0) {
+          listaEl.innerHTML = '<div class="autocomplete-item" style="color:var(--text-muted);">Nenhum colaborador encontrado</div>';
+        } else {
+          listaEl.innerHTML = filtrados.map(c => `
+            <div class="autocomplete-item" data-mat="${c.matricula}" data-nome="${c.nome}">
+              <strong>${c.matricula}</strong> — ${c.nome}
+              <span class="meta-sub">${c.funcao || ''}</span>
+            </div>
+          `).join('');
+        }
+        listaEl.classList.remove('hidden');
+      });
+
+      listaEl.addEventListener('click', (e) => {
+        const item = e.target.closest('.autocomplete-item');
+        if (!item || !item.dataset.mat) return;
+        document.getElementById(matId).value = item.dataset.mat;
+        document.getElementById(nomeId).value = item.dataset.nome;
+        inputBusca.value = `${item.dataset.mat} - ${item.dataset.nome}`;
+        listaEl.classList.add('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!inputBusca.contains(e.target) && !listaEl.contains(e.target)) {
+          listaEl.classList.add('hidden');
+        }
+      });
+    }
+
+    configurarAutocomplete('buscaColab', 'colabMatricula', 'colabNome', 'listaAutocomplete');
+    configurarAutocomplete('buscaColabPonto', 'colabMatriculaPonto', 'colabNomePonto', 'listaAutocompletePonto');
+
+    // CÁLCULO AUTOMÁTICO DE DIAS NA COMPENSA
+    function atualizarQtdDias() {
+      const ini = document.getElementById('dataInicio').value;
+      const fim = document.getElementById('dataFim').value;
+      if (ini && fim) {
+        const d1 = new Date(ini + 'T00:00:00');
+        const d2 = new Date(fim + 'T00:00:00');
+        if (d2 >= d1) {
+          const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+          document.getElementById('qtdDias').value = diff;
+        }
+      }
+    }
+    document.getElementById('dataInicio').addEventListener('change', () => {
+      if (!document.getElementById('dataFim').value) {
+        document.getElementById('dataFim').value = document.getElementById('dataInicio').value;
+      }
+      atualizarQtdDias();
+    });
+    document.getElementById('dataFim').addEventListener('change', atualizarQtdDias);
+
+    // ENVIAR NOVA SOLICITAÇÃO DE COMPENSA
+    document.getElementById('formSolicitacao').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mat = document.getElementById('colabMatricula').value;
+      const nome = document.getElementById('colabNome').value;
+
+      if (!mat || !nome) {
+        alert('Selecione um colaborador válido na lista.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSalvarSolicitacao');
+      btn.disabled = true;
+      btn.textContent = 'Registrando...';
+
+      try {
+        const payload = {
           solicitanteNome: USUARIO_ATUAL.nome,
           solicitanteEmail: USUARIO_ATUAL.email,
           solicitanteFuncao: USUARIO_ATUAL.funcao,
           colabMatricula: mat,
           colabNome: nome,
-          dataInicio: dataIni,
-          dataFim: dataFim,
-          qtdDias: dias,
-          periodo: periodo,
-          observacao: obs
-        });
+          dataInicio: document.getElementById('dataInicio').value,
+          dataFim: document.getElementById('dataFim').value,
+          qtdDias: document.getElementById('qtdDias').value,
+          periodo: document.getElementById('periodo').value,
+          observacao: document.getElementById('observacao').value.trim()
+        };
 
+        const res = await chamarApi('criarSolicitacao', payload);
         LISTA_SOLICITACOES = res.solicitacoes || [];
-        QTD_ALTERADA_MANUALMENTE = false;
-        salvarSessaoLocal();
         document.getElementById('formSolicitacao').reset();
-        document.getElementById('solNome').value = USUARIO_ATUAL.nome;
-        document.getElementById('solFuncao').value = USUARIO_ATUAL.funcao;
-        hintDias.textContent = 'Calculado automaticamente pelo intervalo; pode ser ajustado se necessário.';
-        verificarConflitoPeriodo();
-        renderizarTabela();
-        mostrarToast(res.mensagem || 'Solicitação registrada com sucesso!');
-        if (res.idCriado) abrirComprovanteSolicitante(res.idCriado);
+        document.getElementById('colabMatricula').value = '';
+        document.getElementById('colabNome').value = '';
+        renderizarTudo();
+        mostrarToast(res.mensagem || 'Compensa registrada com sucesso!');
       } catch (err) {
-        atualizarIndicadorSync('Erro ao enviar solicitação');
-        alert(formatarErroBackend(err) || 'Erro ao salvar solicitação.');
+        alert(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Registrar Solicitação de Compensa';
+        btn.textContent = 'Registrar Compensa';
       }
     });
 
-    function formatarIntervaloDatas(s) {
-      if (s.dataInicio && s.dataFim) {
-        return s.dataInicio === s.dataFim ? s.dataInicio : `${s.dataInicio} a ${s.dataFim}`;
-      }
-      return s.dataInicio || s.dataCompensa || '-';
-    }
+    // ENVIAR NOVO ESQUECIMENTO DE PONTO
+    document.getElementById('formPonto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mat = document.getElementById('colabMatriculaPonto').value;
+      const nome = document.getElementById('colabNomePonto').value;
 
-    function formatarQuantidade(qtd) {
-      const n = Number(qtd);
-      if (!isNaN(n) && n > 0) {
-        return `${n} ${n === 1 ? 'dia' : 'dias'}`;
-      }
-      return qtd ? `${qtd} dia(s)` : '-';
-    }
-
-    function exigeAcaoDoPerfil(s, perfil) {
-      if ((perfil === 'APROVADOR' || perfil === 'ADMIN') && s.statusAval === 'Pendente') return true;
-      if (perfil === 'ADMIN' && s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado') return true;
-      return false;
-    }
-
-    function alternarFiltroAcao() {
-      APENAS_MINHA_ACAO = !APENAS_MINHA_ACAO;
-      const btn = document.getElementById('btnFiltroAcao');
-      if (btn) btn.classList.toggle('active-filter', APENAS_MINHA_ACAO);
-      renderizarTabela();
-    }
-
-    function montarBotoesAcao(s, perfil) {
-      const idSafe = escaparJsAttr(s.id);
-      const emAndamento = ACOES_EM_ANDAMENTO.has(s.id);
-      const disabledAttr = emAndamento ? 'disabled' : '';
-
-      let botoes = `<button type="button" class="btn btn-ghost btn-sm" onclick="abrirComprovanteSolicitante('${idSafe}')">Comprovante</button>`;
-      botoes += `<button type="button" class="btn btn-sky btn-sm" onclick="compartilharRapido('${idSafe}')">Compartilhar</button>`;
-
-      if ((perfil === 'APROVADOR' || perfil === 'ADMIN') && s.statusAval === 'Pendente') {
-        botoes += `
-          <button type="button" class="btn btn-emerald btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Autorizado')">Autorizar</button>
-          <button type="button" class="btn btn-rose btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Não Autorizado')">Recusar</button>
-        `;
-      }
-
-      if (perfil === 'ADMIN' && s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado') {
-        botoes += `<button type="button" class="btn btn-sky btn-sm" ${disabledAttr} onclick="confirmarEmailEnviado('${idSafe}')">${emAndamento ? 'Enviando...' : 'Marcar E-mail Enviado'}</button>`;
-      }
-
-      if (s.statusEmail === 'E-mail Enviado') {
-        botoes += `<button type="button" class="btn btn-emerald btn-sm" onclick="abrirRelatorioFinal('${idSafe}')">Relatório Final</button>`;
-      }
-
-      return botoes;
-    }
-
-    function renderizarTabela() {
-      if (!USUARIO_ATUAL) return;
-      const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
-      const busca = document.getElementById('filtroBusca').value.trim().toLowerCase();
-      const statusFiltro = document.getElementById('filtroStatus').value;
-
-      let base = LISTA_SOLICITACOES;
-      if (perfil === 'SOLICITANTE') {
-        base = base.filter(s => String(s.solicitanteEmail || '').toLowerCase() === String(USUARIO_ATUAL.email || '').toLowerCase());
-      }
-
-      const total = base.length;
-      const pendentes = base.filter(s => s.statusAval === 'Pendente').length;
-      const autorizados = base.filter(s => s.statusAval === 'Autorizado' && s.statusEmail !== 'E-mail Enviado').length;
-      const concluidos = base.filter(s => s.statusEmail === 'E-mail Enviado').length;
-      const recusados = base.filter(s => s.statusAval === 'Não Autorizado').length;
-      const totalDiasAutorizados = base
-        .filter(s => s.statusAval === 'Autorizado')
-        .reduce((acc, s) => acc + (Number(s.qtdDias) || 0), 0);
-
-      const resumoEl = document.getElementById('resumoGerencialTexto');
-      if (resumoEl) {
-        resumoEl.innerHTML = `<strong>Indicadores:</strong> ${total} registro(s) • <span style="color:var(--emerald); font-weight:700;">${totalDiasAutorizados} dia(s) autorizado(s)</span> • <span style="color:var(--rose); font-weight:700;">${recusados} não autorizado(s)</span>`;
-      }
-
-      document.getElementById('kpiContainer').innerHTML = `
-        <div class="glass kpi"><span>Total</span><strong>${total}</strong></div>
-        <div class="glass kpi"><span>Aguard. Aval</span><strong style="color:#d97706;">${pendentes}</strong></div>
-        <div class="glass kpi"><span>Aguard. E-mail</span><strong style="color:#059669;">${autorizados}</strong></div>
-        <div class="glass kpi"><span>Concluídos</span><strong style="color:#0284c7;">${concluidos}</strong></div>
-      `;
-
-      const filtrada = base.filter(s => {
-        if (APENAS_MINHA_ACAO && !exigeAcaoDoPerfil(s, perfil)) return false;
-
-        const matchTexto = !busca ||
-          String(s.id || '').toLowerCase().includes(busca) ||
-          String(s.colabNome || '').toLowerCase().includes(busca) ||
-          String(s.colabMatricula || '').toLowerCase().includes(busca) ||
-          String(s.solicitanteNome || '').toLowerCase().includes(busca);
-
-        let matchStatus = true;
-        if (statusFiltro === 'E-mail Enviado') {
-          matchStatus = s.statusEmail === 'E-mail Enviado';
-        } else if (statusFiltro !== 'TODOS') {
-          matchStatus = s.statusAval === statusFiltro;
-        }
-        return matchTexto && matchStatus;
-      });
-
-      const tbody = document.getElementById('tabelaCorpo');
-      const cardsMobile = document.getElementById('cardsMobile');
-
-      if (filtrada.length === 0) {
-        const msgVazio = APENAS_MINHA_ACAO
-          ? 'Nenhuma solicitação aguardando sua ação no momento.'
-          : 'Nenhuma solicitação encontrada com os filtros atuais.';
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">${escaparHtml(msgVazio)}</td></tr>`;
-        cardsMobile.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px; font-size:13px;">${escaparHtml(msgVazio)}</div>`;
+      if (!mat || !nome) {
+        alert('Selecione um colaborador válido na lista.');
         return;
       }
 
-      tbody.innerHTML = filtrada.map(s => {
-        let badgeAval = '<span class="badge b-pend">Pendente</span>';
-        if (s.statusAval === 'Autorizado') badgeAval = '<span class="badge b-auth">Autorizado</span>';
-        if (s.statusAval === 'Não Autorizado') badgeAval = '<span class="badge b-deny">Não Autorizado</span>';
+      const btn = document.getElementById('btnSalvarPonto');
+      btn.disabled = true;
+      btn.textContent = 'Registrando...';
 
-        let badgeMail = `<span class="badge b-pend">${escaparHtml(s.statusEmail || 'Pendente')}</span>`;
-        if (s.statusEmail === 'E-mail Enviado') badgeMail = '<span class="badge b-mail">E-mail Enviado</span>';
-        if (s.statusAval === 'Não Autorizado') badgeMail = '<span class="badge b-deny">Encerrado</span>';
+      try {
+        const payload = {
+          solicitanteNome: USUARIO_ATUAL.nome,
+          solicitanteEmail: USUARIO_ATUAL.email,
+          solicitanteFuncao: USUARIO_ATUAL.funcao,
+          colabMatricula: mat,
+          colabNome: nome,
+          dataOcorrencia: document.getElementById('dataOcorrencia').value,
+          tipoMarcacao: document.getElementById('tipoMarcacao').value,
+          horarioInformado: document.getElementById('horarioInformado').value,
+          observacao: document.getElementById('observacaoPonto').value.trim()
+        };
+
+        const res = await chamarApi('criarEsquecimentoPonto', payload);
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        document.getElementById('formPonto').reset();
+        document.getElementById('colabMatriculaPonto').value = '';
+        document.getElementById('colabNomePonto').value = '';
+        renderizarTudo();
+        mostrarToast(res.mensagem || 'Esquecimento de ponto registrado!');
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Registrar Esquecimento de Ponto';
+      }
+    });
+
+    // REGRAS DE FLUXO E PERMISSÃO
+    function prontosParaEnvioEmail(s) {
+      if (s.statusEmail === 'E-mail Enviado' || s.statusEmail === 'Encerrado') return false;
+      if (s.tipoRegistro === 'PONTO') return true;
+      return s.statusAval === 'Autorizado';
+    }
+
+    function exigeAcaoDoPerfil(s, perfil) {
+      if (!podeGerirAvalEEmail(perfil)) return false;
+      if (s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente') return true;
+      if (prontosParaEnvioEmail(s)) return true;
+      return false;
+    }
+
+    function escapeHtml(txt) {
+      return String(txt || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderizarTudo() {
+      const total = LISTA_SOLICITACOES.length;
+      const pendenteAval = LISTA_SOLICITACOES.filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente').length;
+      const aguardandoEmail = LISTA_SOLICITACOES.filter(s => prontosParaEnvioEmail(s)).length;
+      const concluidos = LISTA_SOLICITACOES.filter(s => s.statusEmail === 'E-mail Enviado').length;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiPendenteAval').textContent = pendenteAval;
+      document.getElementById('kpiAguardandoEmail').textContent = aguardandoEmail;
+      document.getElementById('kpiConcluidos').textContent = concluidos;
+
+      renderizarTabela();
+    }
+
+    function renderizarTabela() {
+      const tbody = document.getElementById('tabelaCorpo');
+      const perfil = normalizarPerfil(USUARIO_ATUAL.funcao);
+      const termo = normalizarTexto(document.getElementById('filtroBusca').value.trim());
+      const filtroTipo = document.getElementById('filtroTipo').value;
+      const filtroStatus = document.getElementById('filtroStatus').value;
+
+      const filtrados = LISTA_SOLICITACOES.filter(s => {
+        if (filtroTipo !== 'TODOS' && s.tipoRegistro !== filtroTipo) return false;
+
+        if (termo) {
+          const alvo = normalizarTexto(`${s.id} ${s.colabMatricula} ${s.colabNome} ${s.solicitanteNome} ${s.observacao} ${s.tipoMarcacao}`);
+          if (!alvo.includes(termo)) return false;
+        }
+
+        if (filtroStatus === 'MINHA_FILA') return exigeAcaoDoPerfil(s, perfil);
+        if (filtroStatus === 'PENDENTE_AVAL') return s.tipoRegistro === 'COMPENSA' && s.statusAval === 'Pendente';
+        if (filtroStatus === 'AGUARDANDO_EMAIL') return prontosParaEnvioEmail(s);
+        if (filtroStatus === 'CONCLUIDO') return s.statusEmail === 'E-mail Enviado';
+        if (filtroStatus === 'RECUSADO') return s.statusAval === 'Não Autorizado';
+        return true;
+      });
+
+      if (filtrados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map(s => {
+        const ehPonto = s.tipoRegistro === 'PONTO';
+
+        const badgeTipo = ehPonto
+          ? '<span class="badge badge-tipo-ponto">Esquec. Ponto</span>'
+          : '<span class="badge badge-tipo-compensa">Compensa</span>';
+
+        const detalheData = ehPonto
+          ? `<strong>${escapeHtml(s.dataInicio)}</strong><span class="meta-sub">${escapeHtml(s.tipoMarcacao)}${s.horarioInformado ? ' • ' + escapeHtml(s.horarioInformado) : ''}</span>`
+          : `<strong>${s.dataInicio === s.dataFim ? escapeHtml(s.dataInicio) : escapeHtml(s.dataInicio) + ' a ' + escapeHtml(s.dataFim)}</strong><span class="meta-sub">${s.qtdDias} dia(s) • ${escapeHtml(s.periodo)}</span>`;
+
+        let badgeAval = '<span class="badge badge-warning">Pendente</span>';
+        if (ehPonto || s.statusAval === 'Dispensado') {
+          badgeAval = '<span class="badge badge-neutral">Dispensado</span>';
+        } else if (s.statusAval === 'Autorizado') {
+          badgeAval = '<span class="badge badge-success">Autorizado</span>';
+        } else if (s.statusAval === 'Não Autorizado') {
+          badgeAval = '<span class="badge badge-danger">Não Autorizado</span>';
+        }
+
+        let badgeEmail = '<span class="badge badge-neutral">Aguardando Aval</span>';
+        if (s.statusEmail === 'E-mail Enviado') {
+          badgeEmail = '<span class="badge badge-sky">E-mail Enviado</span>';
+        } else if (s.statusEmail === 'Encerrado' || s.statusAval === 'Não Autorizado') {
+          badgeEmail = '<span class="badge badge-neutral">Encerrado</span>';
+        } else if (prontosParaEnvioEmail(s)) {
+          badgeEmail = '<span class="badge badge-warning">Pronto p/ E-mail</span>';
+        }
+
+        const emAndamento = ACOES_EM_ANDAMENTO.has(s.id);
+        const disabledAttr = emAndamento ? 'disabled' : '';
+        const idSafe = escapeHtml(s.id);
+        let botoes = '';
+
+        // 1. Aval: apenas Gerência, Coordenação ou Administrador (e apenas para Compensa pendente)
+        if (podeGerirAvalEEmail(perfil) && !ehPonto && s.statusAval === 'Pendente') {
+          botoes += `
+            <button type="button" class="btn btn-success btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Autorizado')">${emAndamento ? 'Salvando...' : 'Autorizar'}</button>
+            <button type="button" class="btn btn-danger btn-sm" ${disabledAttr} onclick="decidirAval('${idSafe}', 'Não Autorizado')">Recusar</button>
+          `;
+        }
+
+        // 2. E-mail: apenas Gerência, Coordenação ou Administrador (Compensa autorizada ou Esquecimento de Ponto)
+        if (podeGerirAvalEEmail(perfil) && prontosParaEnvioEmail(s)) {
+          botoes += `
+            <button type="button" class="btn btn-ghost btn-sm" ${disabledAttr} onclick="abrirModalEmail('${idSafe}')">Gerar Texto E-mail</button>
+            <button type="button" class="btn btn-sky btn-sm" ${disabledAttr} onclick="confirmarEmailEnviado('${idSafe}')">${emAndamento ? 'Enviando...' : 'Marcar E-mail Enviado'}</button>
+          `;
+        }
+
+        if (!botoes) {
+          botoes = '<span class="meta-sub">Sem ação pendente</span>';
+        }
 
         return `
           <tr>
-            <td><strong>${escaparHtml(s.id)}</strong><br><small style="color:var(--text-muted);">${escaparHtml(s.dataRegistro)}</small></td>
-            <td><strong>${escaparHtml(s.colabNome)}</strong><br><small style="color:var(--accent-text);">Mat: ${escaparHtml(s.colabMatricula)}</small></td>
-            <td><strong>${escaparHtml(formatarIntervaloDatas(s))}</strong><br><small style="color:var(--text-label);">${escaparHtml(formatarQuantidade(s.qtdDias))} • ${escaparHtml(s.periodo)}</small></td>
-            <td>${escaparHtml(s.solicitanteNome)}<br><small style="color:var(--text-muted);">${escaparHtml(s.solicitanteFuncao)}</small></td>
-            <td>${badgeAval}</td>
-            <td>${badgeMail}</td>
-            <td style="white-space:nowrap;"><div style="display:flex; gap:6px; flex-wrap:wrap;">${montarBotoesAcao(s, perfil)}</div></td>
+            <td>
+              ${badgeTipo}
+              <strong style="display:block; margin-top:4px;">${idSafe}</strong>
+              <span class="meta-sub">${escapeHtml(s.dataRegistro)}</span>
+            </td>
+            <td>
+              <strong>${escapeHtml(s.colabNome)}</strong>
+              <span class="meta-sub">Mat: ${escapeHtml(s.colabMatricula)}</span>
+            </td>
+            <td>${detalheData}</td>
+            <td>
+              <strong>${escapeHtml(s.solicitanteNome)}</strong>
+              <span class="meta-sub">${escapeHtml(s.observacao)}</span>
+            </td>
+            <td>
+              ${badgeAval}
+              ${s.avaliadoPor ? `<span class="meta-sub">${escapeHtml(s.avaliadoPor)}<br>${escapeHtml(s.dataAval)}</span>` : ''}
+              ${s.obsAval ? `<span class="meta-sub">Obs: ${escapeHtml(s.obsAval)}</span>` : ''}
+            </td>
+            <td>
+              ${badgeEmail}
+              ${s.enviadoPor ? `<span class="meta-sub">${escapeHtml(s.enviadoPor)}<br>${escapeHtml(s.dataEmail)}</span>` : ''}
+            </td>
+            <td><div class="actions-stack">${botoes}</div></td>
           </tr>
-        `;
-      }).join('');
-
-      cardsMobile.innerHTML = filtrada.map(s => {
-        let badgeAval = '<span class="badge b-pend">Pendente</span>';
-        if (s.statusAval === 'Autorizado') badgeAval = '<span class="badge b-auth">Autorizado</span>';
-        if (s.statusAval === 'Não Autorizado') badgeAval = '<span class="badge b-deny">Não Autorizado</span>';
-
-        let badgeMail = `<span class="badge b-pend">${escaparHtml(s.statusEmail || 'Pendente')}</span>`;
-        if (s.statusEmail === 'E-mail Enviado') badgeMail = '<span class="badge b-mail">E-mail Enviado</span>';
-        if (s.statusAval === 'Não Autorizado') badgeMail = '<span class="badge b-deny">Encerrado</span>';
-
-        return `
-          <div class="m-card">
-            <div class="m-card-top">
-              <div>
-                <div style="font-size:13px; font-weight:800; color:var(--accent-text);">${escaparHtml(s.id)}</div>
-                <div style="font-size:11px; color:var(--text-muted);">${escaparHtml(s.dataRegistro)}</div>
-              </div>
-              <div class="m-card-badges">${badgeAval}${badgeMail}</div>
-            </div>
-            <div class="m-card-row"><strong>Colaborador:</strong> ${escaparHtml(s.colabNome)} <span style="color:var(--accent-text);">(Mat: ${escaparHtml(s.colabMatricula)})</span></div>
-            <div class="m-card-row"><strong>Período:</strong> ${escaparHtml(formatarIntervaloDatas(s))} • ${escaparHtml(formatarQuantidade(s.qtdDias))} • ${escaparHtml(s.periodo)}</div>
-            <div class="m-card-row"><strong>Solicitante:</strong> ${escaparHtml(s.solicitanteNome)} (${escaparHtml(s.solicitanteFuncao)})</div>
-            <div class="m-card-actions">${montarBotoesAcao(s, perfil)}</div>
-          </div>
         `;
       }).join('');
     }
 
+    document.getElementById('filtroBusca').addEventListener('input', renderizarTabela);
+    document.getElementById('filtroTipo').addEventListener('change', renderizarTabela);
+    document.getElementById('filtroStatus').addEventListener('change', renderizarTabela);
+
+    // MODAL COM TEXTO PRONTO DO E-MAIL
+    function abrirModalEmail(id) {
+      if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
+        alert('Apenas Gerência, Coordenação ou Administrador podem gerenciar o envio de e-mail.');
+        return;
+      }
+
+      const reg = LISTA_SOLICITACOES.find(item => item.id === id);
+      if (!reg) return;
+      REGISTRO_MODAL_ATUAL = reg;
+
+      let assunto = '';
+      let corpo = '';
+
+      if (reg.tipoRegistro === 'PONTO') {
+        assunto = `[Ponto] Esquecimento de Marcação - ${reg.colabNome} (Mat. ${reg.colabMatricula}) - ${reg.dataInicio}`;
+        corpo =
+`Olá, equipe de RH / Ponto,
+
+Informamos o esquecimento de marcação de ponto conforme dados abaixo para regularização no sistema:
+
+• Protocolo: ${reg.id}
+• Colaborador: ${reg.colabNome}
+• Matrícula: ${reg.colabMatricula}
+• Data da Ocorrência: ${reg.dataInicio}
+• Marcação Esquecida: ${reg.tipoMarcacao}${reg.horarioInformado ? '\n• Horário Informado: ' + reg.horarioInformado : ''}
+• Motivo / Justificativa: ${reg.observacao}
+• Informado por: ${reg.solicitanteNome} (${reg.solicitanteFuncao})
+
+Atenciosamente,
+${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
+      } else {
+        const periodoData = reg.dataInicio === reg.dataFim ? reg.dataInicio : `${reg.dataInicio} a ${reg.dataFim}`;
+        assunto = `[Compensa] Folga Compensatória Autorizada - ${reg.colabNome} (Mat. ${reg.colabMatricula})`;
+        corpo =
+`Olá, equipe de RH / Ponto,
+
+Encaminhamos solicitação de folga compensatória devidamente autorizada:
+
+• Protocolo: ${reg.id}
+• Colaborador: ${reg.colabNome}
+• Matrícula: ${reg.colabMatricula}
+• Data(s): ${periodoData} (${reg.qtdDias} dia(s) - ${reg.periodo})
+• Justificativa: ${reg.observacao}
+• Solicitante: ${reg.solicitanteNome} (${reg.solicitanteFuncao})
+• Autorizado por: ${reg.avaliadoPor}
+
+Atenciosamente,
+${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
+      }
+
+      document.getElementById('modalEmailTitulo').textContent = `Texto Pronto para E-mail (${reg.id})`;
+      document.getElementById('modalEmailAssunto').value = assunto;
+      document.getElementById('modalEmailCorpo').value = corpo;
+      document.getElementById('modalEmail').classList.remove('hidden');
+    }
+
+    function fecharModalEmail() {
+      document.getElementById('modalEmail').classList.add('hidden');
+      REGISTRO_MODAL_ATUAL = null;
+    }
+
+    async function copiarTextoEmail() {
+      const assunto = document.getElementById('modalEmailAssunto').value;
+      const corpo = document.getElementById('modalEmailCorpo').value;
+      const textoCompleto = `Assunto: ${assunto}\n\n${corpo}`;
+      try {
+        await navigator.clipboard.writeText(textoCompleto);
+        mostrarToast('Assunto e corpo do e-mail copiados!');
+      } catch (err) {
+        alert('Não foi possível copiar automaticamente. Selecione e copie o texto manualmente.');
+      }
+    }
+
+    document.getElementById('btnConfirmarEnvioModal').addEventListener('click', async () => {
+      if (!REGISTRO_MODAL_ATUAL) return;
+      const id = REGISTRO_MODAL_ATUAL.id;
+      await copiarTextoEmail();
+      fecharModalEmail();
+      await confirmarEmailEnviado(id, true);
+    });
+
+    // AÇÕES DE AVAL E E-MAIL
     async function decidirAval(id, decisao) {
+      if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
+        alert('Apenas Gerência, Coordenação ou Administrador podem autorizar ou recusar solicitações.');
+        return;
+      }
       if (ACOES_EM_ANDAMENTO.has(id)) return;
-      const obs = prompt(`Observação do aval (${decisao}) - opcional:`) || '';
+      const obsAval = prompt(`Observação do aval (${decisao}) — opcional:`, '') ?? null;
+      if (obsAval === null) return;
+
       ACOES_EM_ANDAMENTO.add(id);
       renderizarTabela();
-      mostrarToast('Registrando aval na planilha...');
+
       try {
-        const res = await chamarBackend('registrarAval', {
-          id: id,
-          decisao: decisao,
-          obsAval: obs,
+        const res = await chamarApi('registrarAval', {
+          id,
+          decisao,
+          obsAval: obsAval.trim(),
           avaliadorNome: USUARIO_ATUAL.nome,
           avaliadorFuncao: USUARIO_ATUAL.funcao
         });
         LISTA_SOLICITACOES = res.solicitacoes || [];
-        salvarSessaoLocal();
-        renderizarTabela();
-        mostrarToast(res.mensagem || 'Aval registrado com sucesso!');
+        renderizarTudo();
+        mostrarToast(res.mensagem || 'Aval registrado!');
       } catch (err) {
-        alert(formatarErroBackend(err) || 'Erro ao registrar aval.');
+        alert(err.message);
       } finally {
         ACOES_EM_ANDAMENTO.delete(id);
         renderizarTabela();
       }
     }
 
-    async function confirmarEmailEnviado(id) {
+    async function confirmarEmailEnviado(id, pularConfirmacao = false) {
+      if (!podeGerirAvalEEmail(normalizarPerfil(USUARIO_ATUAL && USUARIO_ATUAL.funcao))) {
+        alert('Apenas Gerência, Coordenação ou Administrador podem marcar o e-mail como enviado.');
+        return;
+      }
       if (ACOES_EM_ANDAMENTO.has(id)) return;
-      if (!confirm('Confirmar que o e-mail desta compensa foi enviado e gerar o relatório final?')) return;
+      if (!pularConfirmacao && !confirm(`Confirmar que o e-mail do registro ${id} já foi enviado?`)) return;
+
       ACOES_EM_ANDAMENTO.add(id);
       renderizarTabela();
-      mostrarToast('Atualizando status de envio...');
+
       try {
-        const res = await chamarBackend('marcarEmailEnviado', {
-          id: id,
+        const res = await chamarApi('marcarEmailEnviado', {
+          id,
           adminNome: USUARIO_ATUAL.nome,
           adminFuncao: USUARIO_ATUAL.funcao
         });
         LISTA_SOLICITACOES = res.solicitacoes || [];
-        salvarSessaoLocal();
-        renderizarTabela();
-        mostrarToast(res.mensagem || 'Status atualizado para E-mail Enviado!');
-        abrirRelatorioFinal(id);
+        renderizarTudo();
+        mostrarToast(res.mensagem || 'E-mail marcado como enviado!');
       } catch (err) {
-        alert(formatarErroBackend(err) || 'Erro ao marcar e-mail enviado.');
+        alert(err.message);
       } finally {
         ACOES_EM_ANDAMENTO.delete(id);
         renderizarTabela();
       }
     }
 
-    // FUNÇÕES DE COMPARTILHAMENTO (PDF, WHATSAPP, E-MAIL E COMPARTILHAR NATIVO)
-    function gerarTextoResumoCompensa(s, tipoDoc) {
-      const titulo = tipoDoc === 'final'
-        ? `*RELATÓRIO FINAL DE COMPENSA - ELLCA*`
-        : `*COMPROVANTE DE SOLICITAÇÃO DE COMPENSA - ELLCA*`;
-
-      const linhas = [
-        titulo,
-        `• *Protocolo:* ${s.id}`,
-        `• *Data Registro:* ${s.dataRegistro}`,
-        `• *Colaborador:* ${s.colabNome} (Mat: ${s.colabMatricula})`,
-        `• *Período:* ${formatarIntervaloDatas(s)} (${formatarQuantidade(s.qtdDias)} - ${s.periodo})`,
-        `• *Solicitante:* ${s.solicitanteNome} (${s.solicitanteFuncao})`,
-        `• *Status Aval:* ${s.statusAval}`,
-        `• *Status E-mail:* ${s.statusEmail}`,
-        `• *Justificativa:* ${s.observacao}`
-      ];
-
-      if (s.avaliadoPor) {
-        linhas.push(`• *Avaliado por:* ${s.avaliadoPor} (${s.dataAval || '-'})`);
-      }
-      if (s.obsAval) {
-        linhas.push(`• *Parecer do Aval:* ${s.obsAval}`);
-      }
-      if (s.enviadoPor) {
-        linhas.push(`• *E-mail confirmado por:* ${s.enviadoPor} (${s.dataEmail || '-'})`);
-      }
-
-      return linhas.join('\n');
-    }
-
-    function compartilharWhatsApp(id, tipoDoc) {
-      const s = LISTA_SOLICITACOES.find(item => item.id === id);
-      if (!s) return;
-      const texto = gerarTextoResumoCompensa(s, tipoDoc);
-      const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
-      window.open(url, '_blank');
-    }
-
-    function compartilharEmail(id, tipoDoc) {
-      const s = LISTA_SOLICITACOES.find(item => item.id === id);
-      if (!s) return;
-      const assunto = `${tipoDoc === 'final' ? 'Relatório Final' : 'Comprovante'} de Compensa - ${s.id} | ${s.colabNome}`;
-      const corpo = gerarTextoResumoCompensa(s, tipoDoc).replace(/\*/g, '');
-      window.location.href = `mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
-    }
-
-    async function gerarBlobPdfDocumento(nomeArquivo) {
-      const elemento = document.getElementById('printableDocArea');
-      if (!elemento || typeof html2pdf === 'undefined') return null;
-      const opt = {
-        margin: [8, 8, 8, 8],
-        filename: nomeArquivo,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
-      return await html2pdf().set(opt).from(elemento).outputPdf('blob');
-    }
-
-    async function baixarPdfDireto(id, tipoDoc) {
-      const s = LISTA_SOLICITACOES.find(item => item.id === id);
-      if (!s) return;
-      const nomeArquivo = `${tipoDoc === 'final' ? 'Relatorio_Compensa' : 'Comprovante_Compensa'}_${s.id}.pdf`;
-
-      if (typeof html2pdf !== 'undefined') {
-        mostrarToast('Gerando arquivo PDF...');
-        try {
-          const elemento = document.getElementById('printableDocArea');
-          const opt = {
-            margin: [8, 8, 8, 8],
-            filename: nomeArquivo,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, logging: false },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-          };
-          await html2pdf().set(opt).from(elemento).save();
-          mostrarToast('PDF baixado com sucesso!');
-          return;
-        } catch (err) {
-          console.warn('Fallback para impressão nativa:', err);
-        }
-      }
-      window.print();
-    }
-
-    async function compartilharNativo(id, tipoDoc) {
-      const s = LISTA_SOLICITACOES.find(item => item.id === id);
-      if (!s) return;
-      const texto = gerarTextoResumoCompensa(s, tipoDoc).replace(/\*/g, '');
-      const titulo = `Compensa ${s.id} - ${s.colabNome}`;
-      const nomeArquivo = `${tipoDoc === 'final' ? 'Relatorio_Compensa' : 'Comprovante_Compensa'}_${s.id}.pdf`;
-
-      if (navigator.share) {
-        try {
-          const blob = await gerarBlobPdfDocumento(nomeArquivo);
-          if (blob) {
-            const arquivoPdf = new File([blob], nomeArquivo, { type: 'application/pdf' });
-            if (navigator.canShare && navigator.canShare({ files: [arquivoPdf] })) {
-              await navigator.share({
-                title: titulo,
-                text: texto,
-                files: [arquivoPdf]
-              });
-              return;
-            }
-          }
-          await navigator.share({
-            title: titulo,
-            text: texto
-          });
-          mostrarToast('Resumo enviado para o compartilhamento (PDF indisponível neste dispositivo).');
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
+    // RESTAURAR SESSÃO SALVA
+    (async function restaurarSessao() {
+      const salvo = localStorage.getItem('ellca_compensas_user');
+      if (!salvo) return;
       try {
-        await navigator.clipboard.writeText(texto);
-        mostrarToast('Resumo copiado para a área de transferência! Cole onde desejar.');
-      } catch (e) {
-        compartilharWhatsApp(id, tipoDoc);
+        USUARIO_ATUAL = JSON.parse(salvo);
+        iniciarPainel();
+        const res = await chamarApi('atualizarDadosPainel');
+        LISTA_EFETIVO = res.efetivo || [];
+        LISTA_SOLICITACOES = res.solicitacoes || [];
+        renderizarTudo();
+      } catch (err) {
+        localStorage.removeItem('ellca_compensas_user');
       }
-    }
-
-    function compartilharRapido(id) {
-      const s = LISTA_SOLICITACOES.find(item => item.id === id);
-      if (!s) return;
-      if (s.statusEmail === 'E-mail Enviado') {
-        abrirRelatorioFinal(id);
-      } else {
-        abrirComprovanteSolicitante(id);
-      }
-    }
-
-    function montarBarraCompartilhamento(id, tipoDoc) {
-      const idSafe = escaparJsAttr(id);
-      const tipoSafe = escaparJsAttr(tipoDoc);
-      return `
-        <div class="share-bar no-print">
-          <div class="share-bar-title">Compartilhar ou Exportar Documento</div>
-          <div class="share-actions-grid">
-            <button type="button" class="btn btn-primary btn-sm" onclick="baixarPdfDireto('${idSafe}', '${tipoSafe}')">📄 Baixar PDF</button>
-            <button type="button" class="btn btn-whatsapp btn-sm" onclick="compartilharWhatsApp('${idSafe}', '${tipoSafe}')">💬 WhatsApp</button>
-            <button type="button" class="btn btn-email btn-sm" onclick="compartilharEmail('${idSafe}', '${tipoSafe}')">✉️ E-mail</button>
-            <button type="button" class="btn btn-share-native btn-sm" onclick="compartilharNativo('${idSafe}', '${tipoSafe}')">📤 Compartilhar...</button>
-          </div>
-          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-ghost btn-sm" style="color:#0f172a; border-color:#cbd5e1;" onclick="window.print()">🖨️ Imprimir</button>
-            <button type="button" class="btn btn-rose btn-sm" onclick="fecharModal()">Fechar</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function abrirComprovanteSolicitante(id) {
-      const s = LISTA_SOLICITACOES.find(item => item.id === id);
-      if (!s) return;
-
-      let bannerClass = 'banner-req';
-      let bannerText = `SOLICITAÇÃO REGISTRADA COM SUCESSO • STATUS: ${String(s.statusAval || '').toUpperCase()}`;
-      if (s.statusAval === 'Autorizado') {
-        bannerClass = 'banner-success';
-        bannerText = `SOLICITAÇÃO AUTORIZADA POR ${String(s.avaliadoPor || '').toUpperCase()}`;
-      } else if (s.statusAval === 'Não Autorizado') {
-        bannerClass = 'banner-deny';
-        bannerText = `SOLICITAÇÃO NÃO AUTORIZADA POR ${String(s.avaliadoPor || '').toUpperCase()}`;
-      }
-
-      document.getElementById('reportContent').innerHTML = `
-        <div id="printableDocArea">
-          <div class="doc-top-bar"></div>
-          <div class="doc-body">
-            <div class="doc-header">
-              <div class="doc-brand">
-                <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
-                <div class="doc-title-area">
-                  <h2>Comprovante de Solicitação</h2>
-                  <p>Controle Interno de Compensação de Horas / Dias</p>
-                </div>
-              </div>
-              <div class="doc-protocol-box">
-                <small>Protocolo Oficial</small>
-                <strong>${escaparHtml(s.id)}</strong>
-                <span>Registrado em ${escaparHtml(s.dataRegistro)}</span>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">1. Identificação do Colaborador Beneficiário</div>
-              <div class="doc-grid">
-                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${escaparHtml(s.colabNome)}</div></div>
-                <div class="doc-field"><small>Matrícula Funcional</small><div>${escaparHtml(s.colabMatricula)}</div></div>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">2. Detalhamento do Período e Quantidade</div>
-              <div class="doc-grid-4">
-                <div class="doc-field"><small>Data Início</small><div>${escaparHtml(s.dataInicio || '-')}</div></div>
-                <div class="doc-field"><small>Data Fim</small><div>${escaparHtml(s.dataFim || '-')}</div></div>
-                <div class="doc-field"><small>Quantidade</small><div>${escaparHtml(formatarQuantidade(s.qtdDias))}</div></div>
-                <div class="doc-field"><small>Período / Turno</small><div>${escaparHtml(s.periodo || '-')}</div></div>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">3. Dados do Solicitante</div>
-              <div class="doc-grid">
-                <div class="doc-field"><small>Solicitado Por</small><div>${escaparHtml(s.solicitanteNome)}</div></div>
-                <div class="doc-field"><small>Cargo / Função</small><div>${escaparHtml(s.solicitanteFuncao)}</div></div>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">4. Justificativa / Observação da Solicitação</div>
-              <div class="doc-obs-box">${escaparHtml(s.observacao)}</div>
-            </div>
-
-            <div class="doc-status-banner ${bannerClass}">
-              ${escaparHtml(bannerText)}
-            </div>
-
-            <div class="doc-footer">
-              <span>Documento gerado eletronicamente via Portal de Compensas • Ellca</span>
-              <span>Protocolo: ${escaparHtml(s.id)}</span>
-            </div>
-          </div>
-        </div>
-        ${montarBarraCompartilhamento(s.id, 'comprovante')}
-      `;
-      document.getElementById('reportModal').style.display = 'flex';
-    }
-
-    function abrirRelatorioFinal(id) {
-      const s = LISTA_SOLICITACOES.find(item => item.id === id);
-      if (!s) return;
-
-      const obsCompleta = s.observacao + (s.obsAval ? `\n\nParecer do Aval: ${s.obsAval}` : '');
-
-      document.getElementById('reportContent').innerHTML = `
-        <div id="printableDocArea">
-          <div class="doc-top-bar"></div>
-          <div class="doc-body">
-            <div class="doc-header">
-              <div class="doc-brand">
-                <img src="ellca_logo.png" alt="Ellca" class="logo-transparent" onerror="this.style.display='none'" />
-                <div class="doc-title-area">
-                  <h2>Relatório Final de Compensa</h2>
-                  <p>Comprovante de Autorização e Encaminhamento Administrativo</p>
-                </div>
-              </div>
-              <div class="doc-protocol-box">
-                <small>Protocolo Oficial</small>
-                <strong>${escaparHtml(s.id)}</strong>
-                <span>Concluído em ${escaparHtml(s.dataEmail || s.dataRegistro)}</span>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">1. Colaborador Beneficiário</div>
-              <div class="doc-grid">
-                <div class="doc-field"><small>Nome Completo do Colaborador</small><div>${escaparHtml(s.colabNome)}</div></div>
-                <div class="doc-field"><small>Matrícula Funcional</small><div>${escaparHtml(s.colabMatricula)}</div></div>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">2. Data Início, Data Fim e Quantidade</div>
-              <div class="doc-grid-4">
-                <div class="doc-field"><small>Data Início</small><div>${escaparHtml(s.dataInicio || '-')}</div></div>
-                <div class="doc-field"><small>Data Fim</small><div>${escaparHtml(s.dataFim || '-')}</div></div>
-                <div class="doc-field"><small>Quantidade</small><div>${escaparHtml(formatarQuantidade(s.qtdDias))}</div></div>
-                <div class="doc-field"><small>Período / Turno</small><div>${escaparHtml(s.periodo || '-')}</div></div>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">3. Rastreabilidade e Fluxo de Aprovação</div>
-              <div class="doc-grid">
-                <div class="doc-field"><small>Solicitado Por</small><div>${escaparHtml(s.solicitanteNome)} (${escaparHtml(s.solicitanteFuncao)})</div></div>
-                <div class="doc-field"><small>Data e Hora da Solicitação</small><div>${escaparHtml(s.dataRegistro)}</div></div>
-                <div class="doc-field"><small>Aval / Autorização</small><div>${escaparHtml(s.statusAval)} — ${escaparHtml(s.avaliadoPor || '-')} (${escaparHtml(s.dataAval || '-')})</div></div>
-                <div class="doc-field"><small>Confirmação de E-mail (Administração)</small><div>${escaparHtml(s.enviadoPor || '-')} (${escaparHtml(s.dataEmail || '-')})</div></div>
-              </div>
-            </div>
-
-            <div class="doc-section">
-              <div class="doc-section-title">4. Como foi Solicitado (Justificativa)</div>
-              <div class="doc-obs-box">${escaparHtml(obsCompleta)}</div>
-            </div>
-
-            <div class="doc-status-banner banner-success">
-              E-MAIL ENVIADO — COMPENSA SOLICITADA COM SUCESSO
-            </div>
-
-            <div class="doc-signatures">
-              <div class="sig-box">
-                <strong>${escaparHtml(s.solicitanteNome)}</strong>
-                Solicitante (${escaparHtml(s.solicitanteFuncao)})
-              </div>
-              <div class="sig-box">
-                <strong>${escaparHtml(s.avaliadoPor || 'Coordenação / Gerência')}</strong>
-                Responsável pelo Aval
-              </div>
-            </div>
-
-            <div class="doc-footer">
-              <span>Documento oficial auditável • Portal de Compensas Ellca</span>
-              <span>Protocolo: ${escaparHtml(s.id)}</span>
-            </div>
-          </div>
-        </div>
-        ${montarBarraCompartilhamento(s.id, 'final')}
-      `;
-      document.getElementById('reportModal').style.display = 'flex';
-    }
-
-    function fecharModal() {
-      document.getElementById('reportModal').style.display = 'none';
-    }
-
-    // FECHAR MODAL COM ESC OU CLIQUE FORA DA FOLHA
-    document.getElementById('reportModal').addEventListener('click', function(e) {
-      if (e.target === this) {
-        fecharModal();
-      }
-    });
-
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        const modal = document.getElementById('reportModal');
-        if (modal && modal.style.display === 'flex') {
-          fecharModal();
-        }
-        comboLista.style.display = 'none';
-      }
-    });
+    })();
   </script>
 </body>
 </html>
