@@ -141,6 +141,47 @@
     .hidden { display: none !important; }
 
     /* =========================================================
+       BARRAS DE ROLAGEM MODERNAS (ADAPTADAS AOS 2 TEMAS)
+       ========================================================= */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--border-strong), var(--primary));
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+      transition: background 0.2s ease;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, var(--primary), var(--sky));
+      background-clip: content-box;
+    }
+
+    *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    .report-preview-viewport::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--primary), var(--sky));
+      background-clip: content-box;
+    }
+
+
+    /* =========================================================
        LOGO DA EMPRESA (ellca_logo.png + FALLBACK INTELIGENTE)
        ========================================================= */
     .brand-logo-wrap {
@@ -1204,7 +1245,7 @@
       border-radius: 10px;
       box-shadow: 0 12px 35px rgba(0, 0, 0, 0.28);
       padding: 28px 30px;
-      border: 2px solid #60a5fa;
+      border: none;
       overflow-wrap: break-word;
       word-wrap: break-word;
     }
@@ -3246,7 +3287,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       clone.style.minWidth = `${larguraPdfPx}px`;
       clone.style.maxWidth = `${larguraPdfPx}px`;
       clone.style.boxShadow = 'none';
-      clone.style.border = '2px solid #60a5fa';
+      clone.style.border = 'none';
       clone.style.borderRadius = '10px';
       clone.style.margin = '0';
       clone.style.padding = '28px 26px';
