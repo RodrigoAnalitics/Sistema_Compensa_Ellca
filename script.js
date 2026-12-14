@@ -2,7 +2,6 @@
 // 1. CONTROLE DE TEMAS (DARK EXECUTIVO & LIGHT CLEAN)
 // ============================================================================
 
-// Ícones SVG usados para trocar o visual do botão conforme o tema ativo
 const ICONE_SOL = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
 const ICONE_LUA = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>';
 
@@ -34,15 +33,14 @@ aplicarTema(localStorage.getItem('ellca_compensas_theme') || 'dark');
 // 2. VARIÁVEIS DE ESTADO E COMUNICAÇÃO COM A API (GOOGLE APPS SCRIPT)
 // ============================================================================
 
-// Endpoint do Google Apps Script que lê e grava dados na planilha
 const API_URL = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec';
 
-let USUARIO_ATUAL = null;          // Objeto do usuário logado ({ nome, email, funcao })
-let LISTA_EFETIVO = [];           // Colaboradores disponíveis para busca no autocomplete
-let LISTA_SOLICITACOES = [];      // Todos os registros (Compensas e Esquecimento de Ponto)
+let USUARIO_ATUAL = null;             // Objeto do usuário logado ({ nome, email, funcao })
+let LISTA_EFETIVO = [];              // Colaboradores disponíveis para busca no autocomplete
+let LISTA_SOLICITACOES = [];         // Todos os registros (Compensas e Esquecimento de Ponto)
 const ACOES_EM_ANDAMENTO = new Set(); // Guarda IDs em requisição para bloquear duplo clique
-let REGISTRO_MODAL_ATUAL = null;  // Registro selecionado no modal de texto de e-mail
-let RELATORIO_UNICO_ID = null;    // Quando definido, gera ficha individual de 1 registro
+let REGISTRO_MODAL_ATUAL = null;     // Registro selecionado no modal de texto de e-mail
+let RELATORIO_UNICO_ID = null;       // Quando definido, gera ficha individual de 1 registro
 
 // Exibe uma mensagem rápida (toast) no canto da tela por 3,5 segundos
 function mostrarToast(msg) {
@@ -909,7 +907,7 @@ async function confirmarEmailEnviado(id, pularConfirmacao = false) {
 
 
 // ============================================================================
-// 6. RELATÓRIO PDF, COMPARTILHAMENTO E EXPORTAÇÃO SEM CORTE DE ASSINATURA
+// 6. RELATÓRIO PDF (DESENHO DIRETO NO jsPDF), COMPARTILHAMENTO E IMPRESSÃO
 // ============================================================================
 
 // Converte strings de data (DD/MM/YYYY ou YYYY-MM-DD) em Date para comparação de intervalo
@@ -1039,7 +1037,7 @@ function fecharModalRelatorio() {
   document.getElementById('modalRelatorio').classList.add('hidden');
 }
 
-// Monta o HTML da pré-visualização do relatório (ficha individual ou relatório consolidado)
+// Monta o HTML da pré-visualização na tela dentro do modal
 function atualizarPreviewRelatorio() {
   const lista = obterRegistrosRelatorio();
   const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
@@ -1250,179 +1248,450 @@ function atualizarPreviewRelatorio() {
 
 function gerarNomeArquivoPdf() {
   const hoje = new Date().toISOString().slice(0, 10);
+  if (RELATORIO_UNICO_ID) {
+    return `Documento_${RELATORIO_UNICO_ID}_Ellca_${hoje}.pdf`;
+  }
   return `Relatorio_Compensas_Ponto_Ellca_${hoje}.pdf`;
 }
 
-// Aguarda dois ciclos de animação (requestAnimationFrame) e o carregamento de imagens
-// antes de converter o relatório em PDF
-async function aguardarRenderizacaoRelatorio() {
-  atualizarPreviewRelatorio();
-  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  const imgs = Array.from(document.querySelectorAll('#reportPaperArea img'));
-  await Promise.all(imgs.map(img => {
-    if (img.complete) return Promise.resolve();
-    return new Promise(res => {
-      img.addEventListener('load', res, { once: true });
-      img.addEventListener('error', res, { once: true });
-      setTimeout(res, 800);
-    });
-  }));
+// Localiza o construtor jsPDF exposto pelo bundle (window.jspdf.jsPDF ou window.jsPDF)
+function obterConstrutorJsPdf() {
+  if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
+    return window.jspdf.jsPDF;
+  }
+  if (typeof window.jsPDF === 'function') {
+    return window.jsPDF;
+  }
+  return null;
 }
 
-// Gera o Blob do PDF garantindo que rodapé e assinatura apareçam por completo
+// Carrega o logotipo em um <canvas> para embutir no PDF como PNG base64
+async function carregarLogoParaPdf(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width || 120;
+        canvas.height = img.naturalHeight || img.height || 120;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        resolve({
+          dataUrl: canvas.toDataURL('image/png'),
+          format: 'PNG',
+          ratio: canvas.width / (canvas.height || 1)
+        });
+      } catch (e) {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+// Gera o Blob do PDF desenhando diretamente no jsPDF (A4 com rodapé e assinatura fixos)
 async function gerarBlobPdfRelatorio() {
-  await aguardarRenderizacaoRelatorio();
-  const elemento = document.getElementById('reportPaperArea');
-  if (!elemento || typeof html2pdf === 'undefined') {
+  const JsPdfCtor = obterConstrutorJsPdf();
+  if (!JsPdfCtor) {
     return null;
   }
 
-  const larguraPdfPx = 700;
+  atualizarPreviewRelatorio();
+  const lista = obterRegistrosRelatorio();
 
-  // Usamos position:absolute fora da tela para que o html2canvas capture
-  // toda a altura do documento sem limitar à altura da janela do navegador
-  const wrapper = document.createElement('div');
-  wrapper.style.cssText = [
-    'position:absolute',
-    'left:-9999px',
-    'top:0',
-    `width:${larguraPdfPx}px`,
-    'overflow:visible',
-    'z-index:-1',
-    'pointer-events:none'
-  ].join(';');
-
-  // Clonamos o relatório para ajustar espaçamentos de impressão sem alterar a tela visível
-  const clone = elemento.cloneNode(true);
-  clone.style.boxSizing = 'border-box';
-  clone.style.width = `${larguraPdfPx}px`;
-  clone.style.minWidth = `${larguraPdfPx}px`;
-  clone.style.maxWidth = `${larguraPdfPx}px`;
-  clone.style.boxShadow = 'none';
-  clone.style.border = 'none';
-  clone.style.borderRadius = '0';
-  clone.style.margin = '0';
-  clone.style.padding = '12px 18px 18px 18px';
-  clone.style.background = '#ffffff';
-  clone.style.color = '#0f172a';
-  clone.style.overflow = 'visible';
-
-  clone.querySelectorAll('*').forEach(node => {
-    node.style.boxSizing = 'border-box';
-    node.style.maxWidth = '100%';
-    node.style.overflow = 'visible';
+  const doc = new JsPdfCtor({
+    unit: 'mm',
+    format: 'a4',
+    orientation: 'portrait'
   });
 
-  clone.querySelectorAll('.rp-pill, .badge').forEach(pill => {
-    pill.style.whiteSpace = 'nowrap';
-    pill.style.wordBreak = 'normal';
-    pill.style.overflowWrap = 'normal';
-    pill.style.flexShrink = '0';
-  });
+  const pageWidth = doc.internal.pageSize.getWidth();   // 210 mm
+  const pageHeight = doc.internal.pageSize.getHeight(); // 297 mm
+  const marginX = 14;
+  const marginTop = 14;
+  const marginBottom = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  const footerHeight = 26; // Área reservada para rodapé + assinatura em todas as páginas
+  const maxContentY = pageHeight - marginBottom - footerHeight;
 
-  const banner = clone.querySelector('.rp-banner');
-  if (banner) {
-    banner.style.paddingBottom = '10px';
-    banner.style.marginBottom = '12px';
+  const agora = new Date();
+  const dataEmissao = `${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  const emitidoPor = (USUARIO_ATUAL && USUARIO_ATUAL.nome) ? USUARIO_ATUAL.nome : 'Responsável';
+  const funcaoEmitente = (USUARIO_ATUAL && USUARIO_ATUAL.funcao) ? USUARIO_ATUAL.funcao : '';
+
+  const logoInfo = await carregarLogoParaPdf('ellca_logo.png');
+
+  // Desenha rodapé + bloco de assinatura no rodapé da página atual
+  function desenharRodapeEAssinatura(numeroPagina, totalPaginas) {
+    const baseY = pageHeight - marginBottom - 16;
+
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.35);
+    doc.line(marginX, baseY - 4, pageWidth - marginX, baseY - 4);
+
+    // Lado esquerdo: identificação institucional e numeração
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Portal de Compensas & Ponto • Ellca', marginX, baseY + 1);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Documento gerado eletronicamente para comprovação, conferência e envio ao RH.', marginX, baseY + 5.5);
+    doc.text(`Página ${numeroPagina} de ${totalPaginas}`, marginX, baseY + 10);
+
+    // Lado direito: linha e dados da assinatura
+    const sigWidth = 68;
+    const sigX = pageWidth - marginX - sigWidth;
+    const sigLineY = baseY + 5.5;
+
+    doc.setDrawColor(51, 65, 85);
+    doc.setLineWidth(0.35);
+    doc.line(sigX, sigLineY, sigX + sigWidth, sigLineY);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(15, 23, 42);
+    const nomeAssinatura = doc.splitTextToSize(emitidoPor, sigWidth)[0] || emitidoPor;
+    doc.text(nomeAssinatura, sigX + sigWidth / 2, sigLineY + 4, { align: 'center' });
+
+    if (funcaoEmitente) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(100, 116, 139);
+      const cargoAssinatura = doc.splitTextToSize(funcaoEmitente, sigWidth)[0] || funcaoEmitente;
+      doc.text(cargoAssinatura, sigX + sigWidth / 2, sigLineY + 8, { align: 'center' });
+    }
   }
 
-  const docSingle = clone.querySelector('.report-doc-single');
-  if (docSingle) {
-    docSingle.style.padding = '12px 14px';
-    docSingle.style.marginBottom = '12px';
-  }
+  // Desenha o cabeçalho institucional no topo da página
+  function desenharCabecalho(tituloDoc, subBadge) {
+    const bannerH = 22;
 
-  const docGrid = clone.querySelector('.report-doc-grid');
-  if (docGrid) {
-    docGrid.style.gap = '8px 10px';
-    docGrid.style.marginTop = '8px';
-  }
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(marginX, marginTop, contentWidth, bannerH, 2, 2, 'FD');
 
-  clone.querySelectorAll('.report-doc-field').forEach(f => {
-    f.style.padding = '7px 10px';
-  });
-
-  const footer = clone.querySelector('.rp-footer');
-  if (footer) {
-    footer.style.marginTop = '12px';
-    footer.style.paddingTop = '10px';
-    footer.style.paddingBottom = '4px';
-  }
-
-  const sig = clone.querySelector('.rp-signature');
-  if (sig) {
-    sig.style.marginTop = '6px';
-  }
-
-  const sigLine = clone.querySelector('.rp-signature-line');
-  if (sigLine) {
-    sigLine.style.marginTop = '18px';
-    sigLine.style.paddingTop = '5px';
-  }
-
-  // Impede que o bloco da assinatura ou o rodapé sejam fatiados no meio
-  clone.querySelectorAll('.rp-footer, .rp-signature, .report-doc-field, tr').forEach(bloco => {
-    bloco.style.breakInside = 'avoid';
-    bloco.style.pageBreakInside = 'avoid';
-  });
-
-  wrapper.appendChild(clone);
-  document.body.appendChild(wrapper);
-
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-
-  // Calcula a altura total real do clone para informar ao html2canvas
-  const alturaTotalPx = Math.max(
-    Math.ceil(clone.scrollHeight || 0),
-    Math.ceil(clone.getBoundingClientRect().height || 0)
-  );
-
-  try {
-    const opt = {
-      margin: [6, 8, 8, 8],
-      filename: gerarNomeArquivoPdf(),
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        width: larguraPdfPx,
-        windowWidth: larguraPdfPx,
-        windowHeight: alturaTotalPx + 40,
-        scrollX: 0,
-        scrollY: 0
-      },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: {
-        mode: ['css', 'legacy'],
-        avoid: ['.rp-footer', '.rp-signature', '.report-doc-field', 'tr']
-      }
-    };
-
-    const worker = html2pdf().set(opt).from(clone).toPdf();
-    const pdf = await worker.get('pdf');
-
-    // Remove páginas extras a partir da 2ª caso tenham ficado totalmente vazias
-    const totalPaginas = pdf.internal.getNumberOfPages();
-    if (totalPaginas > 1) {
-      for (let p = totalPaginas; p >= 2; p--) {
-        pdf.setPage(p);
-        const ops = pdf.internal.pages[p] || [];
-        const temConteudoVisual = ops.some(cmd =>
-          typeof cmd === 'string' && (/\bDo\b/.test(cmd) || /\bTj\b/.test(cmd) || /\bTJ\b/.test(cmd))
-        );
-        if (!temConteudoVisual) {
-          pdf.deletePage(p);
-        }
-      }
+    let textStartX = marginX + 4;
+    if (logoInfo && logoInfo.dataUrl) {
+      const boxSize = 14;
+      const drawW = logoInfo.ratio >= 1 ? boxSize : boxSize * logoInfo.ratio;
+      const drawH = logoInfo.ratio >= 1 ? boxSize / logoInfo.ratio : boxSize;
+      doc.addImage(
+        logoInfo.dataUrl,
+        logoInfo.format,
+        marginX + 4 + (boxSize - drawW) / 2,
+        marginTop + 4 + (boxSize - drawH) / 2,
+        drawW,
+        drawH
+      );
+      textStartX = marginX + 21;
+    } else {
+      doc.setFillColor(29, 78, 216);
+      doc.roundedRect(marginX + 4, marginTop + 4, 14, 14, 2, 2, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(255, 255, 255);
+      doc.text('E', marginX + 11, marginTop + 13.5, { align: 'center' });
+      textStartX = marginX + 21;
     }
 
-    return pdf.output('blob');
-  } finally {
-    // Remove sempre o wrapper temporário para não poluir o DOM
-    wrapper.remove();
+    const metaColW = 58;
+    const metaX = pageWidth - marginX - metaColW - 3;
+    const titleMaxW = metaX - textStartX - 3;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    const tituloLinhas = doc.splitTextToSize(tituloDoc, titleMaxW).slice(0, 2);
+    doc.text(tituloLinhas, textStartX, marginTop + 8.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Ellca • Controle de Frequência e Folgas Compensatórias', textStartX, marginTop + 17.5);
+
+    doc.setFillColor(219, 234, 254);
+    doc.roundedRect(metaX + metaColW - 38, marginTop + 3, 38, 5, 1, 1, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(30, 64, 175);
+    doc.text(subBadge.toUpperCase(), metaX + metaColW - 19, marginTop + 6.4, { align: 'center' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.2);
+    doc.setTextColor(51, 65, 85);
+    doc.text(`Emissão: ${dataEmissao}`, pageWidth - marginX - 3, marginTop + 12.5, { align: 'right' });
+    const emitidoLinhas = doc.splitTextToSize(`Por: ${emitidoPor}`, metaColW);
+    doc.text(emitidoLinhas[0] || `Por: ${emitidoPor}`, pageWidth - marginX - 3, marginTop + 17, { align: 'right' });
+
+    return marginTop + bannerH + 6;
   }
+
+  const isDocUnico = Boolean(RELATORIO_UNICO_ID && lista.length === 1);
+
+  if (isDocUnico) {
+    // ------------------------------------------------------------------------
+    // MODO A: FICHA / DOCUMENTO INDIVIDUAL DE UM PROTOCOLO
+    // ------------------------------------------------------------------------
+    const reg = lista[0];
+    const ehPonto = reg.tipoRegistro === 'PONTO';
+    let y = desenharCabecalho(
+      `Documento Individual — ${reg.id}`,
+      ehPonto ? 'Esquecimento de Ponto' : 'Compensa / Folga'
+    );
+
+    const dataRef = ehPonto
+      ? `${reg.dataInicio || '-'}${reg.horarioInformado ? ' às ' + reg.horarioInformado : ''}`
+      : (reg.dataInicio === reg.dataFim ? (reg.dataInicio || '-') : `${reg.dataInicio || '-'} até ${reg.dataFim || '-'}`);
+
+    const detalheExtra = ehPonto
+      ? `${reg.tipoMarcacao || '-'}`
+      : `${reg.qtdDias || '-'} dia(s) • ${reg.periodo || '-'}`;
+
+    const avalTexto = ehPonto ? 'Dispensado' : (reg.statusAval || 'Pendente');
+    const emailTexto = reg.statusEmail || 'Pendente';
+
+    const campos = [
+      { label: 'COLABORADOR', valor: `${reg.colabNome || '-'} (Mat. ${reg.colabMatricula || '-'})`, full: false },
+      { label: 'DATA DE REGISTRO', valor: reg.dataRegistro || '-', full: false },
+      { label: ehPonto ? 'DATA / HORÁRIO DA OCORRÊNCIA' : 'PERÍODO DA COMPENSA', valor: dataRef, full: false },
+      { label: ehPonto ? 'MARCAÇÃO ESQUECIDA' : 'QUANTIDADE E PERÍODO', valor: detalheExtra, full: false },
+      { label: 'SOLICITANTE', valor: `${reg.solicitanteNome || '-'}${reg.solicitanteFuncao ? ' (' + reg.solicitanteFuncao + ')' : ''}`, full: false },
+      { label: 'SITUAÇÃO ATUAL (AVAL / E-MAIL RH)', valor: `${avalTexto} • ${emailTexto}`, full: false },
+      { label: 'JUSTIFICATIVA / OBSERVAÇÃO', valor: reg.observacao || 'Sem observação registrada.', full: true }
+    ];
+
+    if (reg.avaliadoPor) {
+      campos.push({
+        label: 'AVALIADO POR',
+        valor: `${reg.avaliadoPor}${reg.dataAval ? ' • ' + reg.dataAval : ''}${reg.obsAval ? ' | Obs: ' + reg.obsAval : ''}`,
+        full: false
+      });
+    }
+    if (reg.enviadoPor) {
+      campos.push({
+        label: 'E-MAIL REGISTRADO POR',
+        valor: `${reg.enviadoPor}${reg.dataEmail ? ' • ' + reg.dataEmail : ''}`,
+        full: false
+      });
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Documento Individual de Registro — Protocolo ${reg.id}`, marginX, y);
+    y += 5;
+
+    const gapX = 4;
+    const gapY = 4;
+    const colW = (contentWidth - gapX) / 2;
+
+    let i = 0;
+    while (i < campos.length) {
+      const atual = campos[i];
+      const proximo = (!atual.full && i + 1 < campos.length && !campos[i + 1].full) ? campos[i + 1] : null;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      const linhasAtual = doc.splitTextToSize(String(atual.valor), (atual.full ? contentWidth : colW) - 6);
+      const hAtual = Math.max(13, 6.5 + linhasAtual.length * 4.2);
+
+      let linhasProx = [];
+      let hProx = 0;
+      if (proximo) {
+        linhasProx = doc.splitTextToSize(String(proximo.valor), colW - 6);
+        hProx = Math.max(13, 6.5 + linhasProx.length * 4.2);
+      }
+
+      const rowH = Math.max(hAtual, hProx);
+
+      if (y + rowH > maxContentY) {
+        doc.addPage();
+        y = desenharCabecalho(`Documento Individual — ${reg.id} (cont.)`, 'Continuação');
+      }
+
+      const boxW1 = atual.full ? contentWidth : colW;
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(marginX, y, boxW1, rowH, 1.5, 1.5, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(atual.label, marginX + 3, y + 4.2);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(linhasAtual, marginX + 3, y + 8.5);
+
+      if (proximo) {
+        const boxX2 = marginX + colW + gapX;
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(boxX2, y, colW, rowH, 1.5, 1.5, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(100, 116, 139);
+        doc.text(proximo.label, boxX2 + 3, y + 4.2);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(linhasProx, boxX2 + 3, y + 8.5);
+        i += 2;
+      } else {
+        i += 1;
+      }
+
+      y += rowH + gapY;
+    }
+  } else {
+    // ------------------------------------------------------------------------
+    // MODO B: RELATÓRIO CONSOLIDADO COM KPIS E TABELA PAGINADA
+    // ------------------------------------------------------------------------
+    const modelo = document.getElementById('relModelo') ? document.getElementById('relModelo').value : 'STATUS';
+    const tituloModelo = modelo === 'SOLICITACAO'
+      ? 'Comprovante de Solicitação de Compensa / Registro'
+      : (modelo === 'ENVIO_EMAIL'
+        ? 'Relatório para Envio de E-mail ao RH / Ponto'
+        : 'Relatório de Status — Compensas & Ponto');
+    const badgeModelo = modelo === 'SOLICITACAO'
+      ? 'Comprovante do Solicitante'
+      : (modelo === 'ENVIO_EMAIL' ? 'Fila de Envio de E-mail' : 'Status Operacional');
+
+    let y = desenharCabecalho(tituloModelo, badgeModelo);
+
+    const totReg = lista.length;
+    const totComp = lista.filter(s => s.tipoRegistro === 'COMPENSA').length;
+    const totPonto = lista.filter(s => s.tipoRegistro === 'PONTO').length;
+    const totDias = lista
+      .filter(s => s.tipoRegistro === 'COMPENSA' && s.statusAval !== 'Não Autorizado')
+      .reduce((acc, s) => acc + (parseFloat(String(s.qtdDias).replace(',', '.')) || 0), 0);
+
+    const kpiGap = 3;
+    const kpiW = (contentWidth - kpiGap * 3) / 4;
+    const kpis = [
+      { label: 'TOTAL LISTADO', val: String(totReg) },
+      { label: 'COMPENSAS', val: String(totComp) },
+      { label: 'ESQUEC. PONTO', val: String(totPonto) },
+      { label: 'DIAS COMPENSA', val: String(totDias) }
+    ];
+
+    kpis.forEach((k, idx) => {
+      const kx = marginX + idx * (kpiW + kpiGap);
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(kx, y, kpiW, 12, 1.5, 1.5, 'FD');
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(k.label, kx + 2.5, y + 4);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(15, 23, 42);
+      doc.text(k.val, kx + 2.5, y + 9.5);
+    });
+    y += 16;
+
+    const colunas = [
+      { titulo: 'Tipo / ID', w: 25 },
+      { titulo: 'Colaborador', w: 38 },
+      { titulo: 'Data / Detalhes', w: 34 },
+      { titulo: 'Justificativa / Solicitante', w: 43 },
+      { titulo: 'Aval', w: 21 },
+      { titulo: 'E-mail RH', w: contentWidth - (25 + 38 + 34 + 43 + 21) }
+    ];
+
+    function desenharCabecalhoTabela(posY) {
+      doc.setFillColor(30, 58, 138);
+      doc.rect(marginX, posY, contentWidth, 6.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(255, 255, 255);
+
+      let cx = marginX + 1.5;
+      colunas.forEach(col => {
+        doc.text(col.titulo, cx, posY + 4.3);
+        cx += col.w;
+      });
+      return posY + 6.5;
+    }
+
+    y = desenharCabecalhoTabela(y);
+
+    if (lista.length === 0) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Nenhum registro encontrado para os critérios selecionados.', marginX + contentWidth / 2, y + 8, { align: 'center' });
+    } else {
+      lista.forEach((s, idx) => {
+        const ehPonto = s.tipoRegistro === 'PONTO';
+        const c0 = `${ehPonto ? 'Ponto' : 'Compensa'}\n${s.id || ''}`;
+        const c1 = `${s.colabNome || ''}\nMat: ${s.colabMatricula || ''}`;
+        const c2 = ehPonto
+          ? `${s.dataInicio || ''}\n${s.tipoMarcacao || ''}${s.horarioInformado ? ' • ' + s.horarioInformado : ''}`
+          : `${s.dataInicio === s.dataFim ? (s.dataInicio || '') : `${s.dataInicio || ''} a ${s.dataFim || ''}`}\n${s.qtdDias || ''}d • ${s.periodo || ''}`;
+        const c3 = `${s.observacao || ''}\nSolic.: ${s.solicitanteNome || ''}`;
+        const c4 = ehPonto ? 'Dispensado' : (s.statusAval || 'Pendente');
+        const c5 = s.statusEmail || 'Pendente';
+
+        const textos = [c0, c1, c2, c3, c4, c5];
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.2);
+
+        const linhasPorColuna = textos.map((t, ci) =>
+          doc.splitTextToSize(String(t), colunas[ci].w - 3)
+        );
+        const maxLinhas = Math.max(...linhasPorColuna.map(arr => arr.length), 1);
+        const rowH = Math.max(8.5, maxLinhas * 3.3 + 2.5);
+
+        if (y + rowH > maxContentY) {
+          doc.addPage();
+          y = desenharCabecalho(`${tituloModelo} (cont.)`, badgeModelo);
+          y = desenharCabecalhoTabela(y);
+        }
+
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(marginX, y, contentWidth, rowH, 'F');
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.2);
+        doc.line(marginX, y + rowH, marginX + contentWidth, y + rowH);
+
+        let cx = marginX + 1.5;
+        linhasPorColuna.forEach((linhas, ci) => {
+          doc.setFont('helvetica', ci === 0 || ci === 1 ? 'bold' : 'normal');
+          doc.setFontSize(7.2);
+          doc.setTextColor(15, 23, 42);
+          doc.text(linhas, cx, y + 3.5);
+          cx += colunas[ci].w;
+        });
+
+        y += rowH;
+      });
+    }
+  }
+
+  // Insere o rodapé e o campo de assinatura em todas as páginas geradas
+  const totalPaginas = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= totalPaginas; p++) {
+    doc.setPage(p);
+    desenharRodapeEAssinatura(p, totalPaginas);
+  }
+
+  return doc.output('blob');
 }
 
 function imprimirOuSalvarPdfNativo() {
@@ -1563,7 +1832,6 @@ async function compartilharRelatorioRapido() {
 // 7. RESTAURAÇÃO DE SESSÃO AO RECARREGAR A PÁGINA
 // ============================================================================
 
-// Função autoexecutável (IIFE) que reabre o painel se houver usuário salvo
 (async function restaurarSessao() {
   const salvo = localStorage.getItem('ellca_compensas_user');
   if (!salvo) return;
