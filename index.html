@@ -3264,7 +3264,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         return null;
       }
 
-      // 680px = ~180mm (cabe com folga nos 190mm úteis da folha A4 com margens de 10mm)
+      // 680px = ~180mm (cabe com folga nos 190mm úteis da folha A4 com margens laterais de 10mm)
       const larguraPdfPx = 680;
 
       const host = document.createElement('div');
@@ -3288,21 +3288,58 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       clone.style.maxWidth = `${larguraPdfPx}px`;
       clone.style.boxShadow = 'none';
       clone.style.border = 'none';
-      clone.style.borderRadius = '10px';
+      clone.style.borderRadius = '8px';
       clone.style.margin = '0';
-      clone.style.padding = '28px 26px 40px 26px';
+      clone.style.padding = '14px 16px 14px 16px';
       clone.style.background = '#ffffff';
       clone.style.color = '#0f172a';
       clone.style.overflow = 'visible';
 
-      // Garante que todos os elementos internos respeitem a largura exata e nunca fiquem cortados
       clone.querySelectorAll('*').forEach(node => {
         node.style.boxSizing = 'border-box';
         node.style.maxWidth = '100%';
         node.style.overflow = 'visible';
       });
 
-      // Evita que o rodapé e o bloco de assinatura sejam divididos entre páginas ou cortados na base
+      const banner = clone.querySelector('.rp-banner');
+      if (banner) {
+        banner.style.paddingBottom = '8px';
+        banner.style.marginBottom = '10px';
+      }
+
+      const docSingle = clone.querySelector('.report-doc-single');
+      if (docSingle) {
+        docSingle.style.padding = '10px 12px';
+        docSingle.style.marginBottom = '10px';
+      }
+
+      const docGrid = clone.querySelector('.report-doc-grid');
+      if (docGrid) {
+        docGrid.style.gap = '7px 10px';
+        docGrid.style.marginTop = '8px';
+      }
+
+      clone.querySelectorAll('.report-doc-field').forEach(f => {
+        f.style.padding = '6px 9px';
+      });
+
+      const footer = clone.querySelector('.rp-footer');
+      if (footer) {
+        footer.style.marginTop = '10px';
+        footer.style.paddingTop = '8px';
+      }
+
+      const sig = clone.querySelector('.rp-signature');
+      if (sig) {
+        sig.style.marginTop = '6px';
+      }
+
+      const sigLine = clone.querySelector('.rp-signature-line');
+      if (sigLine) {
+        sigLine.style.marginTop = '14px';
+        sigLine.style.paddingTop = '4px';
+      }
+
       clone.querySelectorAll('.rp-footer, .rp-signature, .report-doc-field, tr').forEach(bloco => {
         bloco.style.breakInside = 'avoid';
         bloco.style.pageBreakInside = 'avoid';
@@ -3311,19 +3348,17 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       host.appendChild(clone);
       document.body.appendChild(host);
 
-      // Aguarda layout estabilizar e mede a altura real completa (incluindo rodapé e assinatura)
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const rect = clone.getBoundingClientRect();
       const alturaPdfPx = Math.max(
-        Math.ceil(rect.height || 0),
+        Math.ceil(clone.getBoundingClientRect().height || 0),
         Math.ceil(clone.scrollHeight || 0),
         Math.ceil(clone.offsetHeight || 0),
-        960
-      ) + 32;
+        200
+      );
 
       try {
         const opt = {
-          margin: [12, 10, 16, 10],
+          margin: [6, 10, 6, 10],
           filename: gerarNomeArquivoPdf(),
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: {
@@ -3343,7 +3378,27 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] }
         };
-        return await html2pdf().set(opt).from(clone).outputPdf('blob');
+
+        const worker = html2pdf().set(opt).from(clone).toPdf();
+        const pdf = await worker.get('pdf');
+
+        // Remove qualquer página final em branco gerada por arredondamento/margem do html2pdf
+        const totalPaginas = pdf.internal.getNumberOfPages();
+        if (totalPaginas > 1) {
+          for (let p = totalPaginas; p >= 2; p--) {
+            pdf.setPage(p);
+            const ops = pdf.internal.pages[p] || [];
+            // Uma página em branco no jsPDF tem apenas comandos de estado/transformação sem texto nem imagem (Do/Tj/TJ)
+            const temConteudoVisual = ops.some(cmd =>
+              typeof cmd === 'string' && (cmd.includes(' Do') || cmd.includes(' Tj') || cmd.includes(' TJ'))
+            );
+            if (!temConteudoVisual) {
+              pdf.deletePage(p);
+            }
+          }
+        }
+
+        return pdf.output('blob');
       } finally {
         host.remove();
       }
