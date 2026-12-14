@@ -3264,8 +3264,8 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         return null;
       }
 
-      // 680px = ~180mm (cabe com folga nos 190mm úteis da folha A4 com margens laterais de 10mm)
-      const larguraPdfPx = 680;
+      // 700px = ~185mm (aproveita bem a largura útil da folha A4 com margens laterais de 10mm)
+      const larguraPdfPx = 700;
 
       const host = document.createElement('div');
       host.style.cssText = [
@@ -3290,7 +3290,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
       clone.style.border = 'none';
       clone.style.borderRadius = '8px';
       clone.style.margin = '0';
-      clone.style.padding = '14px 16px 14px 16px';
+      clone.style.padding = '16px 18px 16px 18px';
       clone.style.background = '#ffffff';
       clone.style.color = '#0f172a';
       clone.style.overflow = 'visible';
@@ -3301,43 +3301,50 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         node.style.overflow = 'visible';
       });
 
+      clone.querySelectorAll('.rp-pill, .badge').forEach(pill => {
+        pill.style.whiteSpace = 'nowrap';
+        pill.style.wordBreak = 'normal';
+        pill.style.overflowWrap = 'normal';
+        pill.style.flexShrink = '0';
+      });
+
       const banner = clone.querySelector('.rp-banner');
       if (banner) {
-        banner.style.paddingBottom = '8px';
-        banner.style.marginBottom = '10px';
+        banner.style.paddingBottom = '12px';
+        banner.style.marginBottom = '14px';
       }
 
       const docSingle = clone.querySelector('.report-doc-single');
       if (docSingle) {
-        docSingle.style.padding = '10px 12px';
-        docSingle.style.marginBottom = '10px';
+        docSingle.style.padding = '14px 16px';
+        docSingle.style.marginBottom = '14px';
       }
 
       const docGrid = clone.querySelector('.report-doc-grid');
       if (docGrid) {
-        docGrid.style.gap = '7px 10px';
-        docGrid.style.marginTop = '8px';
+        docGrid.style.gap = '10px 12px';
+        docGrid.style.marginTop = '10px';
       }
 
       clone.querySelectorAll('.report-doc-field').forEach(f => {
-        f.style.padding = '6px 9px';
+        f.style.padding = '8px 10px';
       });
 
       const footer = clone.querySelector('.rp-footer');
       if (footer) {
-        footer.style.marginTop = '10px';
-        footer.style.paddingTop = '8px';
+        footer.style.marginTop = '14px';
+        footer.style.paddingTop = '10px';
       }
 
       const sig = clone.querySelector('.rp-signature');
       if (sig) {
-        sig.style.marginTop = '6px';
+        sig.style.marginTop = '8px';
       }
 
       const sigLine = clone.querySelector('.rp-signature-line');
       if (sigLine) {
-        sigLine.style.marginTop = '14px';
-        sigLine.style.paddingTop = '4px';
+        sigLine.style.marginTop = '16px';
+        sigLine.style.paddingTop = '5px';
       }
 
       clone.querySelectorAll('.rp-footer, .rp-signature, .report-doc-field, tr').forEach(bloco => {
@@ -3358,7 +3365,7 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
 
       try {
         const opt = {
-          margin: [6, 10, 6, 10],
+          margin: [8, 10, 8, 10],
           filename: gerarNomeArquivoPdf(),
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: {
