@@ -3180,27 +3180,37 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
         return null;
       }
 
-      // Clona o documento em um contêiner limpo fora de overlays com backdrop-filter
-      // para evitar páginas em branco no html2canvas em celulares e desktops.
+      // Contêiner invisível mas com coordenada X >= 0 (dentro do viewport) para que o html2canvas
+      // nunca corte a margem esquerda nem estoure horizontalmente no PDF.
       const host = document.createElement('div');
       host.style.cssText = [
         'position:fixed',
-        'left:-10000px',
+        'left:0',
         'top:0',
         'width:794px',
+        'opacity:0',
         'background:#ffffff',
-        'z-index:-1',
-        'pointer-events:none'
+        'z-index:9999',
+        'pointer-events:none',
+        'overflow:hidden'
       ].join(';');
 
       const clone = elemento.cloneNode(true);
+      clone.style.boxSizing = 'border-box';
       clone.style.width = '794px';
       clone.style.maxWidth = '794px';
       clone.style.boxShadow = 'none';
-      clone.style.border = 'none';
+      clone.style.border = '1px solid #e2e8f0';
       clone.style.margin = '0';
+      clone.style.padding = '24px 28px';
       clone.style.background = '#ffffff';
       clone.style.color = '#0f172a';
+
+      // Garante que todos os elementos internos respeitem box-sizing e não sejam cortados
+      clone.querySelectorAll('*').forEach(node => {
+        node.style.boxSizing = 'border-box';
+      });
+
       host.appendChild(clone);
       document.body.appendChild(host);
 
@@ -3214,7 +3224,10 @@ ${USUARIO_ATUAL.nome} (${USUARIO_ATUAL.funcao})`;
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
-            windowWidth: 820,
+            width: 794,
+            windowWidth: 794,
+            x: 0,
+            y: 0,
             scrollX: 0,
             scrollY: 0
           },
