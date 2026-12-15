@@ -1,1604 +1,1765 @@
-// =========================================================================
-// 1. CONFIGURAÇÕES GERAIS E ESTADO GLOBAL DA APLICAÇÃO
-// =========================================================================
-const API_URL = 'https://script.google.com/macros/s/AKfycby-XReidU-WQrhZXZJH1E8WfXWLuCNP7r4BXfQEq4KM5aGLL_0WxwHFoLgLVEm4y2R0yA/exec'; // <-- Mantenha a sua URL do Apps Script publicada
-const STORAGE_KEY = 'portal_compensa_sessao_v2';
-const THEME_KEY = 'portal_compensa_tema_v1';
-const SAVED_CRED_KEY = 'portal_compensa_credenciais_v1';
-const BIOMETRIC_CRED_KEY = 'portal_compensa_biometria_v1';
+/* =========================================================
+   1. SISTEMA DE TEMAS PREMIUM (DARK EXECUTIVO & LIGHT CLEAN)
+   ========================================================= */
+:root,
+[data-theme="dark"] {
+  --bg-body: #070b14;
+  --bg-surface: #0f172a;
+  --bg-surface-2: #162033;
+  --bg-surface-hover: #1e293b;
+  --bg-glass: rgba(15, 23, 42, 0.85);
+  --border: #1e293b;
+  --border-strong: #334155;
+  --text-main: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
 
-let usuarioLogado = null;
-let efetivoCache = [];
-let registrosCache = [];
-let modoAtual = 'COMPENSA';
-let logoBase64Cache = null; // Cache em memória para acelerar a geração de PDFs
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --primary-soft: rgba(59, 130, 246, 0.14);
+  --primary-border: rgba(59, 130, 246, 0.32);
 
-const PERFIS_APROVADORES = ['Gerente', 'Coordenador', 'Administrador'];
+  --success: #10b981;
+  --success-text: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(16, 185, 129, 0.32);
 
-// =========================================================================
-// 2. INICIALIZAÇÃO E GERENCIAMENTO DE TEMA
-// =========================================================================
-document.addEventListener('DOMContentLoaded', () => {
-  aplicarTemaSalvo();
-  inicializarDatasPadrao();
-  configurarEventos();
-  verificarSessaoAtiva();
-});
+  --danger: #ef4444;
+  --danger-text: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --danger-border: rgba(239, 68, 68, 0.32);
 
-function aplicarTemaSalvo() {
-  const temaSalvo = localStorage.getItem(THEME_KEY) || 'dark';
-  definirTema(temaSalvo);
+  --warning: #f59e0b;
+  --warning-text: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(245, 158, 11, 0.32);
+
+  --sky: #0ea5e9;
+  --sky-text: #38bdf8;
+  --sky-soft: rgba(14, 165, 233, 0.14);
+  --sky-border: rgba(14, 165, 233, 0.32);
+
+  --orange-text: #fdba74;
+  --orange-soft: rgba(249, 115, 22, 0.15);
+  --orange-border: rgba(249, 115, 22, 0.35);
+
+  --purple-text: #c084fc;
+  --purple-soft: rgba(168, 85, 247, 0.16);
+  --purple-border: rgba(168, 85, 247, 0.36);
+
+  --neutral-text: #cbd5e1;
+  --neutral-soft: rgba(148, 163, 184, 0.12);
+  --neutral-border: rgba(148, 163, 184, 0.25);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --login-bg: radial-gradient(circle at 50% 0%, #172554 0%, #070b14 68%);
+  --logo-badge-bg: rgba(255, 255, 255, 0.04);
+  --radius: 14px;
 }
 
-function alternarTema() {
-  const atual = document.documentElement.getAttribute('data-theme') || 'dark';
-  const proximo = atual === 'dark' ? 'light' : 'dark';
-  definirTema(proximo);
+[data-theme="light"] {
+  --bg-body: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #f8fafc;
+  --bg-surface-hover: #f1f5f9;
+  --bg-glass: rgba(255, 255, 255, 0.9);
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-main: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-soft: #eff6ff;
+  --primary-border: #bfdbfe;
+
+  --success: #059669;
+  --success-text: #047857;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+
+  --danger: #dc2626;
+  --danger-text: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+
+  --warning: #d97706;
+  --warning-text: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+
+  --sky: #0284c7;
+  --sky-text: #0369a1;
+  --sky-soft: #f0f9ff;
+  --sky-border: #bae6fd;
+
+  --orange-text: #c2410c;
+  --orange-soft: #fff7ed;
+  --orange-border: #fed7aa;
+
+  --purple-text: #7e22ce;
+  --purple-soft: #faf5ff;
+  --purple-border: #e9d5ff;
+
+  --neutral-text: #475569;
+  --neutral-soft: #f1f5f9;
+  --neutral-border: #cbd5e1;
+
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.12);
+  --login-bg: radial-gradient(circle at 50% 0%, #dbeafe 0%, #f1f5f9 68%);
+  --logo-badge-bg: #f8fafc;
 }
 
-function definirTema(tema) {
-  document.documentElement.setAttribute('data-theme', tema);
-  localStorage.setItem(THEME_KEY, tema);
-
-  const iconeSol = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
-  const iconeLua = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
-
-  document.querySelectorAll('.theme-icon').forEach(el => {
-    el.innerHTML = tema === 'dark' ? iconeSol : iconeLua;
-  });
-  document.querySelectorAll('.theme-label').forEach(el => {
-    el.textContent = tema === 'dark' ? 'Tema Claro' : 'Tema Escuro';
-  });
+/* =========================================================
+   2. RESET E ESTRUTURA BASE
+   ========================================================= */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
-function inicializarDatasPadrao() {
-  const hoje = obterDataHojeISO();
-  const elInicio = document.getElementById('dataInicio');
-  const elFim = document.getElementById('dataFim');
-  const elOcorrencia = document.getElementById('dataOcorrencia');
-
-  if (elInicio) elInicio.value = hoje;
-  if (elFim) elFim.value = hoje;
-  if (elOcorrencia) elOcorrencia.value = hoje;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-function obterDataHojeISO() {
-  const agora = new Date();
-  const ano = agora.getFullYear();
-  const mes = String(agora.getMonth() + 1).padStart(2, '0');
-  const dia = String(agora.getDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
+body {
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  min-height: 100vh;
+  line-height: 1.5;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-// =========================================================================
-// 3. AUTENTICAÇÃO, CREDENCIAIS SALVAS E BIOMETRIA LOCAL (WEBAUTHN)
-// =========================================================================
-function verificarSessaoAtiva() {
-  carregarCredenciaisSalvasNaTela();
+.hidden { display: none !important; }
 
-  const salvo = localStorage.getItem(STORAGE_KEY);
-  if (salvo) {
-    try {
-      usuarioLogado = JSON.parse(salvo);
-      if (usuarioLogado && usuarioLogado.email) {
-        entrarNoPainel();
-        return;
-      }
-    } catch (_) {
-      localStorage.removeItem(STORAGE_KEY);
-    }
+/* =========================================================
+   3. BARRAS DE ROLAGEM MODERNAS (ADAPTADAS AOS 2 TEMAS)
+   ========================================================= */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--border-strong), var(--primary));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--primary), var(--sky));
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.report-preview-viewport::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--primary), var(--sky));
+  background-clip: content-box;
+}
+
+/* =========================================================
+   4. LOGO DA EMPRESA (ellca_logo.png + FALLBACK INTELIGENTE)
+   ========================================================= */
+.brand-logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--logo-badge-bg);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.brand-logo-img {
+  height: 32px;
+  width: auto;
+  max-width: 130px;
+  object-fit: contain;
+  display: block;
+}
+
+.brand-fallback-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+}
+
+/* =========================================================
+   5. BOTÃO DE ALTERNÂNCIA DE TEMA
+   ========================================================= */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg-surface-2);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--primary);
+  background: var(--bg-surface-hover);
+}
+
+.theme-toggle-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* =========================================================
+   6. TELA DE LOGIN
+   ========================================================= */
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--login-bg);
+  position: relative;
+}
+
+.login-theme-corner {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 34px 32px;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.login-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1d4ed8, #0ea5e9, #10b981);
+}
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.brand-header h1 {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.brand-header p {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.form-group {
+  margin-bottom: 16px;
+  position: relative;
+}
+
+label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+input, select, textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 13px;
+  color: var(--text-main);
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+  background: var(--bg-surface);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+
+/* =========================================================
+   7. BOTÕES E ELEMENTOS DE FORMULÁRIO DE LOGIN
+   ========================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+  color: #fff;
+  box-shadow: 0 4px 14px var(--primary-soft);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.btn-warning-solid {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  box-shadow: 0 4px 14px var(--warning-soft);
+}
+
+.btn-warning-solid:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.btn-success {
+  background: var(--success-soft);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.btn-success:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.btn-sky {
+  background: var(--sky-soft);
+  color: var(--sky-text);
+  border: 1px solid var(--sky-border);
+}
+
+.btn-sky:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.btn-ghost {
+  background: var(--bg-surface-2);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-surface-hover);
+}
+
+.btn-sm {
+  padding: 6px 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.w-full { width: 100%; }
+
+.alert-error {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  padding: 10px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  padding-right: 42px;
+}
+
+.toggle-pwd-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border-radius: 7px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.toggle-pwd-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-surface-hover);
+}
+
+.toggle-pwd-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.login-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+
+.remember-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  margin: 0;
+}
+
+.btn-biometric {
+  margin-top: 10px;
+  background: var(--bg-surface-2);
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+}
+
+.btn-biometric:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.btn-biometric svg {
+  width: 18px;
+  height: 18px;
+  stroke: var(--primary);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* =========================================================
+   8. TOPBAR EXECUTIVA
+   ========================================================= */
+.topbar {
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  box-shadow: var(--shadow-sm);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.role-tag {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* =========================================================
+   9. CONTAINER, KPIS E PÍLULAS DE FILTRO RÁPIDO
+   ========================================================= */
+.container {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 26px 28px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--kpi-accent, var(--primary));
+}
+
+.kpi-card span {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-card strong {
+  display: block;
+  font-size: 28px;
+  margin-top: 6px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.quick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.quick-pill:hover {
+  border-color: var(--primary);
+  color: var(--text-main);
+}
+
+.quick-pill.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary-border);
+}
+
+.quick-pill .pill-count {
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.quick-pill.active .pill-count {
+  color: var(--primary);
+  border-color: var(--primary-border);
+}
+
+/* =========================================================
+   10. MAIN GRID, CARDS E RESPONSIVIDADE
+   ========================================================= */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 395px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+
+@media (max-width: 1060px) {
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .container {
+    padding: 18px 16px;
+  }
+  .topbar {
+    padding: 12px 16px;
   }
 }
 
-function carregarCredenciaisSalvasNaTela() {
-  try {
-    const raw = localStorage.getItem(SAVED_CRED_KEY);
-    if (!raw) return;
-    const dados = JSON.parse(raw);
-    if (dados.email) document.getElementById('loginEmail').value = dados.email;
-    if (dados.senha) {
-      document.getElementById('loginMatricula').value = atob(dados.senha);
-      document.getElementById('chkSalvarSenha').checked = true;
-    }
-
-    const bio = localStorage.getItem(BIOMETRIC_CRED_KEY);
-    if (bio && window.PublicKeyCredential) {
-      document.getElementById('btnEntrarBiometria').classList.remove('hidden');
-    }
-  } catch (_) {}
-}
-
-function alternarVisibilidadeSenha() {
-  const input = document.getElementById('loginMatricula');
-  const icone = document.getElementById('iconeOlhoSenha');
-  const mostrando = input.type === 'text';
-
-  input.type = mostrando ? 'password' : 'text';
-  icone.innerHTML = mostrando
-    ? `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>`
-    : `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line>`;
-}
-
-async function processarLogin(e) {
-  e.preventDefault();
-  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-  const senha = document.getElementById('loginMatricula').value.trim();
-  const salvarCredenciais = document.getElementById('chkSalvarSenha').checked;
-
-  await autenticarUsuario(email, senha, salvarCredenciais);
-}
-
-async function autenticarUsuario(email, senha, salvarCredenciais = false) {
-  const btn = document.getElementById('btnEntrar');
-  const erroBox = document.getElementById('loginErro');
-
-  erroBox.classList.add('hidden');
-  btn.disabled = true;
-  btn.textContent = 'Validando acesso...';
-
-  try {
-    const resp = await chamarApi({ acao: 'login', email, matricula: senha });
-    if (!resp.sucesso) {
-      erroBox.textContent = resp.mensagem || 'E-mail ou senha inválidos.';
-      erroBox.classList.remove('hidden');
-      return;
-    }
-
-    usuarioLogado = resp.usuario;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(usuarioLogado));
-
-    if (salvarCredenciais) {
-      localStorage.setItem(SAVED_CRED_KEY, JSON.stringify({ email, senha: btoa(senha) }));
-      await oferecerAtivacaoBiometria(email);
-    } else {
-      localStorage.removeItem(SAVED_CRED_KEY);
-      localStorage.removeItem(BIOMETRIC_CRED_KEY);
-    }
-
-    entrarNoPainel();
-  } catch (err) {
-    erroBox.textContent = 'Erro ao conectar com o servidor. Verifique sua internet.';
-    erroBox.classList.remove('hidden');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Entrar no Sistema';
+@media (max-width: 560px) {
+  .row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filters-bar input,
+  .filters-bar select {
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+  .card {
+    padding: 16px;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi-card strong {
+    font-size: 22px;
+  }
+  .topbar-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .user-pill {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .colab-saldo-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 }
 
-async function oferecerAtivacaoBiometria(email) {
-  if (!window.PublicKeyCredential) return;
-  if (localStorage.getItem(BIOMETRIC_CRED_KEY)) return;
-
-  try {
-    const disponivel = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-    if (!disponivel) return;
-
-    const challenge = new Uint8Array(32);
-    crypto.getRandomValues(challenge);
-    const userId = new TextEncoder().encode(email);
-
-    const cred = await navigator.credentials.create({
-      publicKey: {
-        challenge,
-        rp: { name: 'Portal de Compensas Ellca' },
-        user: { id: userId, name: email, displayName: email },
-        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-        timeout: 30000
-      }
-    });
-
-    if (cred) {
-      const rawIdBase64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
-      localStorage.setItem(BIOMETRIC_CRED_KEY, rawIdBase64);
-    }
-  } catch (_) {}
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
-async function entrarComBiometria() {
-  try {
-    const credRaw = localStorage.getItem(SAVED_CRED_KEY);
-    const bioId = localStorage.getItem(BIOMETRIC_CRED_KEY);
-    if (!credRaw || !bioId) {
-      mostrarToast('Salve seu login primeiro para usar biometria.');
-      return;
-    }
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
 
-    const challenge = new Uint8Array(32);
-    crypto.getRandomValues(challenge);
-    const idBytes = Uint8Array.from(atob(bioId), c => c.charCodeAt(0));
+.card-header h2 {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
 
-    const assertion = await navigator.credentials.get({
-      publicKey: {
-        challenge,
-        allowCredentials: [{ type: 'public-key', id: idBytes }],
-        userVerification: 'required',
-        timeout: 30000
-      }
-    });
+/* =========================================================
+   11. ABAS DO FORMULÁRIO
+   ========================================================= */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-body);
+  padding: 5px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
 
-    if (assertion) {
-      const dados = JSON.parse(credRaw);
-      await autenticarUsuario(dados.email, atob(dados.senha), true);
-    }
-  } catch (_) {
-    mostrarToast('Validação biométrica cancelada ou não concluída.');
+.mode-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.mode-tab.active {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: var(--shadow-sm);
+}
+
+.mode-tab.active.tab-ponto {
+  border-bottom: 2px solid var(--warning);
+}
+
+.mode-tab.active.tab-compensa {
+  border-bottom: 2px solid var(--primary);
+}
+
+/* =========================================================
+   12. AUTOCOMPLETE, SALDO DO COLABORADOR & ALERTA RETROATIVO
+   ========================================================= */
+.autocomplete-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  max-height: 225px;
+  overflow-y: auto;
+  z-index: 35;
+  margin-top: 5px;
+  box-shadow: var(--shadow-md);
+}
+
+.autocomplete-item {
+  padding: 10px 13px;
+  font-size: 13px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s ease;
+}
+
+.autocomplete-item:last-child {
+  border-bottom: none;
+}
+
+.autocomplete-item:hover {
+  background: var(--primary-soft);
+}
+
+/* Card de saldo / histórico acumulado do colaborador selecionado */
+.colab-saldo-card {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--primary-border);
+  border-left: 3px solid var(--primary);
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 16px;
+  transition: all 0.2s ease;
+}
+
+.colab-saldo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.colab-saldo-header strong {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+
+.colab-saldo-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.saldo-metric-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.saldo-metric-item span {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.saldo-metric-item strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--primary);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.colab-saldo-foot {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* Caixa de alerta e justificativa de solicitação retroativa */
+.retro-alert-box {
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  border-left: 3px solid var(--warning);
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 16px;
+}
+
+.retro-alert-box.retro-alert-info {
+  background: var(--sky-soft);
+  border-color: var(--sky-border);
+  border-left-color: var(--sky);
+  padding: 9px 12px;
+}
+
+.retro-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--warning-text);
+}
+
+.retro-alert-info .retro-alert-title {
+  color: var(--sky-text);
+}
+
+.retro-alert-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin: 5px 0 9px;
+  line-height: 1.4;
+}
+
+.retro-alert-box input {
+  background: var(--bg-surface);
+  border-color: var(--warning-border);
+  font-size: 13px;
+  padding: 8px 11px;
+}
+
+.row-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.row-2 > * {
+  min-width: 0;
+}
+
+/* =========================================================
+   13. FILTROS & TABELA DE ACOMPANHAMENTO
+   ========================================================= */
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.filters-bar input[type="text"] {
+  flex: 1 1 190px;
+  min-width: 0;
+  max-width: 250px;
+}
+
+.filters-bar input[type="month"] {
+  flex: 0 1 155px;
+  width: auto;
+  min-width: 140px;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+
+.filters-bar select {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: max-content;
+  max-width: 100%;
+  padding-right: 28px;
+}
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th {
+  text-align: left;
+  padding: 11px 13px;
+  background: var(--bg-surface-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+td {
+  padding: 13px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover td {
+  background: var(--bg-surface-hover);
+}
+
+/* =========================================================
+   14. BADGES SEMÂNTICOS (ADAPTÁVEIS AOS 2 TEMAS)
+   ========================================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-warning {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+}
+
+.badge-success {
+  background: var(--success-soft);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+
+.badge-sky {
+  background: var(--sky-soft);
+  color: var(--sky-text);
+  border: 1px solid var(--sky-border);
+}
+
+.badge-neutral {
+  background: var(--neutral-soft);
+  color: var(--neutral-text);
+  border: 1px solid var(--neutral-border);
+}
+
+.badge-tipo-compensa {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+}
+
+.badge-tipo-ponto {
+  background: var(--orange-soft);
+  color: var(--orange-text);
+  border: 1px solid var(--orange-border);
+}
+
+/* Selo de identificação para solicitações retroativas */
+.badge-retroativo {
+  background: var(--purple-soft);
+  color: var(--purple-text);
+  border: 1px solid var(--purple-border);
+  font-size: 10px;
+  padding: 2px 7px;
+  margin-top: 4px;
+}
+
+.badges-col-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 152px;
+}
+
+.meta-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* =========================================================
+   15. MODAL E-MAIL PRONTO
+   ========================================================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 570px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h3 {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* =========================================================
+   16. TOAST
+   ========================================================= */
+.toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--primary);
+  color: var(--text-main);
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+}
+
+/* =========================================================
+   17. BOTÕES & MODAL EXECUTIVO DE RELATÓRIO PDF + COMPARTILHAMENTO
+   ========================================================= */
+.header-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-report {
+  background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px var(--primary-soft);
+}
+
+.btn-report:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+}
+
+.btn-whatsapp {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.btn-whatsapp:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.22);
+}
+
+.modal-report-box {
+  width: 100%;
+  max-width: 940px;
+  max-height: 92vh;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-report-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.modal-report-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-report-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.modal-report-title-wrap h3 {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.modal-report-title-wrap p {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.report-config-bar {
+  padding: 14px 22px;
+  background: var(--bg-surface-2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.report-config-bar .form-group {
+  flex: 1 1 auto;
+  min-width: max-content;
+  margin-bottom: 0;
+}
+
+.report-config-bar label {
+  font-size: 10px;
+  margin-bottom: 4px;
+}
+
+.report-config-bar input,
+.report-config-bar select {
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+
+.report-preview-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px;
+  background: var(--bg-body);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Folha executiva em formato de documento sempre nítida e sem estourar */
+.report-paper-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 794px;
+  min-width: 0;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 10px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.28);
+  padding: 28px 30px;
+  border: none;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.report-doc-single {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 20px 20px;
+  margin-bottom: 26px;
+  width: 100%;
+}
+
+.report-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
+  margin-top: 16px;
+}
+
+.report-doc-field {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.report-doc-field small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+
+.report-doc-field div {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.report-doc-full {
+  grid-column: 1 / -1;
+}
+
+.rp-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid #0f172a;
+  margin-bottom: 24px;
+  width: 100%;
+}
+
+.rp-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rp-logo-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.rp-logo-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.rp-brand-text h4 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.rp-brand-text span {
+  font-size: 12px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.rp-doc-meta {
+  text-align: right;
+  font-size: 11px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.rp-doc-badge {
+  display: inline-block;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-weight: 800;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.rp-filter-summary {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #1d4ed8;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 11.5px;
+  color: #334155;
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rp-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.rp-kpi-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 11px 12px;
+  border-top: 3px solid #1d4ed8;
+}
+
+.rp-kpi-item span {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rp-kpi-item strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 3px;
+}
+
+.rp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+.rp-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 10px;
+}
+
+.rp-table th {
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 7px 6px;
+  text-align: left;
+  border: 1px solid #0f172a;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.rp-table td {
+  padding: 7px 6px;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  vertical-align: top;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.rp-table tbody tr:nth-child(even) td {
+  background: #f8fafc;
+}
+
+.rp-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.rp-pill-blue { background: #dbeafe; color: #1e40af; }
+.rp-pill-amber { background: #fef3c7; color: #92400e; }
+.rp-pill-green { background: #dcfce7; color: #166534; }
+.rp-pill-red { background: #fee2e2; color: #991b1b; }
+.rp-pill-purple { background: #f3e8ff; color: #6b21a8; }
+.rp-pill-slate { background: #f1f5f9; color: #475569; }
+
+.rp-footer {
+  margin-top: 38px;
+  padding-top: 18px;
+  border-top: 1px solid #cbd5e1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  font-size: 10px;
+  color: #64748b;
+  width: 100%;
+}
+
+.rp-footer > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rp-signature {
+  text-align: center;
+  flex: 0 0 auto;
+  min-width: 190px;
+  max-width: 240px;
+  margin-top: 26px;
+}
+
+.rp-signature-line {
+  border-top: 1px solid #475569;
+  padding-top: 7px;
+  margin-top: 22px;
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 10.5px;
+}
+
+.modal-report-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.report-share-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 780px) {
+  .report-config-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rp-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rp-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .rp-doc-meta {
+    text-align: left;
   }
 }
 
-function entrarNoPainel() {
-  document.getElementById('telaLogin').classList.add('hidden');
-  document.getElementById('telaPainel').classList.remove('hidden');
-
-  document.getElementById('usuarioNomeTop').textContent = usuarioLogado.nome;
-  document.getElementById('usuarioFuncaoTop').textContent = usuarioLogado.funcao;
-
-  const ehAprovador = PERFIS_APROVADORES.includes(usuarioLogado.funcao);
-  document.getElementById('painelTitulo').textContent = ehAprovador
-    ? 'Fila Geral de Compensas & Ponto (Visão Gerencial)'
-    : 'Minhas Solicitações & Registros de Ponto';
-
-  carregarDadosIniciais();
-}
-
-function sairDoSistema() {
-  localStorage.removeItem(STORAGE_KEY);
-  usuarioLogado = null;
-  registrosCache = [];
-  document.getElementById('telaPainel').classList.add('hidden');
-  document.getElementById('telaLogin').classList.remove('hidden');
-  carregarCredenciaisSalvasNaTela();
-}
-
-// =========================================================================
-// 4. EVENTOS DE INTERFACE, DATAS, RETROATIVIDADE E FILTROS
-// =========================================================================
-function configurarEventos() {
-  document.getElementById('formLogin').addEventListener('submit', processarLogin);
-  document.getElementById('btnSair').addEventListener('click', sairDoSistema);
-  document.getElementById('btnAtualizar').addEventListener('click', () => carregarDadosIniciais(true));
-
-  // Submissão dos formulários
-  document.getElementById('formSolicitacao').addEventListener('submit', enviarSolicitacaoCompensa);
-  document.getElementById('formPonto').addEventListener('submit', enviarEsquecimentoPonto);
-
-  // Cálculo automático de dias e detecção de solicitação retroativa (Compensa)
-  const elDataInicio = document.getElementById('dataInicio');
-  const elDataFim = document.getElementById('dataFim');
-
-  elDataInicio.addEventListener('change', () => {
-    if (elDataFim.value < elDataInicio.value) {
-      elDataFim.value = elDataInicio.value;
-    }
-    recalcularQtdDias();
-    verificarRetroatividadeCompensa();
-  });
-
-  elDataFim.addEventListener('change', () => {
-    if (elDataFim.value < elDataInicio.value) {
-      mostrarToast('A Data Fim não pode ser anterior à Data Início.');
-      elDataFim.value = elDataInicio.value;
-    }
-    recalcularQtdDias();
-  });
-
-  // Detecção de ocorrência retroativa no Esquecimento de Ponto
-  document.getElementById('dataOcorrencia').addEventListener('change', verificarRetroatividadePonto);
-
-  // Autocomplete dos dois formulários
-  configurarAutocomplete('buscaColab', 'colabMatricula', 'colabNome', 'listaAutocomplete', 'COMPENSA');
-  configurarAutocomplete('buscaColabPonto', 'colabMatriculaPonto', 'colabNomePonto', 'listaAutocompletePonto', 'PONTO');
-
-  // Filtros da tabela principal
-  document.getElementById('filtroBusca').addEventListener('input', renderizarTabela);
-  document.getElementById('filtroTipo').addEventListener('change', renderizarTabela);
-  document.getElementById('filtroStatus').addEventListener('change', () => {
-    sincronizarPillsComSelect();
-    renderizarTabela();
-  });
-  document.getElementById('filtroMes').addEventListener('change', renderizarTabela);
-
-  // Fecha dropdowns de autocomplete ao clicar fora
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.form-group')) {
-      document.getElementById('listaAutocomplete').classList.add('hidden');
-      document.getElementById('listaAutocompletePonto').classList.add('hidden');
-    }
-  });
-}
-
-function alternarModoFormulario(modo) {
-  modoAtual = modo;
-  const tabComp = document.getElementById('tabCompensa');
-  const tabPonto = document.getElementById('tabPonto');
-  const formComp = document.getElementById('formSolicitacao');
-  const formPonto = document.getElementById('formPonto');
-
-  if (modo === 'COMPENSA') {
-    tabComp.classList.add('active');
-    tabPonto.classList.remove('active');
-    formComp.classList.remove('hidden');
-    formPonto.classList.add('hidden');
-  } else {
-    tabPonto.classList.add('active');
-    tabComp.classList.remove('active');
-    formPonto.classList.remove('hidden');
-    formComp.classList.add('hidden');
+@media (max-width: 560px) {
+  .modal-backdrop {
+    padding: 8px;
+  }
+  .modal-report-box {
+    max-height: 95vh;
+    border-radius: 14px;
+    width: 100%;
+  }
+  .modal-report-header,
+  .report-config-bar,
+  .modal-report-footer {
+    padding: 12px 14px;
+  }
+  .report-config-bar .form-group {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .report-preview-viewport {
+    padding: 10px;
+  }
+  .report-paper-sheet {
+    padding: 16px 14px;
+    border-radius: 10px;
+  }
+  .report-doc-grid {
+    grid-template-columns: 1fr;
+  }
+  .rp-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-share-actions {
+    width: 100%;
+  }
+  .report-share-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }
 
-function recalcularQtdDias() {
-  const ini = document.getElementById('dataInicio').value;
-  const fim = document.getElementById('dataFim').value;
-  if (!ini || !fim) return;
-
-  const d1 = new Date(ini + 'T00:00:00');
-  const d2 = new Date(fim + 'T00:00:00');
-  const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-  if (diff >= 1) {
-    document.getElementById('qtdDias').value = diff;
-  }
-}
-
-// =========================================================================
-// 5. DETECÇÃO AUTOMÁTICA DE SOLICITAÇÃO RETROATIVA
-// =========================================================================
-function calcularDiasAtraso(dataISO) {
-  if (!dataISO) return 0;
-  const hojeISO = obterDataHojeISO();
-  const dAlvo = new Date(dataISO + 'T00:00:00');
-  const dHoje = new Date(hojeISO + 'T00:00:00');
-  const diffDias = Math.round((dHoje - dAlvo) / (1000 * 60 * 60 * 24));
-  return diffDias > 0 ? diffDias : 0;
-}
-
-function verificarRetroatividadeCompensa() {
-  const dataInicio = document.getElementById('dataInicio').value;
-  const box = document.getElementById('boxRetroativoCompensa');
-  const texto = document.getElementById('textoRetroativoCompensa');
-  const inputMotivo = document.getElementById('motivoRetroativoCompensa');
-
-  const diasAtraso = calcularDiasAtraso(dataInicio);
-  if (diasAtraso > 0) {
-    box.classList.remove('hidden');
-    texto.textContent = `Solicitação Retroativa • ${diasAtraso} dia(s) após o início da folga`;
-    inputMotivo.required = true;
-  } else {
-    box.classList.add('hidden');
-    inputMotivo.required = false;
-    inputMotivo.value = '';
-  }
-  return diasAtraso;
-}
-
-function verificarRetroatividadePonto() {
-  const dataOcorrencia = document.getElementById('dataOcorrencia').value;
-  const box = document.getElementById('boxRetroativoPonto');
-  const texto = document.getElementById('textoRetroativoPonto');
-
-  const diasAtraso = calcularDiasAtraso(dataOcorrencia);
-  if (diasAtraso > 0) {
-    box.classList.remove('hidden');
-    texto.textContent = `Ocorrência de ${diasAtraso} dia(s) atrás (lançamento posterior ao dia)`;
-  } else {
-    box.classList.add('hidden');
-  }
-  return diasAtraso;
-}
-
-function ehRegistroRetroativo(item) {
-  const obs = String(item.observacao || '').toUpperCase();
-  if (obs.includes('[RETROATIVA') || obs.includes('[RETROATIVO')) return true;
-
-  // Fallback para registros antigos sem a tag explícita: compara Data_Inicio/Ocorrencia com Data_Registro
-  const dataEvento = extrairPrimeiraDataISO(item.dataInicio);
-  const dataReg = extrairPrimeiraDataISO(item.dataRegistro);
-  if (dataEvento && dataReg && dataEvento < dataReg) return true;
-
-  return false;
-}
-
-// =========================================================================
-// 6. AUTOCOMPLETE E CARD DE SALDO / HISTÓRICO DO COLABORADOR
-// =========================================================================
-function configurarAutocomplete(idInput, idMat, idNome, idLista, contexto) {
-  const input = document.getElementById(idInput);
-  const hiddenMat = document.getElementById(idMat);
-  const hiddenNome = document.getElementById(idNome);
-  const lista = document.getElementById(idLista);
-
-  input.addEventListener('input', () => {
-    hiddenMat.value = '';
-    hiddenNome.value = '';
-    ocultarCardSaldo(contexto);
-
-    const termo = normalizarTexto(input.value);
-    if (termo.length < 2) {
-      lista.classList.add('hidden');
-      return;
-    }
-
-    const filtrados = efetivoCache
-      .filter(c => normalizarTexto(c.nome).includes(termo) || String(c.matricula).includes(termo))
-      .slice(0, 12);
-
-    if (filtrados.length === 0) {
-      lista.innerHTML = `<div class="autocomplete-item" style="color:var(--text-muted); cursor:default;">Nenhum colaborador encontrado</div>`;
-      lista.classList.remove('hidden');
-      return;
-    }
-
-    lista.innerHTML = filtrados.map(c => `
-      <div class="autocomplete-item" data-mat="${escapeHtml(c.matricula)}" data-nome="${escapeHtml(c.nome)}">
-        <strong>${escapeHtml(c.nome)}</strong>
-        <span class="meta-sub">Matrícula: ${escapeHtml(c.matricula)} • ${escapeHtml(c.funcao || 'Colaborador')}</span>
-      </div>
-    `).join('');
-
-    lista.querySelectorAll('.autocomplete-item[data-mat]').forEach(el => {
-      el.addEventListener('click', () => {
-        const mat = el.getAttribute('data-mat');
-        const nome = el.getAttribute('data-nome');
-        input.value = `${mat} - ${nome}`;
-        hiddenMat.value = mat;
-        hiddenNome.value = nome;
-        lista.classList.add('hidden');
-        atualizarCardSaldoColaborador(mat, nome, contexto);
-      });
-    });
-
-    lista.classList.remove('hidden');
-  });
-}
-
-function ocultarCardSaldo(contexto) {
-  const cardId = contexto === 'COMPENSA' ? 'cardSaldoColab' : 'cardSaldoColabPonto';
-  const card = document.getElementById(cardId);
-  if (card) card.classList.add('hidden');
-}
-
-function atualizarCardSaldoColaborador(matricula, nome, contexto) {
-  const sufixo = contexto === 'COMPENSA' ? '' : 'Ponto';
-  const card = document.getElementById(`cardSaldoColab${sufixo}`);
-  if (!card) return;
-
-  const matStr = String(matricula).trim();
-  const hist = registrosCache.filter(r => String(r.colabMatricula).trim() === matStr);
-
-  const hoje = new Date();
-  const mesAtual = hoje.getMonth();
-  const anoAtual = hoje.getFullYear();
-
-  let diasMes = 0;
-  let diasAno = 0;
-  let pendenciasOuPonto = 0;
-
-  hist.forEach(item => {
-    const tipo = (item.tipoRegistro || 'COMPENSA').toUpperCase();
-    const statusAval = (item.statusAval || '').toLowerCase();
-    const recusado = statusAval === 'não autorizado';
-
-    const dataISO = extrairPrimeiraDataISO(item.dataInicio) || extrairPrimeiraDataISO(item.dataRegistro);
-    const dt = dataISO ? new Date(dataISO + 'T00:00:00') : null;
-
-    if (tipo === 'COMPENSA' && !recusado) {
-      const qtd = parseFloat(String(item.qtdDias || '0').replace(',', '.')) || 0;
-      if (dt && dt.getFullYear() === anoAtual) {
-        diasAno += qtd;
-        if (dt.getMonth() === mesAtual) {
-          diasMes += qtd;
-        }
-      }
-    }
-
-    if (statusAval === 'pendente' || tipo === 'PONTO') {
-      pendenciasOuPonto++;
-    }
-  });
-
-  document.getElementById(`saldoColabTitulo${sufixo}`).textContent = `Histórico • Mat. ${matStr}`;
-  document.getElementById(`saldoColabBadge${sufixo}`).textContent = `${hist.length} reg.`;
-  document.getElementById(`saldoDiasMes${sufixo}`).textContent = formatarNumeroDias(diasMes);
-  document.getElementById(`saldoDiasAno${sufixo}`).textContent = formatarNumeroDias(diasAno);
-  document.getElementById(`saldoPendencias${sufixo}`).textContent = pendenciasOuPonto;
-
-  const footEl = document.getElementById(`saldoUltimoRegistro${sufixo}`);
-  if (hist.length === 0) {
-    footEl.textContent = `Nenhum registro anterior encontrado para ${nome.split(' ')[0]}.`;
-  } else {
-    const ultimo = hist[0];
-    const tipoLabel = (ultimo.tipoRegistro || 'COMPENSA') === 'PONTO' ? 'Esquec. Ponto' : `${ultimo.qtdDias} dia(s) de Compensa`;
-    footEl.textContent = `Último: ${tipoLabel} em ${ultimo.dataInicio} (${ultimo.statusAval}).`;
+/* =========================================================
+   18. IMPRESSÃO NATIVA A4 (IDÊNTICA À PRÉ-VISUALIZAÇÃO)
+   ========================================================= */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
   }
 
-  card.classList.remove('hidden');
-}
-
-function formatarNumeroDias(valor) {
-  return Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ',');
-}
-
-// =========================================================================
-// 7. CARREGAMENTO DE DADOS E ENVIO DE FORMULÁRIOS
-// =========================================================================
-async function carregarDadosIniciais(exibirFeedback = false) {
-  try {
-    const [respEfetivo, respSol] = await Promise.all([
-      chamarApi({ acao: 'listarEfetivo' }),
-      chamarApi({ acao: 'listarSolicitacoes', email: usuarioLogado.email, funcao: usuarioLogado.funcao })
-    ]);
-
-    if (respEfetivo.sucesso) {
-      efetivoCache = respEfetivo.efetivo || [];
-    }
-
-    if (respSol.sucesso) {
-      registrosCache = respSol.solicitacoes || [];
-      atualizarKPIs();
-      renderizarTabela();
-    }
-
-    if (exibirFeedback) {
-      mostrarToast('Dados atualizados com sucesso!');
-    }
-  } catch (err) {
-    mostrarToast('Falha ao carregar registros da planilha.');
-  }
-}
-
-async function enviarSolicitacaoCompensa(e) {
-  e.preventDefault();
-
-  const colabMatricula = document.getElementById('colabMatricula').value;
-  const colabNome = document.getElementById('colabNome').value;
-  if (!colabMatricula || !colabNome) {
-    mostrarToast('Selecione um colaborador válido na lista de sugestão.');
-    document.getElementById('buscaColab').focus();
-    return;
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  const dataInicioISO = document.getElementById('dataInicio').value;
-  const dataFimISO = document.getElementById('dataFim').value;
-  const qtdDias = document.getElementById('qtdDias').value;
-  const periodo = document.getElementById('periodo').value;
-  let observacao = document.getElementById('observacao').value.trim();
-
-  // Tratamento automático de solicitação retroativa
-  const diasAtraso = calcularDiasAtraso(dataInicioISO);
-  if (diasAtraso > 0) {
-    const motivoRetro = document.getElementById('motivoRetroativoCompensa').value.trim();
-    if (!motivoRetro) {
-      mostrarToast('Informe o motivo do lançamento retroativo antes de salvar.');
-      document.getElementById('motivoRetroativoCompensa').focus();
-      return;
-    }
-    observacao = `[RETROATIVA • ${diasAtraso} dia(s) após a folga] Motivo atraso: ${motivoRetro} | ${observacao}`;
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
-  const dataFormatada = dataInicioISO === dataFimISO
-    ? formatarDataBR(dataInicioISO)
-    : `${formatarDataBR(dataInicioISO)} a ${formatarDataBR(dataFimISO)}`;
-
-  const btn = document.getElementById('btnSalvarSolicitacao');
-  btn.disabled = true;
-  btn.textContent = 'Registrando...';
-
-  try {
-    const resp = await chamarApi({
-      acao: 'criarSolicitacao',
-      solicitanteNome: usuarioLogado.nome,
-      solicitanteEmail: usuarioLogado.email,
-      solicitanteFuncao: usuarioLogado.funcao,
-      colabMatricula,
-      colabNome,
-      dataInicio: dataFormatada,
-      qtdDias,
-      periodo,
-      observacao
-    });
-
-    if (!resp.sucesso) {
-      mostrarToast(resp.mensagem || 'Não foi possível registrar a compensa.');
-      return;
-    }
-
-    mostrarToast(`Solicitação ${resp.id} registrada com sucesso!`);
-    document.getElementById('formSolicitacao').reset();
-    document.getElementById('colabMatricula').value = '';
-    document.getElementById('colabNome').value = '';
-    ocultarCardSaldo('COMPENSA');
-    inicializarDatasPadrao();
-    verificarRetroatividadeCompensa();
-    await carregarDadosIniciais();
-  } catch (_) {
-    mostrarToast('Erro de comunicação ao salvar compensa.');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Registrar Compensa';
-  }
-}
-
-async function enviarEsquecimentoPonto(e) {
-  e.preventDefault();
-
-  const colabMatricula = document.getElementById('colabMatriculaPonto').value;
-  const colabNome = document.getElementById('colabNomePonto').value;
-  if (!colabMatricula || !colabNome) {
-    mostrarToast('Selecione um colaborador válido na lista de sugestão.');
-    document.getElementById('buscaColabPonto').focus();
-    return;
+  #telaLogin,
+  #telaPainel,
+  #modalEmail,
+  #toast,
+  .topbar,
+  .modal-report-header,
+  .report-config-bar,
+  .modal-report-footer {
+    display: none !important;
   }
 
-  const dataOcorrenciaISO = document.getElementById('dataOcorrencia').value;
-  const horarioInformado = document.getElementById('horarioInformado').value.trim();
-  const tipoMarcacao = document.getElementById('tipoMarcacao').value;
-  let observacao = document.getElementById('observacaoPonto').value.trim();
-
-  const diasAtraso = calcularDiasAtraso(dataOcorrenciaISO);
-  if (diasAtraso > 0) {
-    observacao = `[RETROATIVO • ${diasAtraso} dia(s) após a ocorrência] ${observacao}`;
+  #modalRelatorio,
+  #modalRelatorio.modal-backdrop {
+    position: static !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
-  const btn = document.getElementById('btnSalvarPonto');
-  btn.disabled = true;
-  btn.textContent = 'Registrando...';
-
-  try {
-    const resp = await chamarApi({
-      acao: 'criarEsquecimentoPonto',
-      solicitanteNome: usuarioLogado.nome,
-      solicitanteEmail: usuarioLogado.email,
-      solicitanteFuncao: usuarioLogado.funcao,
-      colabMatricula,
-      colabNome,
-      dataOcorrencia: formatarDataBR(dataOcorrenciaISO),
-      tipoMarcacao,
-      horarioInformado,
-      observacao
-    });
-
-    if (!resp.sucesso) {
-      mostrarToast(resp.mensagem || 'Não foi possível registrar o esquecimento de ponto.');
-      return;
-    }
-
-    mostrarToast(`Registro ${resp.id} salvo com sucesso!`);
-    document.getElementById('formPonto').reset();
-    document.getElementById('colabMatriculaPonto').value = '';
-    document.getElementById('colabNomePonto').value = '';
-    ocultarCardSaldo('PONTO');
-    inicializarDatasPadrao();
-    verificarRetroatividadePonto();
-    await carregarDadosIniciais();
-  } catch (_) {
-    mostrarToast('Erro de comunicação ao registrar esquecimento de ponto.');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Registrar Esquecimento de Ponto';
-  }
-}
-
-// =========================================================================
-// 8. AÇÕES NA FILA (AUTORIZAR, RECUSAR, E-MAIL RH E CANCELAR/EXCLUIR PENDENTE)
-// =========================================================================
-async function avaliarSolicitacao(id, novoStatus) {
-  let obsAval = '';
-  if (novoStatus === 'Não Autorizado') {
-    const motivo = prompt(`Informe o motivo da recusa para a solicitação ${id}:`);
-    if (motivo === null) return;
-    obsAval = motivo.trim();
+  .modal-report-box {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
   }
 
-  try {
-    mostrarToast('Atualizando status...');
-    const resp = await chamarApi({
-      acao: 'avaliarSolicitacao',
-      id,
-      statusAval: novoStatus,
-      avaliadoPor: `${usuarioLogado.nome} (${usuarioLogado.funcao})`,
-      obsAval
-    });
-
-    if (!resp.sucesso) {
-      mostrarToast(resp.mensagem || 'Erro ao avaliar registro.');
-      return;
-    }
-
-    mostrarToast(`Solicitação ${id} marcada como "${novoStatus}".`);
-    await carregarDadosIniciais();
-  } catch (_) {
-    mostrarToast('Erro ao comunicar com o servidor.');
-  }
-}
-
-async function cancelarExcluirRegistro(id, tipoRegistro) {
-  const confirmado = confirm(
-    `Tem certeza que deseja cancelar e excluir o registro ${id}?\n\nEssa ação removerá a solicitação pendente da planilha.`
-  );
-  if (!confirmado) return;
-
-  try {
-    mostrarToast('Cancelando registro...');
-    const resp = await chamarApi({
-      acao: 'excluirSolicitacao',
-      id,
-      tipoRegistro,
-      solicitanteEmail: usuarioLogado.email,
-      solicitanteFuncao: usuarioLogado.funcao
-    });
-
-    if (!resp.sucesso) {
-      mostrarToast(resp.mensagem || 'Não foi possível cancelar o registro.');
-      return;
-    }
-
-    mostrarToast(`Registro ${id} cancelado e removido com sucesso.`);
-    await carregarDadosIniciais();
-  } catch (_) {
-    mostrarToast('Erro ao tentar excluir o registro.');
-  }
-}
-
-function abrirModalEmail(id) {
-  const item = registrosCache.find(r => r.id === id);
-  if (!item) return;
-
-  const ehPonto = (item.tipoRegistro || 'COMPENSA') === 'PONTO';
-  const ehRetro = ehRegistroRetroativo(item);
-  const tagRetro = ehRetro ? ' [RETROATIVO]' : '';
-
-  const assunto = ehPonto
-    ? `Ajuste de Ponto (Esquecimento)${tagRetro} - ${item.colabNome} (Mat. ${item.colabMatricula}) [${item.id}]`
-    : `Lançamento de Compensa${tagRetro} - ${item.colabNome} (Mat. ${item.colabMatricula}) [${item.id}]`;
-
-  const corpo = ehPonto
-    ? `Prezados (RH / Ponto),\n\nSolicitamos o ajuste manual no espelho de ponto referente ao esquecimento de batida abaixo:\n\n` +
-      `• Protocolo: ${item.id}${ehRetro ? ' (Lançamento Retroativo)' : ''}\n` +
-      `• Colaborador: ${item.colabNome} (Matrícula: ${item.colabMatricula})\n` +
-      `• Data da Ocorrência: ${item.dataInicio}\n` +
-      `• Marcação Esquecida: ${item.qtdDias}\n` +
-      `• Horário Real Informado: ${item.periodo || 'Não informado'}\n` +
-      `• Solicitante: ${item.solicitanteNome} (${item.solicitanteFuncao})\n` +
-      `• Justificativa: ${item.observacao}\n\n` +
-      `Atenciosamente,\n${usuarioLogado.nome}\n${usuarioLogado.funcao} - Ellca`
-    : `Prezados (RH / Ponto),\n\nInformamos a autorização de folga compensatória conforme dados abaixo para registro no ponto:\n\n` +
-      `• Protocolo: ${item.id}${ehRetro ? ' (Lançamento Retroativo)' : ''}\n` +
-      `• Colaborador: ${item.colabNome} (Matrícula: ${item.colabMatricula})\n` +
-      `• Período / Data: ${item.dataInicio} (${item.periodo})\n` +
-      `• Quantidade de Dias: ${item.qtdDias} dia(s)\n` +
-      `• Solicitante: ${item.solicitanteNome} (${item.solicitanteFuncao})\n` +
-      `• Autorizado por: ${item.avaliadoPor || '-'}\n` +
-      `• Observação: ${item.observacao}\n\n` +
-      `Atenciosamente,\n${usuarioLogado.nome}\n${usuarioLogado.funcao} - Ellca`;
-
-  document.getElementById('modalEmailTitulo').textContent = `E-mail para RH • ${item.id}`;
-  document.getElementById('modalEmailAssunto').value = assunto;
-  document.getElementById('modalEmailCorpo').value = corpo;
-
-  const btnConfirmar = document.getElementById('btnConfirmarEnvioModal');
-  btnConfirmar.onclick = async () => {
-    await copiarTextoEmail(false);
-    await marcarEmailEnviado(item.id, item.tipoRegistro || 'COMPENSA');
-    fecharModalEmail();
-  };
-
-  document.getElementById('modalEmail').classList.remove('hidden');
-}
-
-function fecharModalEmail() {
-  document.getElementById('modalEmail').classList.add('hidden');
-}
-
-async function copiarTextoEmail(notificar = true) {
-  const assunto = document.getElementById('modalEmailAssunto').value;
-  const corpo = document.getElementById('modalEmailCorpo').value;
-  const completo = `Assunto: ${assunto}\n\n${corpo}`;
-
-  try {
-    await navigator.clipboard.writeText(completo);
-    if (notificar) mostrarToast('Assunto e corpo copiados para a área de transferência!');
-  } catch (_) {
-    mostrarToast('Selecione o texto manualmente para copiar.');
-  }
-}
-
-async function marcarEmailEnviado(id, tipoRegistro) {
-  try {
-    const resp = await chamarApi({
-      acao: 'marcarEmailEnviado',
-      id,
-      tipoRegistro,
-      enviadoPor: `${usuarioLogado.nome} (${usuarioLogado.funcao})`
-    });
-
-    if (!resp.sucesso) {
-      mostrarToast(resp.mensagem || 'Erro ao marcar envio de e-mail.');
-      return;
-    }
-
-    mostrarToast(`Protocolo ${id} concluído (E-mail Enviado)!`);
-    await carregarDadosIniciais();
-  } catch (_) {
-    mostrarToast('Erro de comunicação ao atualizar status de e-mail.');
-  }
-}
-
-// =========================================================================
-// 9. KPIS, FILTROS RÁPIDOS (INCLUINDO MÊS/ANO) E RENDERIZAÇÃO DA TABELA
-// =========================================================================
-function aplicarFiltroRapido(status) {
-  document.getElementById('filtroStatus').value = status;
-  sincronizarPillsComSelect();
-  renderizarTabela();
-}
-
-function sincronizarPillsComSelect() {
-  const atual = document.getElementById('filtroStatus').value;
-  document.querySelectorAll('.quick-pill').forEach(pill => {
-    pill.classList.toggle('active', pill.getAttribute('data-status') === atual);
-  });
-}
-
-function atualizarKPIs() {
-  const ehAprovador = PERFIS_APROVADORES.includes(usuarioLogado.funcao);
-  const total = registrosCache.length;
-  const pendenteAval = registrosCache.filter(r => r.statusAval === 'Pendente').length;
-  const aguardandoEmail = registrosCache.filter(r =>
-    (r.statusAval === 'Autorizado' || r.statusAval === 'Registrado') && r.statusEmail === 'Pendente'
-  ).length;
-  const concluidos = registrosCache.filter(r => r.statusEmail === 'E-mail Enviado').length;
-
-  const minhaFila = ehAprovador
-    ? pendenteAval + aguardandoEmail
-    : pendenteAval;
-
-  document.getElementById('kpiTotal').textContent = total;
-  document.getElementById('kpiPendenteAval').textContent = pendenteAval;
-  document.getElementById('kpiAguardandoEmail').textContent = aguardandoEmail;
-  document.getElementById('kpiConcluidos').textContent = concluidos;
-
-  document.getElementById('pillCountTodos').textContent = total;
-  document.getElementById('pillCountFila').textContent = minhaFila;
-  document.getElementById('pillCountAval').textContent = pendenteAval;
-  document.getElementById('pillCountEmail').textContent = aguardandoEmail;
-}
-
-function renderizarTabela() {
-  const tbody = document.getElementById('tabelaCorpo');
-  const busca = normalizarTexto(document.getElementById('filtroBusca').value);
-  const filtroTipo = document.getElementById('filtroTipo').value;
-  const filtroStatus = document.getElementById('filtroStatus').value;
-  const filtroMes = document.getElementById('filtroMes').value; // Formato YYYY-MM
-
-  const ehAprovador = PERFIS_APROVADORES.includes(usuarioLogado.funcao);
-
-  const filtrados = registrosCache.filter(item => {
-    const tipo = (item.tipoRegistro || 'COMPENSA').toUpperCase();
-    if (filtroTipo !== 'TODOS' && tipo !== filtroTipo) return false;
-
-    if (filtroStatus === 'MINHA_FILA') {
-      const pendenteAprov = ehAprovador && item.statusAval === 'Pendente';
-      const pendenteEmail = ehAprovador && (item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente';
-      const meuPendente = !ehAprovador && item.statusAval === 'Pendente';
-      if (!pendenteAprov && !pendenteEmail && !meuPendente) return false;
-    } else if (filtroStatus === 'PENDENTE_AVAL' && item.statusAval !== 'Pendente') {
-      return false;
-    } else if (filtroStatus === 'AGUARDANDO_EMAIL' && !((item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente')) {
-      return false;
-    } else if (filtroStatus === 'CONCLUIDO' && item.statusEmail !== 'E-mail Enviado') {
-      return false;
-    } else if (filtroStatus === 'RECUSADO' && item.statusAval !== 'Não Autorizado') {
-      return false;
-    }
-
-    // Filtro por Mês/Ano (YYYY-MM)
-    if (filtroMes) {
-      const dataItemISO = extrairPrimeiraDataISO(item.dataInicio) || extrairPrimeiraDataISO(item.dataRegistro);
-      if (!dataItemISO || !dataItemISO.startsWith(filtroMes)) return false;
-    }
-
-    if (busca) {
-      const textoCompleto = normalizarTexto(`${item.id} ${item.colabNome} ${item.colabMatricula} ${item.solicitanteNome} ${item.observacao}`);
-      if (!textoCompleto.includes(busca)) return false;
-    }
-
-    return true;
-  });
-
-  if (filtrados.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:26px;">Nenhum registro encontrado para os filtros aplicados.</td></tr>`;
-    return;
+  .report-preview-viewport {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
   }
 
-  tbody.innerHTML = filtrados.map(item => {
-    const tipo = (item.tipoRegistro || 'COMPENSA').toUpperCase();
-    const ehPonto = tipo === 'PONTO';
-    const ehRetro = ehRegistroRetroativo(item);
-
-    const badgeTipo = ehPonto
-      ? `<span class="badge badge-tipo-ponto">Esquec. Ponto</span>`
-      : `<span class="badge badge-tipo-compensa">Compensa</span>`;
-
-    const badgeRetro = ehRetro
-      ? `<span class="badge badge-retroativo" title="Solicitação lançada após a data da ocorrência">Retroativa</span>`
-      : '';
-
-    const detalhesCol = ehPonto
-      ? `<strong>${escapeHtml(item.dataInicio)}</strong><span class="meta-sub">${escapeHtml(item.qtdDias)}${item.periodo ? ' • ' + escapeHtml(item.periodo) : ''}</span>`
-      : `<strong>${escapeHtml(item.dataInicio)}</strong><span class="meta-sub">${escapeHtml(item.qtdDias)} dia(s) • ${escapeHtml(item.periodo)}</span>`;
-
-    let badgeAval = `<span class="badge badge-warning">Pendente</span>`;
-    if (item.statusAval === 'Autorizado') badgeAval = `<span class="badge badge-success">Autorizado</span>`;
-    else if (item.statusAval === 'Registrado') badgeAval = `<span class="badge badge-sky">Registrado</span>`;
-    else if (item.statusAval === 'Não Autorizado') badgeAval = `<span class="badge badge-danger">Não Autorizado</span>`;
-
-    const badgeEmail = item.statusEmail === 'E-mail Enviado'
-      ? `<span class="badge badge-success">E-mail Enviado</span>`
-      : `<span class="badge badge-neutral">Pendente</span>`;
-
-    // Monta botões de ação conforme perfil e status
-    const botoes = [];
-
-    if (ehAprovador && !ehPonto && item.statusAval === 'Pendente') {
-      botoes.push(`<button type="button" class="btn btn-success btn-sm" onclick="avaliarSolicitacao('${escapeHtml(item.id)}', 'Autorizado')">Autorizar</button>`);
-      botoes.push(`<button type="button" class="btn btn-danger btn-sm" onclick="avaliarSolicitacao('${escapeHtml(item.id)}', 'Não Autorizado')">Recusar</button>`);
-    }
-
-    if (ehAprovador && (item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente') {
-      botoes.push(`<button type="button" class="btn btn-sky btn-sm" onclick="abrirModalEmail('${escapeHtml(item.id)}')">Preparar E-mail RH</button>`);
-    }
-
-    // Botão individual de PDF
-    botoes.push(`<button type="button" class="btn btn-ghost btn-sm" onclick="abrirRelatorioIndividual('${escapeHtml(item.id)}')">Comprovante PDF</button>`);
-
-    // Permite cancelar/excluir registro enquanto estiver Pendente (para o próprio solicitante ou aprovadores)
-    const ehDono = normalizarTexto(item.solicitanteEmail) === normalizarTexto(usuarioLogado.email);
-    const podeExcluir = item.statusAval === 'Pendente' && item.statusEmail === 'Pendente' && (ehDono || ehAprovador);
-    if (podeExcluir) {
-      botoes.push(`<button type="button" class="btn btn-danger btn-sm" onclick="cancelarExcluirRegistro('${escapeHtml(item.id)}', '${escapeHtml(tipo)}')">Cancelar / Excluir</button>`);
-    }
-
-    return `
-      <tr>
-        <td>
-          <div class="badges-col-wrap">
-            ${badgeTipo}
-            ${badgeRetro}
-          </div>
-          <span class="meta-sub" style="font-weight:700; color:var(--text-main);">${escapeHtml(item.id)}</span>
-          <span class="meta-sub">${escapeHtml(item.dataRegistro)}</span>
-        </td>
-        <td>
-          <strong>${escapeHtml(item.colabNome)}</strong>
-          <span class="meta-sub">Matrícula: ${escapeHtml(item.colabMatricula)}</span>
-        </td>
-        <td>${detalhesCol}</td>
-        <td>
-          <strong>${escapeHtml(item.solicitanteNome)}</strong>
-          <span class="meta-sub">${escapeHtml(item.observacao)}</span>
-        </td>
-        <td>
-          ${badgeAval}
-          ${item.avaliadoPor ? `<span class="meta-sub">${escapeHtml(item.avaliadoPor)}</span>` : ''}
-          ${item.obsAval ? `<span class="meta-sub" style="color:var(--danger-text);">Motivo: ${escapeHtml(item.obsAval)}</span>` : ''}
-        </td>
-        <td>
-          ${badgeEmail}
-          ${item.dataEmail ? `<span class="meta-sub">${escapeHtml(item.dataEmail)}</span>` : ''}
-        </td>
-        <td>
-          <div class="actions-stack">${botoes.join('')}</div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-// =========================================================================
-// 10. RELATÓRIOS EXECUTIVOS PDF E COMPARTILHAMENTO (SEM CORTES DE TEXTO)
-// =========================================================================
-let registroIndividualSelecionado = null;
-
-function abrirModalRelatorio() {
-  registroIndividualSelecionado = null;
-  popularFiltroSolicitantesRelatorio();
-
-  // Sincroniza filtros da tabela principal com o modal do relatório
-  document.getElementById('relTipo').value = document.getElementById('filtroTipo').value;
-  const st = document.getElementById('filtroStatus').value;
-  document.getElementById('relStatus').value = st === 'MINHA_FILA' ? 'TODOS' : st;
-
-  const filtroMes = document.getElementById('filtroMes').value;
-  if (filtroMes) {
-    const [ano, mes] = filtroMes.split('-');
-    const ultimoDia = new Date(Number(ano), Number(mes), 0).getDate();
-    document.getElementById('relDataDe').value = `${filtroMes}-01`;
-    document.getElementById('relDataAte').value = `${filtroMes}-${String(ultimoDia).padStart(2, '0')}`;
-  } else {
-    document.getElementById('relDataDe').value = '';
-    document.getElementById('relDataAte').value = '';
+  #reportPaperArea,
+  .report-paper-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
-  document.getElementById('modalRelatorio').classList.remove('hidden');
-  atualizarPreviewRelatorio();
-}
-
-function abrirRelatorioIndividual(id) {
-  const item = registrosCache.find(r => r.id === id);
-  if (!item) return;
-
-  registroIndividualSelecionado = item;
-  popularFiltroSolicitantesRelatorio();
-  document.getElementById('relModelo').value = 'SOLICITACAO';
-  document.getElementById('modalRelatorio').classList.remove('hidden');
-  atualizarPreviewRelatorio();
-}
-
-function fecharModalRelatorio() {
-  registroIndividualSelecionado = null;
-  document.getElementById('modalRelatorio').classList.add('hidden');
-}
-
-function aoMudarModeloRelatorio() {
-  if (document.getElementById('relModelo').value !== 'SOLICITACAO') {
-    registroIndividualSelecionado = null;
-  }
-  atualizarPreviewRelatorio();
-}
-
-function popularFiltroSolicitantesRelatorio() {
-  const select = document.getElementById('relSolicitante');
-  const unicos = [...new Set(registrosCache.map(r => r.solicitanteNome).filter(Boolean))].sort();
-  select.innerHTML = `<option value="TODOS">Todos os Solicitantes</option>` +
-    unicos.map(nome => `<option value="${escapeHtml(nome)}">${escapeHtml(nome)}</option>`).join('');
-}
-
-function obterRegistrosFiltradosRelatorio() {
-  if (registroIndividualSelecionado) {
-    return [registroIndividualSelecionado];
+  .rp-table tr,
+  .report-doc-field,
+  .rp-kpis,
+  .rp-footer {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
-  const sol = document.getElementById('relSolicitante').value;
-  const tipo = document.getElementById('relTipo').value;
-  const status = document.getElementById('relStatus').value;
-  const dataDe = document.getElementById('relDataDe').value;
-  const dataAte = document.getElementById('relDataAte').value;
-
-  return registrosCache.filter(item => {
-    if (sol !== 'TODOS' && item.solicitanteNome !== sol) return false;
-    const t = (item.tipoRegistro || 'COMPENSA').toUpperCase();
-    if (tipo !== 'TODOS' && t !== tipo) return false;
-
-    if (status === 'PENDENTE_AVAL' && item.statusAval !== 'Pendente') return false;
-    if (status === 'AGUARDANDO_EMAIL' && !((item.statusAval === 'Autorizado' || item.statusAval === 'Registrado') && item.statusEmail === 'Pendente')) return false;
-    if (status === 'CONCLUIDO' && item.statusEmail !== 'E-mail Enviado') return false;
-    if (status === 'RECUSADO' && item.statusAval !== 'Não Autorizado') return false;
-
-    if (dataDe || dataAte) {
-      const iso = extrairPrimeiraDataISO(item.dataInicio) || extrairPrimeiraDataISO(item.dataRegistro);
-      if (iso) {
-        if (dataDe && iso < dataDe) return false;
-        if (dataAte && iso > dataAte) return false;
-      }
-    }
-
-    return true;
-  });
-}
-
-function obterDescricaoFiltrosRelatorio() {
-  if (registroIndividualSelecionado) {
-    return `Comprovante Individual • Protocolo ${registroIndividualSelecionado.id}`;
+  .rp-table thead {
+    display: table-header-group;
   }
-  const sol = document.getElementById('relSolicitante').value;
-  const tipo = document.getElementById('relTipo').value;
-  const status = document.getElementById('relStatus').value;
-  const dataDe = document.getElementById('relDataDe').value;
-  const dataAte = document.getElementById('relDataAte').value;
-
-  const partes = [
-    `Solicitante: ${sol === 'TODOS' ? 'Todos' : sol}`,
-    `Tipo: ${tipo === 'TODOS' ? 'Todos' : (tipo === 'PONTO' ? 'Esquecimento Ponto' : 'Compensas')}`,
-    `Status: ${status === 'TODOS' ? 'Todos' : status}`
-  ];
-
-  if (dataDe || dataAte) {
-    partes.push(`Período: ${dataDe ? formatarDataBR(dataDe) : 'Início'} até ${dataAte ? formatarDataBR(dataAte) : 'Hoje'}`);
-  }
-
-  return partes.join('  |  ');
-}
-
-function atualizarPreviewRelatorio() {
-  const lista = obterRegistrosFiltradosRelatorio();
-  const modelo = document.getElementById('relModelo').value;
-  const paper = document.getElementById('reportPaperArea');
-  document.getElementById('relContadorResumo').textContent = `${lista.length} registro(s) selecionado(s)`;
-
-  const agora = new Date().toLocaleString('pt-BR');
-  const titulosModelo = {
-    STATUS: 'Relatório Executivo de Status',
-    SOLICITACAO: 'Comprovante de Solicitação / Registro',
-    ENVIO_EMAIL: 'Relatório Consolidado para Envio ao RH'
-  };
-
-  if (lista.length === 0) {
-    paper.innerHTML = `<div style="padding:36px; text-align:center; color:#64748b;">Nenhum registro encontrado para os filtros selecionados.</div>`;
-    return;
-  }
-
-  // Modo comprovante individual
-  if (modelo === 'SOLICITACAO' && lista.length === 1) {
-    const item = lista[0];
-    const ehRetro = ehRegistroRetroativo(item);
-    paper.innerHTML = `
-      <div class="rp-banner">
-        <div class="rp-brand">
-          <div class="rp-logo-box"><img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" /></div>
-          <div class="rp-brand-text">
-            <h4>${titulosModelo[modelo]}</h4>
-            <span>Ellca • Controle de Compensas & Ponto</span>
-          </div>
-        </div>
-        <div class="rp-doc-meta">
-          <span class="rp-doc-badge">${escapeHtml(item.id)}</span>
-          <div>Emitido em: ${agora}</div>
-          <div>Por: ${escapeHtml(usuarioLogado.nome)}</div>
-        </div>
-      </div>
-
-      <div class="report-doc-single">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="font-size:14px; color:#0f172a;">Dados do Lançamento</strong>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            ${ehRetro ? `<span class="rp-pill rp-pill-purple">SOLICITAÇÃO RETROATIVA</span>` : ''}
-            <span class="rp-pill rp-pill-blue">${(item.tipoRegistro || 'COMPENSA') === 'PONTO' ? 'ESQUECIMENTO DE PONTO' : 'COMPENSA / FOLGA'}</span>
-          </div>
-        </div>
-
-        <div class="report-doc-grid">
-          <div class="report-doc-field"><small>Colaborador</small><div>${escapeHtml(item.colabNome)}</div></div>
-          <div class="report-doc-field"><small>Matrícula</small><div>${escapeHtml(item.colabMatricula)}</div></div>
-          <div class="report-doc-field"><small>Data / Período</small><div>${escapeHtml(item.dataInicio)} (${escapeHtml(item.periodo || '-')})</div></div>
-          <div class="report-doc-field"><small>Quantidade / Marcação</small><div>${escapeHtml(item.qtdDias)}</div></div>
-          <div class="report-doc-field"><small>Solicitante</small><div>${escapeHtml(item.solicitanteNome)} (${escapeHtml(item.solicitanteFuncao)})</div></div>
-          <div class="report-doc-field"><small>Data de Registro</small><div>${escapeHtml(item.dataRegistro)}</div></div>
-          <div class="report-doc-field"><small>Status Avaliação</small><div>${escapeHtml(item.statusAval)} ${item.avaliadoPor ? '• ' + escapeHtml(item.avaliadoPor) : ''}</div></div>
-          <div class="report-doc-field"><small>Status E-mail RH</small><div>${escapeHtml(item.statusEmail)} ${item.dataEmail ? '• ' + escapeHtml(item.dataEmail) : ''}</div></div>
-          <div class="report-doc-field report-doc-full"><small>Justificativa / Observação</small><div>${escapeHtml(item.observacao)}</div></div>
-        </div>
-      </div>
-
-      <div class="rp-footer">
-        <div>Documento gerado eletronicamente pelo Portal de Compensas & Ponto • Ellca.</div>
-        <div class="rp-signature">
-          <div class="rp-signature-line">${escapeHtml(usuarioLogado.nome)}</div>
-          <div>${escapeHtml(usuarioLogado.funcao)}</div>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  // Modo tabular consolidado (inclui observação completa sem cortes)
-  const totalComp = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'COMPENSA').length;
-  const totalPonto = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'PONTO').length;
-  const totalRetro = lista.filter(r => ehRegistroRetroativo(r)).length;
-
-  const linhas = lista.map(r => {
-    const ehRetro = ehRegistroRetroativo(r);
-    return `
-      <tr>
-        <td>
-          <strong>${escapeHtml(r.id)}</strong>
-          ${ehRetro ? '<br><span class="rp-pill rp-pill-purple">Retroativa</span>' : ''}
-        </td>
-        <td>
-          <strong>${escapeHtml(r.colabNome)}</strong><br>
-          <small>Mat. ${escapeHtml(r.colabMatricula)}</small>
-        </td>
-        <td>
-          <strong>${escapeHtml(r.dataInicio)}</strong><br>
-          <small>${escapeHtml(r.qtdDias)} • ${escapeHtml(r.periodo || '-')}</small>
-        </td>
-        <td>
-          <strong>${escapeHtml(r.solicitanteNome)}</strong><br>
-          <small style="color:#475569;">${escapeHtml(r.observacao)}</small>
-        </td>
-        <td>${escapeHtml(r.statusAval)}</td>
-        <td>${escapeHtml(r.statusEmail)}</td>
-      </tr>
-    `;
-  }).join('');
-
-  paper.innerHTML = `
-    <div class="rp-banner">
-      <div class="rp-brand">
-        <div class="rp-logo-box"><img src="ellca_logo.png" alt="Ellca" onerror="this.style.display='none'" /></div>
-        <div class="rp-brand-text">
-          <h4>${titulosModelo[modelo]}</h4>
-          <span>Ellca • Controle Operacional de Compensas & Ponto</span>
-        </div>
-      </div>
-      <div class="rp-doc-meta">
-        <span class="rp-doc-badge">Relatório Oficial</span>
-        <div>Emissão: ${agora}</div>
-        <div>Usuário: ${escapeHtml(usuarioLogado.nome)}</div>
-      </div>
-    </div>
-
-    <div class="rp-filter-summary">
-      <span><strong>Filtros:</strong> ${escapeHtml(obterDescricaoFiltrosRelatorio())}</span>
-    </div>
-
-    <div class="rp-kpis">
-      <div class="rp-kpi-item"><span>Total Listado</span><strong>${lista.length}</strong></div>
-      <div class="rp-kpi-item"><span>Compensas</span><strong>${totalComp}</strong></div>
-      <div class="rp-kpi-item"><span>Esquec. Ponto</span><strong>${totalPonto}</strong></div>
-      <div class="rp-kpi-item"><span>Retroativos</span><strong>${totalRetro}</strong></div>
-    </div>
-
-    <div class="rp-table-wrap">
-      <table class="rp-table">
-        <thead>
-          <tr>
-            <th style="width:15%;">Protocolo</th>
-            <th style="width:21%;">Colaborador</th>
-            <th style="width:18%;">Período / Detalhes</th>
-            <th style="width:26%;">Solicitante / Justificativa</th>
-            <th style="width:10%;">Aval</th>
-            <th style="width:10%;">E-mail</th>
-          </tr>
-        </thead>
-        <tbody>${linhas}</tbody>
-      </table>
-    </div>
-
-    <div class="rp-footer">
-      <div>Documento gerado eletronicamente pelo Portal de Compensas & Ponto • Ellca.</div>
-      <div class="rp-signature">
-        <div class="rp-signature-line">${escapeHtml(usuarioLogado.nome)}</div>
-        <div>${escapeHtml(usuarioLogado.funcao)}</div>
-      </div>
-    </div>
-  `;
-}
-
-// Carrega e armazena em cache o logotipo em Base64 para acelerar a geração de PDFs
-async function obterLogoBase64ComCache() {
-  if (logoBase64Cache !== null) return logoBase64Cache;
-  try {
-    const resp = await fetch('ellca_logo.png');
-    if (!resp.ok) {
-      logoBase64Cache = '';
-      return '';
-    }
-    const blob = await resp.blob();
-    logoBase64Cache = await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result || '');
-      reader.onerror = () => resolve('');
-      reader.readAsDataURL(blob);
-    });
-    return logoBase64Cache;
-  } catch (_) {
-    logoBase64Cache = '';
-    return '';
-  }
-}
-
-async function gerarDocumentoJsPDF() {
-  const { jsPDF } = window.jspdf || {};
-  if (!jsPDF) {
-    window.print();
-    return null;
-  }
-
-  const lista = obterRegistrosFiltradosRelatorio();
-  if (lista.length === 0) {
-    mostrarToast('Nenhum registro para gerar PDF.');
-    return null;
-  }
-
-  const modelo = document.getElementById('relModelo').value;
-  const titulosModelo = {
-    STATUS: 'Relatório Executivo de Status',
-    SOLICITACAO: 'Comprovante de Solicitação / Registro',
-    ENVIO_EMAIL: 'Relatório Consolidado para Envio ao RH'
-  };
-
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const logoBase64 = await obterLogoBase64ComCache();
-  const margemEsq = 14;
-  const larguraUtil = 182; // 210mm A4 - 28mm margens
-
-  // Função auxiliar para desenhar cabeçalho nas páginas
-  const desenharCabecalho = (primeiraPagina = true) => {
-    doc.setFillColor(15, 23, 42);
-    doc.rect(0, 0, 210, primeiraPagina ? 28 : 16, 'F');
-
-    if (primeiraPagina) {
-      if (logoBase64) {
-        try {
-          doc.addImage(logoBase64, 'PNG', 14, 5, 18, 18);
-        } catch (_) {}
-      }
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13.5);
-      doc.text(`${titulosModelo[modelo]} • Ellca`, logoBase64 ? 36 : 14, 12.5);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.text(`Emitido em ${new Date().toLocaleString('pt-BR')} por ${usuarioLogado.nome} (${usuarioLogado.funcao})`, logoBase64 ? 36 : 14, 19.5);
-    } else {
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.text(`${titulosModelo[modelo]} • Ellca (Continuação)`, 14, 10.5);
-    }
-  };
-
-  desenharCabecalho(true);
-  let y = 33;
-
-  // Faixa de filtros ativos
-  doc.setFillColor(241, 245, 249);
-  doc.setDrawColor(203, 213, 225);
-  const textoFiltros = doc.splitTextToSize(`Filtros: ${obterDescricaoFiltrosRelatorio()}`, larguraUtil - 6);
-  const alturaFiltros = Math.max(8, textoFiltros.length * 4 + 4);
-  doc.roundedRect(margemEsq, y, larguraUtil, alturaFiltros, 1.5, 1.5, 'FD');
-  doc.setTextColor(51, 65, 85);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.text(textoFiltros, margemEsq + 3, y + 5);
-  y += alturaFiltros + 4;
-
-  // Bloco de KPIs resumidos
-  const totalComp = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'COMPENSA').length;
-  const totalPonto = lista.filter(r => (r.tipoRegistro || 'COMPENSA') === 'PONTO').length;
-  const totalRetro = lista.filter(r => ehRegistroRetroativo(r)).length;
-  const kpis = [
-    { label: 'TOTAL LISTADO', valor: String(lista.length) },
-    { label: 'COMPENSAS', valor: String(totalComp) },
-    { label: 'ESQUEC. PONTO', valor: String(totalPonto) },
-    { label: 'RETROATIVOS', valor: String(totalRetro) }
-  ];
-
-  const larguraKpi = (larguraUtil - 9) / 4;
-  kpis.forEach((k, i) => {
-    const xKpi = margemEsq + i * (larguraKpi + 3);
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(xKpi, y, larguraKpi, 13, 1.5, 1.5, 'FD');
-
-    doc.setTextColor(100, 116, 139);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.8);
-    doc.text(k.label, xKpi + 2.5, y + 4.5);
-
-    doc.setTextColor(15, 23, 42);
-    doc.setFontSize(11);
-    doc.text(k.valor, xKpi + 2.5, y + 10.5);
-  });
-
-  y += 18;
-
-  // Renderização de cada registro com altura 100% dinâmica (nunca corta texto longo)
-  lista.forEach((item, idx) => {
-    const ehRetro = ehRegistroRetroativo(item);
-    const tipoLabel = (item.tipoRegistro || 'COMPENSA') === 'PONTO' ? 'Esquec. Ponto' : 'Compensa';
-
-    const tituloLinha = `${item.id}  |  ${tipoLabel}${ehRetro ? '  [RETROATIVA]' : ''}  |  ${item.colabNome} (Mat. ${item.colabMatricula})`;
-    const subLinha = `Período/Data: ${item.dataInicio} (${item.qtdDias} • ${item.periodo || '-'})   •   Aval: ${item.statusAval}   •   E-mail: ${item.statusEmail}`;
-    const solLinha = `Solicitante: ${item.solicitanteNome} (${item.solicitanteFuncao})${item.avaliadoPor ? '  |  Avaliado por: ' + item.avaliadoPor : ''}`;
-    const obsTextoCompleto = `Justificativa / Obs.: ${item.observacao || '-'}${item.obsAval ? '  |  Motivo Recusa: ' + item.obsAval : ''}`;
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.8);
-    const linhasTitulo = doc.splitTextToSize(tituloLinha, larguraUtil - 6);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    const linhasSub = doc.splitTextToSize(subLinha, larguraUtil - 6);
-    const linhasSol = doc.splitTextToSize(solLinha, larguraUtil - 6);
-    const linhasObs = doc.splitTextToSize(obsTextoCompleto, larguraUtil - 6);
-
-    const alturaCard =
-      4 + // padding superior
-      linhasTitulo.length * 4.1 +
-      linhasSub.length * 3.8 +
-      linhasSol.length * 3.8 +
-      linhasObs.length * 3.8 +
-      3; // padding inferior
-
-    // Quebra de página automática antes do card se não couber inteiro na página atual
-    if (y + alturaCard > 278) {
-      doc.addPage();
-      desenharCabecalho(false);
-      y = 22;
-    }
-
-    doc.setDrawColor(203, 213, 225);
-    doc.setFillColor(idx % 2 === 0 ? 248 : 255, 250, 252);
-    doc.roundedRect(margemEsq, y, larguraUtil, alturaCard, 1.8, 1.8, 'FD');
-
-    let cursorY = y + 5;
-
-    doc.setTextColor(15, 23, 42);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.8);
-    doc.text(linhasTitulo, margemEsq + 3, cursorY);
-    cursorY += linhasTitulo.length * 4.1;
-
-    doc.setTextColor(30, 41, 59);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.text(linhasSub, margemEsq + 3, cursorY);
-    cursorY += linhasSub.length * 3.8;
-
-    doc.setTextColor(71, 85, 105);
-    doc.text(linhasSol, margemEsq + 3, cursorY);
-    cursorY += linhasSol.length * 3.8;
-
-    doc.setTextColor(15, 23, 42);
-    doc.text(linhasObs, margemEsq + 3, cursorY);
-
-    y += alturaCard + 3.5;
-  });
-
-  // Bloco final de assinatura e rodapé institucional
-  if (y + 24 > 282) {
-    doc.addPage();
-    desenharCabecalho(false);
-    y = 26;
-  } else {
-    y += 6;
-  }
-
-  doc.setDrawColor(203, 213, 225);
-  doc.line(margemEsq, y, margemEsq + larguraUtil, y);
-  y += 6;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(100, 116, 139);
-  doc.text('Documento gerado eletronicamente pelo Portal de Compensas & Ponto • Ellca.', margemEsq, y + 6);
-
-  // Linha de assinatura à direita
-  const xAssinaturaIni = 132;
-  const xAssinaturaFim = 196;
-  doc.setDrawColor(71, 85, 105);
-  doc.line(xAssinaturaIni, y + 8, xAssinaturaFim, y + 8);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
-  doc.setTextColor(15, 23, 42);
-  doc.text(usuarioLogado.nome, (xAssinaturaIni + xAssinaturaFim) / 2, y + 12.5, { align: 'center' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text(usuarioLogado.funcao, (xAssinaturaIni + xAssinaturaFim) / 2, y + 16.5, { align: 'center' });
-
-  return doc;
-}
-
-async function baixarRelatorioPdf() {
-  const btn = document.getElementById('btnBaixarPdf');
-  btn.disabled = true;
-  try {
-    const doc = await gerarDocumentoJsPDF();
-    if (doc) {
-      doc.save(`Relatorio_Compensas_Ellca_${obterDataHojeISO()}.pdf`);
-      mostrarToast('PDF gerado e baixado com sucesso!');
-    }
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function compartilharPdfNativo() {
-  const doc = await gerarDocumentoJsPDF();
-  if (!doc) return;
-
-  const blob = doc.output('blob');
-  const arquivo = new File([blob], `Relatorio_Compensas_Ellca_${obterDataHojeISO()}.pdf`, { type: 'application/pdf' });
-
-  if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-    try {
-      await navigator.share({
-        title: 'Relatório de Compensas & Ponto - Ellca',
-        text: 'Segue o relatório atualizado do Portal de Compensas & Ponto.',
-        files: [arquivo]
-      });
-      return;
-    } catch (_) {}
-  }
-
-  doc.save(`Relatorio_Compensas_Ellca_${obterDataHojeISO()}.pdf`);
-  mostrarToast('PDF baixado (compartilhamento direto não suportado neste navegador).');
-}
-
-function gerarTextoResumoRelatorio() {
-  const lista = obterRegistrosFiltradosRelatorio();
-  const linhas = lista.slice(0, 15).map(r =>
-    `• ${r.id}${ehRegistroRetroativo(r) ? ' [Retroativa]' : ''}: ${r.colabNome} (${r.dataInicio}) - ${r.statusAval}`
-  );
-  return `*Portal de Compensas & Ponto • Ellca*\nTotal: ${lista.length} registro(s)\n\n${linhas.join('\n')}`;
-}
-
-async function copiarResumoRelatorio() {
-  try {
-    await navigator.clipboard.writeText(gerarTextoResumoRelatorio());
-    mostrarToast('Resumo copiado para a área de transferência!');
-  } catch (_) {
-    mostrarToast('Não foi possível copiar o resumo.');
-  }
-}
-
-function compartilharViaWhatsApp() {
-  const texto = encodeURIComponent(gerarTextoResumoRelatorio());
-  window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener,noreferrer');
-}
-
-function compartilharRelatorioRapido() {
-  registroIndividualSelecionado = null;
-  const texto = encodeURIComponent(gerarTextoResumoRelatorio());
-  window.open(`https://wa.me/?text=${texto}`, '_blank', 'noopener,noreferrer');
-}
-
-// =========================================================================
-// 11. COMUNICAÇÃO COM GOOGLE APPS SCRIPT E UTILITÁRIOS
-// =========================================================================
-async function chamarApi(payload) {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  return response.json();
-}
-
-function normalizarTexto(str) {
-  return String(str || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function formatarDataBR(isoDate) {
-  if (!isoDate || !isoDate.includes('-')) return isoDate || '';
-  const [ano, mes, dia] = isoDate.split('-');
-  return `${dia}/${mes}/${ano}`;
-}
-
-function extrairPrimeiraDataISO(textoData) {
-  const str = String(textoData || '').trim();
-  const matchBR = str.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-  if (matchBR) {
-    return `${matchBR[3]}-${matchBR[2]}-${matchBR[1]}`;
-  }
-  const matchISO = str.match(/(\d{4})-(\d{2})-(\d{2})/);
-  if (matchISO) {
-    return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
-  }
-  return '';
-}
-
-let toastTimer = null;
-function mostrarToast(mensagem) {
-  const el = document.getElementById('toast');
-  el.textContent = mensagem;
-  el.classList.remove('hidden');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
 }
